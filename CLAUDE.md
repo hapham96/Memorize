@@ -64,6 +64,7 @@ Rating scale is SM-2 quality 0–5 (`ReviewQuality`); `q < 3` resets repetitions
 
 What is due is read off the **cached word library** (see below), which costs a localStorage read:
 
+- A row's `state`/`dueAt` follow its soonest meaning; `reviewDueAt` is the soonest graduated one, which is how the banner tells "ôn" from "luyện".
 - [useDueReminders](src/hooks/useDueReminders.ts) calls `getUserWordLibrary()` on its tick (5-min poll, foreground events, the exact due timer, `refreshDue()`).
 - `hydrateFromApi` in `page.tsx` does the same on account load, and folds each row's `dueAt`/`status` into `srsMap` — **preserving** `userWordId`/`interval`/`repetitions`/`easeFactor`, which only exist locally.
 - A review that answers with the new schedule patches the cached row (`patchCachedUserWord`). Free Practice answers don't carry it, so closing a sitting that made a real review drops the cache and re-hydrates.
@@ -72,7 +73,7 @@ The reminder merges two sources and settles conflicts by **date, not by origin**
 
 **The home screen has one main button for new and old words together.** `GET /reviews/queue` ([review-queue-client](src/lib/api/review-queue-client.ts)) returns every due word of any phase; the button reads "Học N từ hôm nay" and every rating goes to `/reviews/queue/:userWordId`. `countQueue` only splits the number for the line under it ("từ mới" / "từ ôn lại"). One run holds at most `RUN_SIZE` (20) words, picked by `nextRun`: to review, then part-learnt, then new. Free Practice never takes a word whose graduated meaning is due (`choices.reviewDueIds`): the tab hides it and links to this run instead. With nothing due it reads "Luyện thêm" (opens the Luyện tập tab), or "Thêm từ mới" for an account with no words. `BottomNav` still shows no badge.
 
-Notifications: the app never raises a system `Notification` itself (the server sends at most one push a day); it shows an in-app banner, and asks for permission through `NotificationPrompt` after a finished session. A new account picks Starter Words (`GET`/`POST /starter-words`, `StarterWordsModal`) after the CEFR question. Xu (`GET /wallet`) is hidden whenever the server says `enabled: false`.
+Notifications: the app never raises a system `Notification` itself (the server sends the pushes: at most two Review Reminders a day plus an evening Streak warning); it shows an in-app banner, and asks for permission through `NotificationPrompt` after a finished session. A new account picks Starter Words (`GET`/`POST /starter-words`, `StarterWordsModal`) after the CEFR question. Xu (`GET /wallet`) is hidden whenever the server says `enabled: false`.
 
 ### Failures are enveloped; successes are not
 

@@ -36,6 +36,16 @@ export const DueReminderToast: React.FC<DueReminderToastProps> = ({
   const preview = items.slice(0, 3).map((item) => item.word.word).join(', ');
   const rest = items.length - Math.min(items.length, 3);
 
+  // "Ôn" is only for graduated words; the rest are practice.
+  const toReview = items.filter((item) => item.isReview).length;
+  const toPractise = items.length - toReview;
+  const title = toReview ? 'Đến giờ ôn tập rồi!' : 'Đến giờ luyện từ rồi!';
+  const summary =
+    toReview && toPractise
+      ? `${toReview} từ cần ôn, ${toPractise} từ cần luyện`
+      : `${items.length} từ đang chờ ${toReview ? 'ôn' : 'luyện'}`;
+  const action = toReview && toPractise ? 'Học ngay' : toReview ? 'Ôn ngay' : 'Luyện ngay';
+
   return createPortal(
     <AnimatePresence>
       <motion.div
@@ -54,10 +64,10 @@ export const DueReminderToast: React.FC<DueReminderToastProps> = ({
 
           <div className="flex-1 min-w-0">
             <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-              Đến giờ ôn tập rồi!
+              {title}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-              {items.length} từ đang chờ: {preview}
+              {summary}: {preview}
               {rest > 0 ? ` và ${rest} từ khác` : ''}.
             </p>
 
@@ -65,7 +75,7 @@ export const DueReminderToast: React.FC<DueReminderToastProps> = ({
               onClick={onReview}
               className="mt-2.5 px-4 py-2 rounded-button bg-blue-600 border-clay border-blue-400 text-white text-xs font-bold shadow-clay active:scale-95 transition-transform"
             >
-              Ôn ngay
+              {action}
             </button>
           </div>
 

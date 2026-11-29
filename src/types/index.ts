@@ -112,6 +112,11 @@ export interface UserWordListItem {
   state?: SRSState;
   /** When the word is next due, when the row reported it. */
   dueAt?: string;
+  /**
+   * When its earliest graduated meaning is due, i.e. a review rather than
+   * practice. `null` for none; absent on a row cached before this was kept.
+   */
+  reviewDueAt?: string | null;
   /** The set the word is filed under; absent for a word only on this device. */
   vocabularySetId?: number;
   /** Whether the account starred it, when the row reported it. */

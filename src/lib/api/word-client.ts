@@ -457,6 +457,15 @@ export function pickRepresentativeDefinition(
   }, undefined);
 }
 
+/** The earliest due time among the meanings that come back as a review. */
+function earliestReviewDueAt(definitions: BackendWordDefinition[]): string | null {
+  const graduated = definitions.filter((d) => {
+    const state = normalizeSRSState(d.status);
+    return state === "review" || state === "mastered";
+  });
+  return trimmed(pickRepresentativeDefinition(graduated)?.dueAt) ?? null;
+}
+
 function mapListRow(
   row: BackendWordListItem,
   fallbacks: Word[],
@@ -472,6 +481,7 @@ function mapListRow(
     addedAt: trimmed(representative?.createdAt),
     state: normalizeSRSState(representative?.status),
     dueAt: trimmed(representative?.dueAt),
+    reviewDueAt: earliestReviewDueAt(row.definitions),
     isFavorite: row.isFavorite,
     vocabularySetId: row.vocabularySetId ?? undefined,
   };
@@ -641,11 +651,19 @@ export function patchCachedUserWord(
   status?: string | null,
   dueAt?: string | null,
 ): void {
-  updateCachedUserWordRow(wordId, (item) => ({
-    ...item,
-    state: normalizeSRSState(status) ?? item.state,
-    dueAt: trimmed(dueAt) ?? item.dueAt,
-  }));
+  updateCachedUserWordRow(wordId, (item) => {
+    const state = normalizeSRSState(status);
+    return {
+      ...item,
+      state: state ?? item.state,
+      dueAt: trimmed(dueAt) ?? item.dueAt,
+      reviewDueAt: !state
+        ? item.reviewDueAt
+        : state === "review" || state === "mastered"
+          ? (trimmed(dueAt) ?? item.reviewDueAt)
+          : null,
+    };
+  });
 }
 
 /** Keeps the cached library's star in step with a toggle made on this device. */

@@ -1,9 +1,9 @@
-import { SRSData, UserWordListItem, Word } from '@/types';
+import { SRSData, SRSState, UserWordListItem, Word } from '@/types';
 
 /**
  * Review reminders driven by the SRS due time (`dueAt` on the backend,
  * `nextReviewDate` locally). The open app only shows an in-app banner; the one
- * system notification a day is a Web Push the server sends (`public/sw.js`).
+ * system notifications are Web Pushes the server sends (`public/sw.js`).
  */
 
 /** Cap on remembered keys, so localStorage does not grow without bound. */
@@ -36,6 +36,8 @@ export interface DueReminderItem {
    * reminder needs, which is why the whole `SRSData` is not carried here.
    */
   dueAt: string;
+  /** A graduated meaning is due: a review. Otherwise it is only practice. */
+  isReview: boolean;
   /** Identity of one scheduled due moment — changes when the word is rescheduled. */
   key: string;
 }
@@ -92,6 +94,14 @@ function isTracked(srs: SRSData): boolean {
   return srs.lastReviewed !== null || srs.userWordId !== undefined;
 }
 
+const isGraduated = (state?: SRSState) => state === 'review' || state === 'mastered';
+
+/** A row cached before `reviewDueAt` was kept is judged by its one state. */
+function hasReviewDue(item: UserWordListItem, nowMs: number): boolean {
+  if (item.reviewDueAt === undefined) return isGraduated(item.state);
+  return item.reviewDueAt !== null && Date.parse(item.reviewDueAt) <= nowMs;
+}
+
 export function reminderKey(wordId: string, dueAt: string): string {
   return `${wordId}@${dueAt}`;
 }
@@ -130,7 +140,12 @@ export function collectDueWords(
     const word = resolveWord(wordId);
     if (!word) return;
 
-    items.push({ word, dueAt: srs.nextReviewDate, key: reminderKey(wordId, srs.nextReviewDate) });
+    items.push({
+      word,
+      dueAt: srs.nextReviewDate,
+      isReview: isGraduated(srs.state),
+      key: reminderKey(wordId, srs.nextReviewDate),
+    });
   });
 
   return {
@@ -174,7 +189,12 @@ export function collectDueFromLibrary(
     const word = resolveWord(libraryItem);
     if (!word) return;
 
-    items.push({ word, dueAt, key: reminderKey(word.id, dueAt) });
+    items.push({
+      word,
+      dueAt,
+      isReview: hasReviewDue(libraryItem, nowMs),
+      key: reminderKey(word.id, dueAt),
+    });
   });
 
   return {

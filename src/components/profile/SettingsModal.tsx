@@ -158,7 +158,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Nhắc ôn tập
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  Mỗi ngày tối đa một thông báo, lúc 20:00
+                  Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00
                 </p>
               </div>
             </div>
