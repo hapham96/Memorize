@@ -13,6 +13,10 @@ const isGraduated = (status?: string | null) => {
   return state === "review" || state === "mastered";
 };
 
+/** Whether a queued word has a graduated meaning due: a review, not learning. */
+export const needsReview = (row: BackendDueReview) =>
+  row.definitions.some((definition) => isGraduated(definition.status));
+
 /**
  * The words of the next run: those to review first, then the ones part way
  * through learning, then new ones.
@@ -43,9 +47,7 @@ export async function getReviewQueue(): Promise<BackendDueReview[]> {
  * coming back for review. A word with a graduated meaning due counts as the latter.
  */
 export function countQueue(queue: BackendDueReview[]): QueueCounts {
-  const again = queue.filter((row) =>
-    row.definitions.some((definition) => isGraduated(definition.status)),
-  ).length;
+  const again = queue.filter(needsReview).length;
 
   return { fresh: queue.length - again, again };
 }

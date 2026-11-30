@@ -52,8 +52,10 @@ interface PracticeTabProps {
   onOpenChain: (start: ChainStart) => void;
   /** Null while xu is switched off. */
   prices: XuPrices | null;
-  /** The home screen's review run. */
-  onStartReview: () => void;
+  /** A review run of the words waiting for one; resolves to why none started. */
+  onStartReview: () => Promise<string | null>;
+  /** Resolves once the answers still on their way to the server have arrived. */
+  whenSaved: () => Promise<unknown>;
 }
 
 const MODES: { id: PracticeMode; label: string; hint: string; needsChoices?: boolean }[] = [
@@ -124,6 +126,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   onOpenAddWord,
   onGetStarterWords,
   onStartReview,
+  whenSaved,
   onOpenChain,
   prices,
 }) => {
@@ -149,6 +152,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   // Read through a ref so a new array identity does not reload the screen.
   const latestRef = useRef({ allWords, vocabularySets });
   latestRef.current = { allWords, vocabularySets };
+  const whenSavedRef = useRef(whenSaved);
+  whenSavedRef.current = whenSaved;
 
   useEffect(() => {
     let isCurrent = true;
@@ -162,7 +167,10 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         console.warn('Could not load words for practice:', err);
         if (isCurrent) setError('Không tải được kho từ, kiểm tra kết nối rồi mở lại tab này.');
       });
-    fetchPracticeChoices()
+    // Waits, so a run just closed is not still counted as waiting for review.
+    whenSavedRef
+      .current()
+      .then(fetchPracticeChoices)
       .then((next) => isCurrent && setChoices(next))
       .catch((err) => console.warn('Could not load practice choices:', err))
       .finally(() => isCurrent && setChoicesSettled(true));
@@ -265,6 +273,20 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       return;
     }
     await begin();
+  };
+
+  const review = async () => {
+    soundFX.playPop();
+    setError(null);
+    setIsStarting(true);
+    const message = await onStartReview();
+    if (!message) return;
+    setError(message);
+    setIsStarting(false);
+    // The count may be out of date, e.g. reviewed on another device.
+    fetchPracticeChoices()
+      .then(setChoices)
+      .catch((err) => console.warn('Could not load practice choices:', err));
   };
 
   const makeChain = () => {
@@ -423,7 +445,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       {reviewDue.size > 0 && (
         <button
           type="button"
-          onClick={onStartReview}
+          onClick={() => void review()}
+          disabled={isStarting}
           className="w-full flex items-center justify-between gap-2 p-4 rounded-card bg-amber-50 dark:bg-amber-500/10 border-clay border-amber-300 text-left text-sm font-extrabold text-amber-800 dark:text-amber-300 active:scale-[0.98] transition-all"
         >
           <span>{reviewDue.size} từ đang chờ ôn</span>

@@ -29,6 +29,7 @@ import { WalletModal } from '@/components/wallet/WalletModal';
 import { StarterWordsModal } from '@/components/auth/StarterWordsModal';
 import {
   getReviewQueue,
+  needsReview,
   fetchStarterWords,
   giveStarterWords,
   countQueue,
@@ -777,15 +778,20 @@ export default function Home() {
 
   };
 
-  /** The home button's flashcard run: due words, new and old together. */
-  const startQueueReview = async () => {
+  /**
+   * A flashcard run over the queue. The home button takes every due word, new
+   * and old together; `reviewOnly` takes just those waiting for review, and
+   * leaves the caller to show why nothing started.
+   */
+  const startQueueReview = async (reviewOnly = false): Promise<string | null> => {
     setReviewError(null);
     setIsStartingReview(true);
     try {
       const queue = await getReviewQueue();
       setReviewQueue(queue);
-      if (queue.length === 0) return;
-      const run = nextRun(queue);
+      const words = reviewOnly ? queue.filter(needsReview) : queue;
+      if (words.length === 0) return reviewOnly ? 'Không còn từ nào chờ ôn.' : null;
+      const run = nextRun(words);
 
       setQuizSessionWords(run.map((row) => resolveWordForUserWord(row, allWords)));
       gradedWordsRef.current.clear();
@@ -797,10 +803,13 @@ export default function Home() {
       });
     } catch (err) {
       console.error('API getReviewQueue error:', err);
-      setReviewError('Không thể tải danh sách ôn. Vui lòng thử lại sau.');
+      const message = 'Không thể tải danh sách ôn. Vui lòng thử lại sau.';
+      if (!reviewOnly) setReviewError(message);
+      return message;
     } finally {
       setIsStartingReview(false);
     }
+    return null;
   };
 
   const maybeAskForNotifications = (
@@ -1290,11 +1299,8 @@ export default function Home() {
           onOpenAddWord={() => setIsAddWordOpen(true)}
           onOpenChain={setChainStart}
           prices={wallet?.enabled ? wallet.prices : null}
-          // From home, so a failed start has somewhere to say so.
-          onStartReview={() => {
-            setActiveTab('home');
-            void startQueueReview();
-          }}
+          onStartReview={() => startQueueReview(true)}
+          whenSaved={() => Promise.allSettled(Array.from(pendingSubmitsRef.current))}
         />
       )}
 
