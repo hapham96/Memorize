@@ -5,6 +5,7 @@ import { ArrowRight, Check, RotateCw, Volume2, X } from 'lucide-react';
 import { PracticeAnswer, PracticeQuestion, PracticeQuestionWord } from '@/types/practice';
 import { speakWord, soundFX } from '@/lib/audio';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
+import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
 
 /** What the server said about one word of the question on screen. */
 export interface PracticeResult {
@@ -57,11 +58,12 @@ const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = (
   </button>
 );
 
-const DropButton: React.FC<{ onClick: () => void; disabled: boolean; label?: string }> = ({
-  onClick,
-  disabled,
-  label = 'Từ này oke rồi',
-}) => (
+const DropButton: React.FC<{
+  onClick: () => void;
+  disabled: boolean;
+  label?: string;
+  keyHint?: string;
+}> = ({ onClick, disabled, label = 'Từ này oke rồi', keyHint }) => (
   <button
     type="button"
     onClick={onClick}
@@ -70,6 +72,7 @@ const DropButton: React.FC<{ onClick: () => void; disabled: boolean; label?: str
   >
     <Check className="w-3.5 h-3.5" />
     {label}
+    {keyHint && <KeyHint>{keyHint}</KeyHint>}
   </button>
 );
 
@@ -87,6 +90,38 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
 }) => {
   const [isFlipped, setIsFlipped] = useState(false);
   const word = question.words[0];
+
+  const flip = useCallback(() => {
+    soundFX.playFlip();
+    setIsFlipped(true);
+  }, []);
+
+  // Space/Enter shows the answer, 1–3 rate it, → drops the word ("oke rồi").
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingOrShortcut(e) || isBusy) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        onDrop(word.userWordId);
+        return;
+      }
+      if (!isFlipped) {
+        // On a focused button Space/Enter already clicks it.
+        const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
+        if (!onButton && (e.key === ' ' || e.key === 'Enter')) {
+          e.preventDefault();
+          flip();
+        }
+        return;
+      }
+      const index = RATING_KEYS.indexOf(e.key);
+      if (index === -1) return;
+      e.preventDefault();
+      onAnswer({ userWordId: word.userWordId, quality: FLASHCARD_RATINGS[index].quality });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isBusy, isFlipped, flip, onAnswer, onDrop, word.userWordId]);
 
   return (
     <div className="space-y-3">
@@ -119,31 +154,25 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
 
       {isFlipped ? (
         <div className="grid grid-cols-3 gap-2">
-          {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
+          {FLASHCARD_RATINGS.map(({ quality, label, className }, index) => (
             <button
               key={quality}
               type="button"
               disabled={isBusy}
               onClick={() => onAnswer({ userWordId: word.userWordId, quality })}
-              className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 disabled:opacity-40 transition-all ${className}`}
+              className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 disabled:opacity-40 transition-all flex items-center justify-center gap-2 ${className}`}
             >
               {label}
+              <KeyHint>{RATING_KEYS[index]}</KeyHint>
             </button>
           ))}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playFlip();
-            setIsFlipped(true);
-          }}
-          className={primaryClass}
-        >
-          <RotateCw className="w-4 h-4" /> Xem đáp án
+        <button type="button" onClick={flip} className={primaryClass}>
+          <RotateCw className="w-4 h-4" /> Xem đáp án <KeyHint>Space</KeyHint>
         </button>
       )}
-      <DropButton onClick={() => onDrop(word.userWordId)} disabled={isBusy} />
+      <DropButton onClick={() => onDrop(word.userWordId)} disabled={isBusy} keyHint="→" />
     </div>
   );
 };

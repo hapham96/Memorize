@@ -56,14 +56,43 @@ interface PracticeTabProps {
   onStartReview: () => void;
 }
 
-const MODES: { id: PracticeMode; label: string; needsChoices?: boolean }[] = [
-  { id: 'flashcard', label: 'Flashcard' },
-  { id: 'multiple_choice', label: 'Trắc nghiệm nghĩa', needsChoices: true },
-  { id: 'match', label: 'Nối cặp', needsChoices: true },
-  { id: 'listening', label: 'Nghe' },
-  { id: 'fill_in_blank', label: 'Điền chỗ trống' },
-  { id: 'typing', label: 'Gõ từ theo nghĩa' },
+const MODES: { id: PracticeMode; label: string; hint: string; needsChoices?: boolean }[] = [
+  {
+    id: 'flashcard',
+    label: 'Flashcard',
+    hint: 'Thẻ lật truyền thống: nhìn từ, nhẩm nghĩa trong đầu rồi lật thẻ xem đáp án và tự chấm mình nhớ đến đâu.',
+  },
+  {
+    id: 'multiple_choice',
+    label: 'Trắc nghiệm nghĩa',
+    hint: 'Nhìn từ tiếng Anh, chọn nghĩa đúng trong vài đáp án. Nhẹ nhàng, hợp với từ mới học.',
+    needsChoices: true,
+  },
+  {
+    id: 'match',
+    label: 'Nối cặp',
+    hint: 'Nối nhiều từ với nghĩa của chúng cùng lúc: chọn một từ, rồi chọn nghĩa đi kèm.',
+    needsChoices: true,
+  },
+  {
+    id: 'listening',
+    label: 'Nghe',
+    hint: 'Nghe phát âm rồi gõ lại đúng từ vừa nghe. Luyện tai và chính tả.',
+  },
+  {
+    id: 'fill_in_blank',
+    label: 'Điền chỗ trống',
+    hint: 'Đọc một câu ví dụ bị khuyết một từ và gõ từ còn thiếu, để nhớ từ trong ngữ cảnh.',
+  },
+  {
+    id: 'typing',
+    label: 'Gõ từ theo nghĩa',
+    hint: 'Nhìn nghĩa, tự gõ ra từ tiếng Anh (từ dài có gợi ý vài chữ đầu). Khó nhất, nhớ lâu nhất.',
+  },
 ];
+
+const AUTO_MODE_HINT =
+  'Không cần chọn: ứng dụng tự trộn các kiểu luyện bên dưới và xếp từ dễ đến khó cho bạn.';
 
 /** Fewer than this is too few to make choices from. */
 const MIN_WORDS_TO_PRACTISE = 4;
@@ -110,6 +139,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   /** Kept apart from what was ticked for practising. */
   const [chainSelection, setChainSelection] = useState<WordSelection>(EMPTY_SELECTION);
   const [showModes, setShowModes] = useState(false);
+  // The chip last tapped, whose explanation shows under the chips; null is "Tự động".
+  const [describedMode, setDescribedMode] = useState<PracticeMode | null>(null);
   const [showMissedHelp, setShowMissedHelp] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -429,7 +460,10 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                 <button
                   type="button"
                   aria-pressed={modes === null}
-                  onClick={() => setModes(null)}
+                  onClick={() => {
+                    setModes(null);
+                    setDescribedMode(null);
+                  }}
                   className={chipClass(modes === null)}
                 >
                   Tự động (dễ → khó)
@@ -440,13 +474,35 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                     type="button"
                     aria-pressed={modes?.includes(mode.id) ?? false}
                     disabled={mode.needsChoices && choices !== null && !choices.canChoose}
-                    onClick={() => toggleMode(mode.id)}
+                    onClick={() => {
+                      toggleMode(mode.id);
+                      setDescribedMode(mode.id);
+                    }}
+                    title={mode.hint}
                     className={chipClass(modes?.includes(mode.id) ?? false)}
                   >
                     {mode.label}
                   </button>
                 ))}
               </div>
+              <p
+                aria-live="polite"
+                className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 rounded-xl px-3 py-2"
+              >
+                {describedMode ? (
+                  <>
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                      {MODES.find((m) => m.id === describedMode)?.label}:
+                    </span>{' '}
+                    {MODES.find((m) => m.id === describedMode)?.hint}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100">Tự động:</span>{' '}
+                    {AUTO_MODE_HINT}
+                  </>
+                )}
+              </p>
               {choices && !choices.canChoose && (
                 <p className="text-xs text-slate-400">Trắc nghiệm và nối cặp cần ít nhất 4 từ khác nhau.</p>
               )}

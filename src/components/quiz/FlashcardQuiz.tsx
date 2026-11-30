@@ -8,6 +8,7 @@ import { ReviewQuality } from '@/types/word';
 import { speakWord, soundFX } from '@/lib/audio';
 import { getWordMeanings } from '@/lib/word';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
+import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
 
 interface FlashcardQuizProps {
   words: Word[];
@@ -91,7 +92,37 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
     setSlideDirection(1);
   }, [currentWord?.id]);
 
+  // Space/Enter flips the card, 1–3 rate it once flipped, ←/→ page the senses.
+  // Read through a ref so the listener is bound once and never sees stale state.
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   if (!currentWord) return null;
+
+  keyHandlerRef.current = (e: KeyboardEvent) => {
+    if (isTypingOrShortcut(e)) return;
+    const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
+    if (!onButton && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      handleFlip();
+      return;
+    }
+    if (!isFlipped) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const direction = e.key === 'ArrowRight' ? 1 : -1;
+      goToMeaning(safeMeaningIndex + direction, direction);
+      return;
+    }
+    const index = RATING_KEYS.indexOf(e.key);
+    if (index === -1) return;
+    e.preventDefault();
+    handleRating(FLASHCARD_RATINGS[index].quality);
+  };
 
   const handleFlip = () => {
     soundFX.playFlip();
@@ -376,6 +407,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           >
             <RotateCw className="w-4 h-4" />
             <span>Xem đáp án</span>
+            <KeyHint>Space</KeyHint>
           </button>
         </div>
       ) : (
@@ -385,14 +417,15 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
             {hasManyMeanings && ` (áp dụng cho cả ${meanings.length} nghĩa)`}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
+            {FLASHCARD_RATINGS.map(({ quality, label, className }, index) => (
               <button
                 key={quality}
                 type="button"
                 onClick={() => handleRating(quality)}
-                className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition-all ${className}`}
+                className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition-all flex items-center justify-center gap-2 ${className}`}
               >
                 {label}
+                <KeyHint>{RATING_KEYS[index]}</KeyHint>
               </button>
             ))}
           </div>
