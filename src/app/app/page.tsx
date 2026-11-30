@@ -40,6 +40,7 @@ import {
   GRADED_WORDS_TO_ASK,
   dismissNotificationRow,
   markNotificationsAsked,
+  isIosHomeScreenApp,
   needsHomeScreenForPush,
   reportUnsupportedBrowser,
   shouldAskForNotifications,
@@ -114,6 +115,7 @@ import {
 } from '@/lib/api/progress-client';
 import { patchCachedFavorite } from '@/lib/api/word-client';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
+import { getNotificationPermission } from '@/lib/notifications';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { unsubscribeFromPush } from '@/lib/push';
 
@@ -167,7 +169,7 @@ export default function Home() {
   const [reviewQueue, setReviewQueue] = useState<BackendDueReview[] | null>(null);
   const [isStartingReview, setIsStartingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  /** A run just ended and it is a good moment to ask about notifications. */
+  /** It is a good moment to ask about notifications. */
   const [isAskingNotifications, setIsAskingNotifications] = useState(false);
   /** Words graded in the run or sitting on screen. */
   const gradedWordsRef = useRef(new Set<string>());
@@ -272,17 +274,19 @@ export default function Home() {
    * actually sends and the local value stands for the rest. Failure is silent —
    * settings are readable locally, so there is nothing to block the session for.
    */
-  const hydrateSettingsFromApi = async (local: AppSettings) => {
+  const hydrateSettingsFromApi = async (local: AppSettings): Promise<AppSettings> => {
     try {
       const remote = await fetchSettings();
-      if (Object.keys(remote).length === 0) return;
+      if (Object.keys(remote).length === 0) return local;
 
       const merged = { ...local, ...remote };
       setSettings(merged);
       saveSettings(merged);
       applySettingsEffects(merged);
+      return merged;
     } catch (err) {
       console.warn('Could not load settings from API, using local copy:', err);
+      return local;
     }
   };
 
@@ -425,14 +429,14 @@ export default function Home() {
       setSrsMap({});
       setAllWords([]);
       setVocabularySets([]);
-      return;
+      return Promise.resolve(loadedSettings);
     }
 
     // Render from the stored list first, then let the login fetch replace it —
     // the pickers must never wait on the network.
     setVocabularySets(loadCategories());
     void hydrateVocabularySets(isFreshLogin);
-    void hydrateSettingsFromApi(loadedSettings);
+    const settingsReady = hydrateSettingsFromApi(loadedSettings);
 
     const loadedSRS = loadSRSData();
     const loadedWords = loadAllWords();
@@ -461,6 +465,7 @@ export default function Home() {
     hydrateFromApi(loadedWords);
     void refreshStats();
     void refreshProgress();
+    return settingsReady;
   };
 
   /**
@@ -654,10 +659,13 @@ export default function Home() {
 
   useEffect(() => {
     const existingSession = getCurrentSession();
-    loadAccountState(existingSession);
+    const settingsReady = loadAccountState(existingSession);
     setIsMounted(true);
 
-    if (existingSession) void syncProfile(existingSession);
+    if (existingSession) {
+      void syncProfile(existingSession);
+      void askOnHomeScreenOpen(settingsReady);
+    }
 
     // A Battle invite link (`/app?battle=CODE`; the landing page forwards the
     // older `/?battle=CODE` here). Parked in sessionStorage so it
@@ -795,10 +803,28 @@ export default function Home() {
     }
   };
 
-  const maybeAskForNotifications = () => {
-    if (!settings.notifications) return;
-    reportUnsupportedBrowser(notificationPermission);
-    if (shouldAskForNotifications(notificationPermission)) setIsAskingNotifications(true);
+  const maybeAskForNotifications = (
+    enabled = settings.notifications,
+    permission = notificationPermission,
+  ) => {
+    if (!enabled) return;
+    reportUnsupportedBrowser(permission);
+    if (shouldAskForNotifications(permission)) setIsAskingNotifications(true);
+  };
+
+  /**
+   * The iPhone/iPad home-screen app is added to be reminded, so an account that
+   * already exists is asked on the way in. A new one waits for a finished run,
+   * like everywhere else: its Study Aim question comes first.
+   */
+  const askOnHomeScreenOpen = async (settingsReady: Promise<AppSettings>) => {
+    if (!isIosHomeScreenApp()) return;
+    const token = getCurrentSession()?.accessToken;
+    // Reminders may have been turned off on another device.
+    const { notifications } = await settingsReady;
+    if (getCurrentSession()?.accessToken !== token) return;
+    // Read directly: this closure predates the hook's first read.
+    maybeAskForNotifications(notifications, getNotificationPermission());
   };
 
   /** A run closed, finished or not. */
@@ -1117,7 +1143,8 @@ export default function Home() {
           initialMode={authView}
           onLoginSuccess={(newSession, displayName, isNewAccount) => {
             // Swap to the account's own scoped state before rendering anything.
-            loadAccountState(newSession, displayName, true);
+            const settingsReady = loadAccountState(newSession, displayName, true);
+            if (!isNewAccount) void askOnHomeScreenOpen(settingsReady);
             setActiveTab('home');
             // A brand-new account is asked what it is learning for once, on top
             // of the home screen it just landed on.

@@ -8,20 +8,33 @@ const MAX_ASKS = 2;
 /** A run left early still earns the question once this many words were graded. */
 export const GRADED_WORDS_TO_ASK = 3;
 
-/** iOS has no Notification API in a browser tab, only in the home-screen app. */
-export function needsHomeScreenForPush(): boolean {
+function isIos(): boolean {
   if (typeof window === 'undefined') return false;
-  const ios =
+  return (
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     // iPadOS reports a Mac; only the touch points give it away.
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const installed =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as { standalone?: boolean }).standalone === true;
-  return ios && !installed;
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
 }
 
-/** Whether to ask now, after a run: once, then once more 3 days on. */
+function isInstalled(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  );
+}
+
+/** iOS has no Notification API in a browser tab, only in the home-screen app. */
+export function needsHomeScreenForPush(): boolean {
+  return isIos() && !isInstalled();
+}
+
+/** Opened from the iPhone/iPad home screen, where push does work. */
+export function isIosHomeScreenApp(): boolean {
+  return isIos() && isInstalled();
+}
+
+/** Whether to ask now: once, then once more 3 days on. */
 export function shouldAskForNotifications(
   permission: NotificationPermissionState,
 ): boolean {
