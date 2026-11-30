@@ -3,13 +3,13 @@ import { ImageResponse } from 'next/og';
 // The Node build of `next/og` fails with `Invalid URL` when built on Windows
 // (Next 14), so this image is drawn by the edge build, on request.
 export const runtime = 'edge';
-export const alt = 'Memorize - Học từ vựng tiếng Anh với Flashcard & Lặp lại ngắt quãng';
+export const alt = 'Memoraise - Học từ vựng tiếng Anh với Flashcard & Lặp lại ngắt quãng';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const HEADLINE = 'Học từ vựng tiếng Anh nhớ lâu';
 const TAGLINE = 'Flashcard · Quiz · Lặp lại ngắt quãng (SRS) · Phát âm IPA';
-const BRAND = 'Memorize';
+const BRAND = 'Memoraise';
 
 /**
  * Be Vietnam Pro subset to exactly the glyphs drawn here. The renderer's built-in font

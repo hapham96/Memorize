@@ -67,8 +67,3 @@ export const CEFR_LEVELS: CEFRLevelInfo[] = [
   },
 ];
 
-/** Returns null for an account that has not picked a level yet. */
-export function cefrLevelInfo(level: CEFRLevel | null | undefined): CEFRLevelInfo | null {
-  if (!level) return null;
-  return CEFR_LEVELS.find((entry) => entry.id === level) ?? null;
-}

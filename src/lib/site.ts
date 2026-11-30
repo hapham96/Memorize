@@ -5,9 +5,9 @@
  */
 export const SITE_URL = 'https://app.memoraise.pro.vn';
 
-export const SITE_NAME = 'Memorize';
+export const SITE_NAME = 'Memoraise';
 
-export const SITE_TITLE = 'Memorize - Học từ vựng tiếng Anh với Flashcard & Lặp lại ngắt quãng';
+export const SITE_TITLE = 'Memoraise - Học từ vựng tiếng Anh với Flashcard & Lặp lại ngắt quãng';
 
 export const SITE_DESCRIPTION =
   'Học từ vựng tiếng Anh bằng flashcard, quiz và phương pháp lặp lại ngắt quãng (SRS). Phiên âm IPA, phát âm chuẩn, nhắc ôn tập đúng lúc — nhớ lâu chỉ với 5 phút mỗi ngày.';

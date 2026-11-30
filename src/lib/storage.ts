@@ -1,4 +1,5 @@
 import { AccentId, DEFAULT_ACCENT } from './accent';
+import type { StudyAim } from '@/data/studyAims';
 import {
   VocabularySet,
   CEFRLevel,
@@ -95,6 +96,8 @@ export interface AppSettings {
    * the app never guesses a level on the user's behalf.
    */
   cefrLevel: CEFRLevel | null;
+  /** What the learner is learning for; `null` until they say. */
+  studyAim: StudyAim | null;
   dailyGoal: number; // 5, 10, 20, 30
   /** Master switch for due-review reminders (in-app banner + browser notification). */
   notifications: boolean;
@@ -111,6 +114,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mascotAnimations: true,
   accent: DEFAULT_ACCENT,
   cefrLevel: null,
+  studyAim: null,
   dailyGoal: 20,
   notifications: true,
   reminderIntervalMinutes: 60,

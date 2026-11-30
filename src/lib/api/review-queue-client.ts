@@ -3,6 +3,7 @@ import { BackendDueReview } from "@/types/word";
 import { normalizeSRSState } from "@/lib/srs";
 import { getAsync, postAsync } from "./client";
 import { invalidateUserWordLibrary } from "./word-client";
+import type { StudyAim } from "@/data/studyAims";
 
 /** The most words one run from the home button holds. */
 export const RUN_SIZE = 20;
@@ -55,10 +56,16 @@ export interface StarterWord {
   definition: string;
 }
 
-/** The ten words offered for a level, for the new account to pick from. */
-export async function fetchStarterWords(cefrLevel?: CEFRLevel): Promise<StarterWord[]> {
-  const query = cefrLevel ? `?cefrLevel=${cefrLevel}` : "";
-  return getAsync<StarterWord[]>(`/starter-words${query}`, { auth: true });
+/** The ten words offered for a Study Aim and level, to pick from. */
+export async function fetchStarterWords(
+  cefrLevel?: CEFRLevel,
+  studyAim?: StudyAim,
+): Promise<StarterWord[]> {
+  const params = new URLSearchParams();
+  if (cefrLevel) params.set("cefrLevel", cefrLevel);
+  if (studyAim) params.set("studyAim", studyAim);
+  const query = params.toString();
+  return getAsync<StarterWord[]>(`/starter-words${query ? `?${query}` : ""}`, { auth: true });
 }
 
 /**
@@ -67,11 +74,12 @@ export async function fetchStarterWords(cefrLevel?: CEFRLevel): Promise<StarterW
  */
 export async function giveStarterWords(
   cefrLevel?: CEFRLevel,
+  studyAim?: StudyAim,
   headwords?: string[],
 ): Promise<{ added: number }> {
   const result = await postAsync<{ added: number }>(
     "/starter-words",
-    { cefrLevel, headwords },
+    { cefrLevel, studyAim, headwords },
     { auth: true },
   );
   invalidateUserWordLibrary();

@@ -60,8 +60,8 @@ const FAQ = [
     a: 'Là phương pháp ôn tập theo các khoảng thời gian tăng dần — ngay trước thời điểm bạn sắp quên. Mỗi lần nhớ lại thành công, khoảng cách đến lần ôn tiếp theo được kéo dài, nhờ vậy từ vựng chuyển dần vào trí nhớ dài hạn với ít thời gian ôn nhất.',
   },
   {
-    q: 'Memorize khác gì so với học từ vựng bằng sổ tay?',
-    a: 'Thay vì đọc lại cả cuốn sổ, Memorize chỉ đưa ra những từ thực sự đến hạn ôn và luyện chúng qua nhiều dạng bài: flashcard, trắc nghiệm, điền từ, gõ từ và nghe. Tiến độ của từng từ được theo dõi tự động.',
+    q: 'Memoraise khác gì so với học từ vựng bằng sổ tay?',
+    a: 'Thay vì đọc lại cả cuốn sổ, Memoraise chỉ đưa ra những từ thực sự đến hạn ôn và luyện chúng qua nhiều dạng bài: flashcard, trắc nghiệm, điền từ, gõ từ và nghe. Tiến độ của từng từ được theo dõi tự động.',
   },
   {
     q: 'Mỗi ngày nên học bao lâu?',
@@ -73,7 +73,7 @@ const FAQ = [
   },
   {
     q: 'Có dùng được trên điện thoại không?',
-    a: 'Có. Memorize chạy ngay trên trình duyệt điện thoại và máy tính, và có thể cài lên màn hình chính như một ứng dụng.',
+    a: 'Có. Memoraise chạy ngay trên trình duyệt điện thoại và máy tính, và có thể cài lên màn hình chính như một ứng dụng.',
   },
 ];
 
@@ -154,7 +154,7 @@ export default function LandingPage() {
             <br className="hidden sm:block" /> <span className="text-blue-600">nhớ lâu, không học vẹt</span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg text-slate-600 mb-8">
-            Memorize kết hợp flashcard, quiz và phương pháp <strong>lặp lại ngắt quãng (SRS)</strong> để
+            Memoraise kết hợp flashcard, quiz và phương pháp <strong>lặp lại ngắt quãng (SRS)</strong> để
             nhắc bạn ôn đúng từ, đúng lúc — trước khi bạn kịp quên.
           </p>
           <CtaButton>Bắt đầu học ngay</CtaButton>
@@ -181,7 +181,7 @@ export default function LandingPage() {
         {/* How it works */}
         <section aria-labelledby="steps-heading" className="py-10">
           <h2 id="steps-heading" className="font-display font-bold text-3xl text-center text-slate-900 mb-8">
-            Học từ vựng với Memorize như thế nào?
+            Học từ vựng với Memoraise như thế nào?
           </h2>
           <ol className="grid gap-4 md:grid-cols-3">
             {STEPS.map(({ title, body }, i) => (
