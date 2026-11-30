@@ -20,7 +20,6 @@ import { StatsDashboard } from '@/components/stats/StatsDashboard';
 import { ProfileScreen } from '@/components/profile/ProfileScreen';
 import { SettingsModal } from '@/components/profile/SettingsModal';
 import { EditProfileModal } from '@/components/profile/EditProfileModal';
-import { DueReminderToast } from '@/components/layout/DueReminderToast';
 
 import { AddWordModal } from '@/components/dashboard/AddWordModal';
 import { NotificationPrompt } from '@/components/notifications/NotificationPrompt';
@@ -108,7 +107,7 @@ import {
   setFavorites,
 } from '@/lib/api/progress-client';
 import { patchCachedFavorite } from '@/lib/api/word-client';
-import { useDueReminders } from '@/hooks/useDueReminders';
+import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { unsubscribeFromPush } from '@/lib/push';
 
@@ -680,15 +679,6 @@ export default function Home() {
   // counter that drifted away from the SRS map, the XP total or the settings.
   const derivedProgress = deriveProgress(userProgress, srsMap, settings.dailyGoal);
 
-  /** Where a reminder leads: the home screen, whose button reviews what is due. */
-  const openReview = () => {
-    setIsQueueRun(false);
-    setPracticeSitting(null);
-    setChainStart(null);
-    setIsSettingsOpen(false);
-    setActiveTab('home');
-  };
-
   /** Practice reschedules words without saying how, so read the library again. */
   const closePractice = () => {
     setPracticeSitting(null);
@@ -883,20 +873,8 @@ export default function Home() {
     });
   };
 
-  const {
-    permission: notificationPermission,
-    requestPermission: requestNotificationPermission,
-    activeReminder,
-    dismissReminder,
-    refreshDue,
-  } = useDueReminders({
-    allWords,
-    srsMap,
-    settings,
-    isReady: isMounted,
-    userId: session?.userId ?? null,
-    onOpenReview: openReview,
-  });
+  const { permission: notificationPermission, requestPermission: requestNotificationPermission } =
+    useNotificationPermission(session?.userId ?? null);
 
   /**
    * A sense was rewritten or removed in the word detail modal. The backend and
@@ -928,16 +906,7 @@ export default function Home() {
 
     void refreshStats();
     scheduleProgressRefresh();
-    refreshDue();
   };
-
-  // A tab change is the cheapest honest moment to recompute what is due. This
-  // costs a localStorage read, not a request — the due state comes from the
-  // cached word library, which `submitReview` patches as reviews land.
-  useEffect(() => {
-    if (!isMounted) return;
-    refreshDue();
-  }, [activeTab, isMounted, refreshDue]);
 
   // The home counters are the backend's, so they have to be re-asked whenever
   // the user lands back on that screen — a finished session or a review just
@@ -1268,19 +1237,6 @@ export default function Home() {
         onWordSynced={handleWordSynced}
         prices={wallet?.enabled ? wallet.prices : null}
       />
-
-      {activeReminder && (
-        <DueReminderToast
-          items={activeReminder.items}
-          onReview={() => {
-            dismissReminder();
-            void startQueueReview();
-          }}
-          onDismiss={() => {
-            dismissReminder();
-          }}
-        />
-      )}
     </MobileContainer>
   );
 }

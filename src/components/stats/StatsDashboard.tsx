@@ -90,9 +90,6 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
           <p className="text-2xl font-black text-slate-900 dark:text-slate-100">
             {totalReviews}
           </p>
-          <span className="text-[10px] text-purple-500 font-semibold">
-            {learning?.totalSessions ?? 0} phiên luyện tập
-          </span>
         </div>
       </div>
 

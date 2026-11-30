@@ -141,7 +141,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({
       {isLoading && rows.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Loading ranking…</span>
+          <span>Đang tải bảng xếp hạng…</span>
         </div>
       ) : rows.length === 0 ? (
         <div className="clay-well px-4 py-6 text-center">

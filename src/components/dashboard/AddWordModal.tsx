@@ -1790,7 +1790,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             )}
                             <span>
                               {generatingExampleId === meaning.id
-                                ? "Thinking..."
+                                ? "Đang viết..."
                                 : `Tạo ví dụ bằng AI${price(prices?.example)}`}
                             </span>
                           </button>

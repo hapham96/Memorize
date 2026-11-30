@@ -176,7 +176,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {settings.notifications && (
             <div className="space-y-2.5 pl-1">
-              {/* Browser permission — without it only the in-app banner shows. */}
+              {/* Browser permission — without it there is no reminder. */}
               {notificationPermission === 'default' && (
                 <button
                   onClick={onRequestNotificationPermission}
@@ -191,8 +191,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
                   <span>
-                    Trình duyệt đang chặn thông báo. Bạn vẫn nhận nhắc nhở ngay trong app —
-                    mở cài đặt trình duyệt để cho phép thông báo hệ thống.
+                    Trình duyệt đang chặn thông báo. Mở cài đặt trình duyệt để cho phép thì
+                    mới nhận được nhắc nhở.
                   </span>
                 </div>
               )}
@@ -201,7 +201,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
                   <span>
-                    Trình duyệt không hỗ trợ thông báo hệ thống. Nhắc nhở sẽ hiện trong app.
+                    Trình duyệt không hỗ trợ thông báo nên không nhắc được.
                   </span>
                 </div>
               )}
@@ -214,7 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
                   <span>
-                    Trình duyệt không hỗ trợ thông báo đẩy. Nhắc nhở vẫn hiện khi ứng dụng đang mở.
+                    Trình duyệt không hỗ trợ thông báo đẩy nên không nhắc được.
                   </span>
                 </div>
               )}
@@ -230,7 +230,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border-clay border-amber-300 dark:border-amber-900/50 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
                   <span>
-                    Không thể đăng ký thông báo đẩy từ máy chủ. Nhắc nhở vẫn hiện khi ứng dụng đang mở.
+                    Không đăng ký được thông báo đẩy, thử tắt rồi bật lại nhé.
                   </span>
                 </div>
               )}

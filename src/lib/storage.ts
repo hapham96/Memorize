@@ -9,7 +9,6 @@ import {
 } from '@/types';
 import { AuthSession } from '@/types/auth';
 import { generateAvatar } from '@/lib/avatar';
-import { EMPTY_REMINDER_STATE, ReminderState } from '@/lib/notifications';
 // `srs` imports nothing but types, so this cannot close a cycle back to here.
 import { normalizeSRSState } from '@/lib/srs';
 // Same for `word` — types only.
@@ -21,7 +20,6 @@ const STORAGE_KEYS = {
   SETTINGS: 'memorize_settings',
   CUSTOM_WORDS: 'memorize_custom_words',
   AUTH: 'memorize_auth',
-  REMINDERS: 'memorize_reminder_state',
   NOTIFICATION_PROMPT: 'memorize_notification_prompt',
   CATEGORIES: 'memorize_categories',
   WORD_LIBRARY: 'memorize_word_library',
@@ -36,7 +34,6 @@ const SCOPED_KEYS = [
   STORAGE_KEYS.FAVORITES_UPLOADED,
   STORAGE_KEYS.SRS,
   STORAGE_KEYS.CUSTOM_WORDS,
-  STORAGE_KEYS.REMINDERS,
   STORAGE_KEYS.NOTIFICATION_PROMPT,
   // `/vocabulary-sets` is authenticated, so the list may well be the account's
   // own — scoping costs one duplicated copy and rules out showing another user's.
@@ -457,26 +454,6 @@ export function saveNotificationPrompt(state: NotificationPromptState): void {
     writeScoped(STORAGE_KEYS.NOTIFICATION_PROMPT, JSON.stringify(state));
   } catch (e) {
     console.error('Failed to save notification prompt state', e);
-  }
-}
-
-export function loadReminderState(): ReminderState {
-  if (typeof window === 'undefined') return EMPTY_REMINDER_STATE;
-  try {
-    const data = readScoped(STORAGE_KEYS.REMINDERS);
-    if (!data) return EMPTY_REMINDER_STATE;
-    return { ...EMPTY_REMINDER_STATE, ...JSON.parse(data) };
-  } catch {
-    return EMPTY_REMINDER_STATE;
-  }
-}
-
-export function saveReminderState(state: ReminderState): void {
-  if (typeof window === 'undefined') return;
-  try {
-    writeScoped(STORAGE_KEYS.REMINDERS, JSON.stringify(state));
-  } catch (e) {
-    console.error('Failed to save reminder state', e);
   }
 }
 
