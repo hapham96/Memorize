@@ -16,7 +16,7 @@ import {
   Check,
 } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT } from '@/lib/accent';
-import { CEFR_LEVELS, cefrLevelInfo } from '@/data/cefrLevels';
+import { LEVEL_BANDS, STUDY_AIMS } from '@/data/studyAims';
 import { AppSettings } from '@/lib/storage';
 import { NotificationPermissionState } from '@/lib/notifications';
 import { PushSubscriptionStatus } from '@/hooks/usePushSubscription';
@@ -83,8 +83,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRequestNotificationPermission,
   pushStatus = 'idle',
 }) => {
-  const selectedLevel = cefrLevelInfo(settings.cefrLevel);
-
   const handleToggleNotifications = () => {
     const next = !settings.notifications;
     onUpdateSettings({ notifications: next });
@@ -274,32 +272,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
 
-        {/* CEFR proficiency — the answer to the question asked after sign-up. */}
+        {/* The two answers to the question asked after sign-up. */}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
             <GraduationCap className="w-4 h-4 text-blue-500" />
-            <span>Trình độ của bạn (CEFR)</span>
+            <span>Bạn học để làm gì?</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {CEFR_LEVELS.map((level) => (
+            {STUDY_AIMS.map((aim) => (
               <button
-                key={level.id}
-                onClick={() => onUpdateSettings({ cefrLevel: level.id })}
-                title={`${level.name} — ${level.description}`}
-                className={`py-2.5 rounded-button text-xs font-bold border transition-all ${settings.cefrLevel === level.id
+                key={aim.id}
+                type="button"
+                aria-pressed={settings.studyAim === aim.id}
+                onClick={() => onUpdateSettings({ studyAim: aim.id })}
+                className={`py-2.5 rounded-button text-xs font-bold border transition-all ${settings.studyAim === aim.id
                   ? 'bg-blue-600 text-white border-blue-600 shadow-clay-sm'
                   : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                   }`}
               >
-                {level.emoji} {level.id}
+                {aim.emoji} {aim.label}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            {selectedLevel
-              ? `${selectedLevel.name} (${selectedLevel.tier}) — ${selectedLevel.description}`
-              : 'Chưa chọn trình độ. Chọn mức gần nhất để app gợi ý từ vựng phù hợp hơn.'}
-          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {LEVEL_BANDS.map((band) => {
+              const selected = !!settings.cefrLevel && band.covers.includes(settings.cefrLevel);
+              return (
+                <button
+                  key={band.value}
+                  type="button"
+                  aria-pressed={selected}
+                  title={band.hint}
+                  onClick={() => onUpdateSettings({ cefrLevel: band.value })}
+                  className={`py-2.5 rounded-button text-xs font-bold border transition-all ${selected
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-clay-sm'
+                  : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {band.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Daily Word Goal */}

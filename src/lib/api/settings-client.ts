@@ -5,6 +5,7 @@ import {
 } from "@/types/settings";
 import { AppSettings } from "@/lib/storage";
 import { CEFR_LEVELS } from "@/data/cefrLevels";
+import { isStudyAim } from "@/data/studyAims";
 import { FALLBACK_CATEGORY } from "./category-client";
 import { getAsync, patchAsync } from "./client";
 
@@ -117,6 +118,11 @@ export function mapBackendSettings(
   const cefrLevel = parseCefrLevel(backend.cefrLevel ?? backend.certLevel);
   if (cefrLevel !== undefined) settings.cefrLevel = cefrLevel;
 
+  // `null` is an answer too: it clears what another account left on this device.
+  if (backend.studyAim !== undefined) {
+    settings.studyAim = isStudyAim(backend.studyAim) ? backend.studyAim : null;
+  }
+
   const notification = backend.notification;
   if (notification && typeof notification === "object") {
     if (typeof notification.enabled === "boolean") {
@@ -172,6 +178,7 @@ export function mapSettingsToRequest(settings: AppSettings): UpdateSettingsReque
     dailyWord: settings.dailyGoal,
     // Left out entirely while the CEFR question is unanswered — see the type.
     ...(cefrLevel === undefined ? {} : { cefrLevel }),
+    ...(settings.studyAim ? { studyAim: settings.studyAim } : {}),
   };
 }
 

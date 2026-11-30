@@ -8,7 +8,8 @@ import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { LevelSelectModal } from '@/components/auth/LevelSelectModal';
+import { StudyAimModal } from '@/components/auth/StudyAimModal';
+import type { StudyAim } from '@/data/studyAims';
 import { HomeDashboard } from '@/components/dashboard/HomeDashboard';
 import { FlashcardQuiz } from '@/components/quiz/FlashcardQuiz';
 import { PracticeSection, PracticeTab } from '@/components/practice/PracticeTab';
@@ -149,7 +150,9 @@ export default function Home() {
    * returning sign-in must not be interrogated again, whether or not the answer
    * was ever given (it can be set any time from settings).
    */
-  const [isLevelPickerOpen, setIsLevelPickerOpen] = useState(false);
+  const [isAimPickerOpen, setIsAimPickerOpen] = useState(false);
+  // Set while a new account is in its first review, to report when it finishes.
+  const isFirstRunRef = useRef(false);
   /**
    * The app tour. A new account sees it right after the CEFR question; anyone
    * can replay it from settings.
@@ -165,6 +168,7 @@ export default function Home() {
   /** The Starter Words on offer, while the new account is picking. */
   const [starterOffer, setStarterOffer] = useState<{
     level?: CEFRLevel;
+    aim?: StudyAim;
     words: StarterWord[];
   } | null>(null);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
@@ -479,7 +483,8 @@ export default function Home() {
     setIsBattleOpen(false);
     setIsSettingsOpen(false);
     setIsAddWordOpen(false);
-    setIsLevelPickerOpen(false);
+    setIsAimPickerOpen(false);
+    isFirstRunRef.current = false;
     setIsGuideOpen(false);
     setIsAskingNotifications(false);
     setIsWalletOpen(false);
@@ -756,6 +761,10 @@ export default function Home() {
 
   /** Called when any run is completed, not when it is abandoned. */
   const handleSessionFinished = () => {
+    if (isFirstRunRef.current) {
+      isFirstRunRef.current = false;
+      trackEvent('first_session_complete');
+    }
     if (settings.notifications && shouldAskForNotifications(notificationPermission)) {
       setIsAskingNotifications(true);
     }
@@ -770,20 +779,24 @@ export default function Home() {
    * A new account's first run: pick Starter Words, then straight into them. If
    * the server can't give them, the app tour explains how to add words instead.
    */
-  const offerStarterWords = async (level?: CEFRLevel) => {
+  const offerStarterWords = async (level?: CEFRLevel, aim?: StudyAim) => {
     try {
-      setStarterOffer({ level, words: await fetchStarterWords(level) });
+      setStarterOffer({ level, aim, words: await fetchStarterWords(level, aim) });
     } catch (err) {
       console.error('API fetchStarterWords error:', err);
       setIsGuideOpen(true);
     }
   };
 
-  const startFirstRun = async (level: CEFRLevel | undefined, headwords: string[]) => {
+  const startFirstRun = async (
+    { level, aim }: { level?: CEFRLevel; aim?: StudyAim },
+    headwords: string[],
+  ) => {
     setStarterOffer(null);
     setIsStartingReview(true);
     try {
-      await giveStarterWords(level, headwords);
+      await giveStarterWords(level, aim, headwords);
+      trackEvent('starter_words_received', { item_count: headwords.length });
     } catch (err) {
       console.error('API giveStarterWords error:', err);
       setIsStartingReview(false);
@@ -793,6 +806,7 @@ export default function Home() {
     void hydrateFromApi(allWords);
     void hydrateVocabularySets(true);
     void refreshStats();
+    isFirstRunRef.current = true;
     await startQueueReview();
   };
 
@@ -994,9 +1008,9 @@ export default function Home() {
             // Swap to the account's own scoped state before rendering anything.
             loadAccountState(newSession, displayName, true);
             setActiveTab('home');
-            // A brand-new account is asked for its CEFR level once, on top of
-            // the home screen it just landed on.
-            setIsLevelPickerOpen(isNewAccount);
+            // A brand-new account is asked what it is learning for once, on top
+            // of the home screen it just landed on.
+            setIsAimPickerOpen(isNewAccount);
           }}
           onBack={() => setAuthView('onboarding')}
         />
@@ -1029,7 +1043,10 @@ export default function Home() {
           favorites={userProgress.favorites}
           onToggleFavorite={handleToggleFavorite}
           onRateWord={handleRateFlashcardWord}
-          onClose={() => setIsQueueRun(false)}
+          onClose={() => {
+            isFirstRunRef.current = false;
+            setIsQueueRun(false);
+          }}
           onFinish={handleSessionFinished}
         />
       </MobileContainer>
@@ -1118,7 +1135,12 @@ export default function Home() {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
           }}
-          onGetStarterWords={() => void offerStarterWords(settings.cefrLevel ?? undefined)}
+          onGetStarterWords={() =>
+            void offerStarterWords(
+              settings.cefrLevel ?? undefined,
+              settings.studyAim ?? undefined,
+            )
+          }
           onOpenAddWord={() => setIsAddWordOpen(true)}
           onOpenChain={setChainStart}
           prices={wallet?.enabled ? wallet.prices : null}
@@ -1185,20 +1207,19 @@ export default function Home() {
         />
       )}
 
-      {isLevelPickerOpen && (
-        <LevelSelectModal
-          initialLevel={settings.cefrLevel}
-          onConfirm={(level) => {
-            // Stores the band and sends it straight on as `certLevel` via
-            // `PATCH /settings`, so the answer survives this device.
-            handleUpdateSettings({ cefrLevel: level });
-            setIsLevelPickerOpen(false);
-            // Only a new account is asked for its level, so either way out of
-            // the question leads to the Starter Words.
-            void offerStarterWords(level);
+      {isAimPickerOpen && (
+        <StudyAimModal
+          onConfirm={(aim, level) => {
+            handleUpdateSettings({ studyAim: aim, cefrLevel: level });
+            setIsAimPickerOpen(false);
+            trackEvent('study_aim_answered', { study_aim: aim, level });
+            // Only a new account is asked, so either way out leads to the
+            // Starter Words.
+            void offerStarterWords(level, aim);
           }}
           onSkip={() => {
-            setIsLevelPickerOpen(false);
+            setIsAimPickerOpen(false);
+            trackEvent('study_aim_skipped');
             void offerStarterWords();
           }}
         />
@@ -1217,7 +1238,7 @@ export default function Home() {
       {starterOffer && (
         <StarterWordsModal
           words={starterOffer.words}
-          onConfirm={(headwords) => void startFirstRun(starterOffer.level, headwords)}
+          onConfirm={(headwords) => void startFirstRun(starterOffer, headwords)}
           onSkip={() => setStarterOffer(null)}
         />
       )}

@@ -32,6 +32,8 @@ export interface BackendSettings {
    * fallback so either spelling answers; only `cefrLevel` is ever sent.
    */
   certLevel?: number;
+  /** `ielts` | `toeic` | `everyday`; `null` until answered. */
+  studyAim?: string | null;
   /** A single category name; `"custom"` is the backend's default, i.e. unset. */
   focusCategory?: string;
 }
@@ -44,6 +46,11 @@ export interface BackendSettings {
  * and there is no number that means "unanswered", so the field is left out
  * rather than sent as a level the user never picked.
  */
-export type UpdateSettingsRequest = Omit<BackendSettings, 'cefrLevel' | 'certLevel'> & {
+export type UpdateSettingsRequest = Omit<
+  BackendSettings,
+  'cefrLevel' | 'certLevel' | 'studyAim'
+> & {
   cefrLevel?: number;
+  /** Left out while unanswered, like `cefrLevel`. */
+  studyAim?: string;
 };

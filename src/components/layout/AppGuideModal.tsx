@@ -89,7 +89,7 @@ const SLIDES: GuideSlide[] = [
     icon: Sparkles,
     title: 'Chào mừng đến Memoraise!',
     subtitle:
-      'Kho từ bắt đầu trống — mọi từ bạn học đều do chính bạn thêm vào. Đây là vòng lặp mỗi ngày:',
+      'Bạn học từ app gợi ý và từ bạn tự thêm. Đây là vòng lặp mỗi ngày:',
     body: (
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-2">
