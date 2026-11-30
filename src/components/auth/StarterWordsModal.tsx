@@ -9,8 +9,9 @@ interface StarterWordsModalProps {
   words: StarterWord[];
   /** Asked for after the first run, so it no longer talks about starting. */
   isMore: boolean;
-  onConfirm: (headwords: string[]) => void;
-  /** Takes none. */
+  /** `skipped` are the unticked ones; with nothing picked, another list is due. */
+  onConfirm: (headwords: string[], skipped: string[]) => void;
+  /** Takes none and remembers nothing: the same words come next time. */
   onSkip: () => void;
 }
 
@@ -89,11 +90,15 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
 
           <button
             type="button"
-            onClick={() => onConfirm(Array.from(picked))}
-            disabled={picked.size === 0}
-            className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
+            onClick={() =>
+              onConfirm(
+                Array.from(picked),
+                words.map((w) => w.headword).filter((headword) => !picked.has(headword)),
+              )
+            }
+            className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
           >
-            <span>Học {picked.size} từ</span>
+            <span>{picked.size ? `Học ${picked.size} từ` : 'Đổi từ khác'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button

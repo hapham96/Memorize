@@ -448,10 +448,14 @@ export function clearWordLibraryCache(): void {
 export interface NotificationPromptState {
   asks: number;
   lastAskedAt: string | null;
+  /** The home screen's "Bật nhắc" row was closed for good. */
+  rowDismissed: boolean;
+  /** `notification_unsupported` was already sent. */
+  unsupportedReported: boolean;
 }
 
 export function loadNotificationPrompt(): NotificationPromptState {
-  const empty = { asks: 0, lastAskedAt: null };
+  const empty = { asks: 0, lastAskedAt: null, rowDismissed: false, unsupportedReported: false };
   try {
     const data = readScoped(STORAGE_KEYS.NOTIFICATION_PROMPT);
     return data ? { ...empty, ...JSON.parse(data) } : empty;

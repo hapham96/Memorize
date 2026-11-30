@@ -37,9 +37,14 @@ import {
 } from '@/lib/api/review-queue-client';
 import { fetchWallet, Wallet } from '@/lib/api/wallet-client';
 import {
+  GRADED_WORDS_TO_ASK,
+  dismissNotificationRow,
   markNotificationsAsked,
+  isIosHomeScreenApp,
   needsHomeScreenForPush,
+  reportUnsupportedBrowser,
   shouldAskForNotifications,
+  shouldShowNotificationRow,
 } from '@/lib/notification-prompt';
 
 import {
@@ -110,6 +115,7 @@ import {
 } from '@/lib/api/progress-client';
 import { patchCachedFavorite } from '@/lib/api/word-client';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
+import { getNotificationPermission } from '@/lib/notifications';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { unsubscribeFromPush } from '@/lib/push';
 
@@ -163,8 +169,11 @@ export default function Home() {
   const [reviewQueue, setReviewQueue] = useState<BackendDueReview[] | null>(null);
   const [isStartingReview, setIsStartingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  /** A session just ended and it is a good moment to ask about notifications. */
+  /** It is a good moment to ask about notifications. */
   const [isAskingNotifications, setIsAskingNotifications] = useState(false);
+  /** Words graded in the run or sitting on screen. */
+  const gradedWordsRef = useRef(new Set<string>());
+  const [showNotificationRow, setShowNotificationRow] = useState(false);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   /** The Suggested Words on offer, while the learner is picking. */
   const [starterOffer, setStarterOffer] = useState<{
@@ -265,17 +274,19 @@ export default function Home() {
    * actually sends and the local value stands for the rest. Failure is silent —
    * settings are readable locally, so there is nothing to block the session for.
    */
-  const hydrateSettingsFromApi = async (local: AppSettings) => {
+  const hydrateSettingsFromApi = async (local: AppSettings): Promise<AppSettings> => {
     try {
       const remote = await fetchSettings();
-      if (Object.keys(remote).length === 0) return;
+      if (Object.keys(remote).length === 0) return local;
 
       const merged = { ...local, ...remote };
       setSettings(merged);
       saveSettings(merged);
       applySettingsEffects(merged);
+      return merged;
     } catch (err) {
       console.warn('Could not load settings from API, using local copy:', err);
+      return local;
     }
   };
 
@@ -418,14 +429,14 @@ export default function Home() {
       setSrsMap({});
       setAllWords([]);
       setVocabularySets([]);
-      return;
+      return Promise.resolve(loadedSettings);
     }
 
     // Render from the stored list first, then let the login fetch replace it —
     // the pickers must never wait on the network.
     setVocabularySets(loadCategories());
     void hydrateVocabularySets(isFreshLogin);
-    void hydrateSettingsFromApi(loadedSettings);
+    const settingsReady = hydrateSettingsFromApi(loadedSettings);
 
     const loadedSRS = loadSRSData();
     const loadedWords = loadAllWords();
@@ -454,6 +465,7 @@ export default function Home() {
     hydrateFromApi(loadedWords);
     void refreshStats();
     void refreshProgress();
+    return settingsReady;
   };
 
   /**
@@ -647,10 +659,13 @@ export default function Home() {
 
   useEffect(() => {
     const existingSession = getCurrentSession();
-    loadAccountState(existingSession);
+    const settingsReady = loadAccountState(existingSession);
     setIsMounted(true);
 
-    if (existingSession) void syncProfile(existingSession);
+    if (existingSession) {
+      void syncProfile(existingSession);
+      void askOnHomeScreenOpen(settingsReady);
+    }
 
     // A Battle invite link (`/app?battle=CODE`; the landing page forwards the
     // older `/?battle=CODE` here). Parked in sessionStorage so it
@@ -715,6 +730,7 @@ export default function Home() {
 
   /** Practice reschedules words without saying how, so read the library again. */
   const closePractice = () => {
+    askIfEnoughGraded();
     setPracticeSitting(null);
     if (!hasPracticeReviewsRef.current) return;
     hasPracticeReviewsRef.current = false;
@@ -772,6 +788,7 @@ export default function Home() {
       const run = nextRun(queue);
 
       setQuizSessionWords(run.map((row) => resolveWordForUserWord(row, allWords)));
+      gradedWordsRef.current.clear();
       setIsSettingsOpen(false);
       setIsQueueRun(true);
       trackEvent('quiz_start', {
@@ -786,15 +803,42 @@ export default function Home() {
     }
   };
 
+  const maybeAskForNotifications = (
+    enabled = settings.notifications,
+    permission = notificationPermission,
+  ) => {
+    if (!enabled) return;
+    reportUnsupportedBrowser(permission);
+    if (shouldAskForNotifications(permission)) setIsAskingNotifications(true);
+  };
+
+  /**
+   * The iPhone/iPad home-screen app is added to be reminded, so an account that
+   * already exists is asked on the way in. A new one waits for a finished run,
+   * like everywhere else: its Study Aim question comes first.
+   */
+  const askOnHomeScreenOpen = async (settingsReady: Promise<AppSettings>) => {
+    if (!isIosHomeScreenApp()) return;
+    const token = getCurrentSession()?.accessToken;
+    // Reminders may have been turned off on another device.
+    const { notifications } = await settingsReady;
+    if (getCurrentSession()?.accessToken !== token) return;
+    // Read directly: this closure predates the hook's first read.
+    maybeAskForNotifications(notifications, getNotificationPermission());
+  };
+
+  /** A run closed, finished or not. */
+  const askIfEnoughGraded = () => {
+    if (gradedWordsRef.current.size >= GRADED_WORDS_TO_ASK) maybeAskForNotifications();
+  };
+
   /** Called when any run is completed, not when it is abandoned. */
   const handleSessionFinished = () => {
     if (isFirstRunRef.current) {
       isFirstRunRef.current = false;
       trackEvent('first_session_complete');
     }
-    if (settings.notifications && shouldAskForNotifications(notificationPermission)) {
-      setIsAskingNotifications(true);
-    }
+    maybeAskForNotifications();
   };
 
   const closeNotificationPrompt = () => {
@@ -842,18 +886,24 @@ export default function Home() {
     void offerStarterWords(settings.cefrLevel ?? undefined, settings.studyAim, true);
   };
 
-  /** Adds the picked words, then straight into studying them. */
+  /**
+   * Adds the picked words, then straight into studying them. With none picked,
+   * the unticked ones are remembered and the next ones offered.
+   */
   const receiveStarterWords = async (
     { level, aim, isMore }: { level?: CEFRLevel; aim?: StudyAim; isMore: boolean },
     headwords: string[],
+    skipped: string[],
   ) => {
     setStarterOffer(null);
     setIsStartingReview(true);
     try {
-      await giveStarterWords(level, aim, headwords);
-      trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
-        item_count: headwords.length,
-      });
+      await giveStarterWords(level, aim, headwords, skipped);
+      if (headwords.length) {
+        trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
+          item_count: headwords.length,
+        });
+      }
     } catch (err) {
       console.error('API giveStarterWords error:', err);
       setIsStartingReview(false);
@@ -865,6 +915,10 @@ export default function Home() {
       }
       return;
     }
+    if (!headwords.length) {
+      await offerStarterWords(level, aim, isMore);
+      return;
+    }
     void hydrateFromApi(allWords);
     void hydrateVocabularySets(true);
     void refreshStats();
@@ -873,6 +927,7 @@ export default function Home() {
   };
 
   const handleRateFlashcardWord = async (word: Word, rating: ReviewQuality) => {
+    gradedWordsRef.current.add(word.id);
     const currentSRS = srsMap[word.id] || {
       wordId: word.id,
       interval: 0,
@@ -953,6 +1008,19 @@ export default function Home() {
 
   const { permission: notificationPermission, requestPermission: requestNotificationPermission } =
     useNotificationPermission(session?.userId ?? null);
+
+  // Read from storage again once the popup closes: that is when it counts as asked.
+  useEffect(() => {
+    setShowNotificationRow(shouldShowNotificationRow(notificationPermission));
+  }, [sessionUserId, notificationPermission, isAskingNotifications]);
+
+  /** Every way of turning reminders on, so each answer is counted with its source. */
+  const askBrowserPermission = async (source: 'prompt' | 'home_row' | 'settings') => {
+    const result = await requestNotificationPermission();
+    if (result === 'granted' || result === 'denied') {
+      trackEvent('notification_permission', { result, source });
+    }
+  };
 
   /**
    * A sense was rewritten or removed in the word detail modal. The backend and
@@ -1075,7 +1143,8 @@ export default function Home() {
           initialMode={authView}
           onLoginSuccess={(newSession, displayName, isNewAccount) => {
             // Swap to the account's own scoped state before rendering anything.
-            loadAccountState(newSession, displayName, true);
+            const settingsReady = loadAccountState(newSession, displayName, true);
+            if (!isNewAccount) void askOnHomeScreenOpen(settingsReady);
             setActiveTab('home');
             // A brand-new account is asked what it is learning for once, on top
             // of the home screen it just landed on.
@@ -1113,6 +1182,7 @@ export default function Home() {
           onToggleFavorite={handleToggleFavorite}
           onRateWord={handleRateFlashcardWord}
           onClose={() => {
+            askIfEnoughGraded();
             isFirstRunRef.current = false;
             setIsQueueRun(false);
           }}
@@ -1132,6 +1202,7 @@ export default function Home() {
           onReviewed={() => {
             hasPracticeReviewsRef.current = true;
           }}
+          onGraded={(userWordId) => gradedWordsRef.current.add(String(userWordId))}
           onRoundFinished={handleSessionFinished}
           onClose={closePractice}
         />
@@ -1191,6 +1262,12 @@ export default function Home() {
           onOpenAddWord={() => setIsAddWordOpen(true)}
           moreWordCount={moreWordCount}
           onGetMoreWords={requestMoreWords}
+          showNotificationRow={showNotificationRow && settings.notifications}
+          onEnableNotifications={() => void askBrowserPermission('home_row')}
+          onDismissNotificationRow={() => {
+            dismissNotificationRow();
+            setShowNotificationRow(false);
+          }}
         />
       )}
 
@@ -1201,7 +1278,10 @@ export default function Home() {
           allWords={allWords}
           vocabularySets={vocabularySets}
           favorites={userProgress.favorites}
-          onOpenSitting={setPracticeSitting}
+          onOpenSitting={(sitting) => {
+            gradedWordsRef.current.clear();
+            setPracticeSitting(sitting);
+          }}
           onOpenBattle={() => {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
@@ -1258,7 +1338,7 @@ export default function Home() {
           }}
           notificationPermission={notificationPermission}
           onRequestNotificationPermission={() => {
-            void requestNotificationPermission();
+            void askBrowserPermission('settings');
           }}
           pushStatus={pushStatus}
         />
@@ -1308,7 +1388,9 @@ export default function Home() {
         <StarterWordsModal
           words={starterOffer.words}
           isMore={starterOffer.isMore}
-          onConfirm={(headwords) => void receiveStarterWords(starterOffer, headwords)}
+          onConfirm={(headwords, skipped) =>
+            void receiveStarterWords(starterOffer, headwords, skipped)
+          }
           onSkip={() => setStarterOffer(null)}
         />
       )}
@@ -1317,10 +1399,15 @@ export default function Home() {
         <NotificationPrompt
           needsHomeScreen={needsHomeScreenForPush()}
           onAccept={() => {
+            trackEvent('notification_prompt_accept');
             closeNotificationPrompt();
-            void requestNotificationPermission();
+            void askBrowserPermission('prompt');
           }}
-          onLater={closeNotificationPrompt}
+          onLater={() => {
+            // The iPhone instructions only have "Đã hiểu": nothing was declined.
+            if (!needsHomeScreenForPush()) trackEvent('notification_prompt_later');
+            closeNotificationPrompt();
+          }}
         />
       )}
 

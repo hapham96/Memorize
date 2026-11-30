@@ -23,6 +23,8 @@ interface PracticeSessionProps {
   track: <T>(request: Promise<T>) => Promise<T>;
   /** An answer was a real review: the words' schedules have moved. */
   onReviewed: () => void;
+  /** The server accepted an answer for this word. */
+  onGraded: (userWordId: number) => void;
   onRoundFinished: () => void;
   onClose: () => void;
 }
@@ -96,6 +98,7 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
   initial,
   track,
   onReviewed,
+  onGraded,
   onRoundFinished,
   onClose,
 }) => {
@@ -142,6 +145,7 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
       const response = await track(
         answerPractice(sitting.id, { ...answer, questionId: question.id }),
       );
+      onGraded(answer.userWordId);
       if (response.reviewCount > 0) onReviewed();
       if (response.sitting.summary) {
         trackEvent('practice_round_complete', { xp_earned: response.sitting.summary.xpEarned });

@@ -2,11 +2,13 @@
 
 import React from 'react';
 import {
+  Bell,
   Brain,
   ChevronRight,
   BookOpen,
   Plus,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { ActivityDay, LearningProgress, UserProgress } from '@/types';
 import { StatsSummary } from '@/types/stats';
@@ -37,6 +39,10 @@ interface HomeDashboardProps {
   /** Suggested Words on offer; null or 0 hides their button. */
   moreWordCount: number | null;
   onGetMoreWords: () => void;
+  showNotificationRow: boolean;
+  /** Must be called from this click: it opens the browser's own prompt. */
+  onEnableNotifications: () => void;
+  onDismissNotificationRow: () => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -52,6 +58,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenPractice,
   moreWordCount,
   onGetMoreWords,
+  showNotificationRow,
+  onEnableNotifications,
+  onDismissNotificationRow,
 }) => {
   const learnedToday = summary?.learnedToday ?? 0;
   const wordsLearned = summary
@@ -186,6 +195,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </section>
+
+      {showNotificationRow && (
+        <div className="flex items-center gap-3 py-2 pl-4 pr-2 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm">
+          <Bell className="w-5 h-5 shrink-0 text-amber-500" />
+          <span className="min-w-0 text-xs font-bold text-slate-600 dark:text-slate-300">
+            Để Memo nhắc bạn ôn từ
+          </span>
+          <button
+            type="button"
+            onClick={onEnableNotifications}
+            className="ml-auto shrink-0 px-3 py-2 rounded-button bg-blue-600 border-clay border-blue-400 text-white font-extrabold text-xs active:scale-95 transition-all"
+          >
+            Bật nhắc
+          </button>
+          <button
+            type="button"
+            onClick={onDismissNotificationRow}
+            aria-label="Ẩn dòng bật nhắc"
+            className="shrink-0 p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* The main button already adds a word while there are none. */}
       {!hasNoWords && (
