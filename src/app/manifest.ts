@@ -5,8 +5,8 @@ import type { MetadataRoute } from 'next';
 // PWA installs need the sizes declared explicitly, hence /public/icon-*.png.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Memorize - Học từ vựng tiếng Anh',
-    short_name: 'Memorize',
+    name: 'Memoraise - Học từ vựng tiếng Anh',
+    short_name: 'Memoraise',
     description:
       'Học từ vựng tiếng Anh với lặp lại ngắt quãng, flashcard 3D, quiz và phát âm chuẩn.',
     // The installed app opens straight into the app, not the public landing page.

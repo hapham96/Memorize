@@ -56,7 +56,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
         <div className="flex items-center gap-2.5">
           <Mascot mood="icon" size="sm" interactive={false} />
           <span className="font-extrabold text-lg text-slate-900 dark:text-slate-100 tracking-tight font-display">
-            Memorize
+            Memoraise
           </span>
         </div>
         <button

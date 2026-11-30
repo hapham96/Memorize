@@ -32,7 +32,7 @@ export const NotificationPrompt: React.FC<NotificationPromptProps> = ({
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
           {needsHomeScreen
-            ? 'Trên iPhone/iPad: bấm nút Chia sẻ của trình duyệt, chọn “Thêm vào MH chính”, rồi mở Memorize từ màn hình chính và bật nhắc trong Settings.'
+            ? 'Trên iPhone/iPad: bấm nút Chia sẻ của trình duyệt, chọn “Thêm vào MH chính”, rồi mở Memoraise từ màn hình chính và bật nhắc trong Settings.'
             : 'Tối đa 2 lần nhắc ôn mỗi ngày, thêm một lần nhắc giữ chuỗi buổi tối nếu bạn chưa học.'}
         </p>
 

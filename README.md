@@ -1,6 +1,6 @@
-# 📚 Memorize - Smart English Vocabulary Learning & Review App
+# 📚 Memoraise - Smart English Vocabulary Learning & Review App
 
-**Memorize** is a mobile-first web application designed for learning English vocabulary. Powered by the **Spaced Repetition System (SRS)** algorithm, it offers multiple interactive quiz modes and gamification features to make vocabulary retention effective, engaging, and fun.
+**Memoraise** is a mobile-first web application designed for learning English vocabulary. Powered by the **Spaced Repetition System (SRS)** algorithm, it offers multiple interactive quiz modes and gamification features to make vocabulary retention effective, engaging, and fun.
 
 ---
 

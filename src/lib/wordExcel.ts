@@ -94,7 +94,7 @@ export function wordsToSheetRows(items: ExportableWord[]): Record<string, string
  */
 export function exportWordsToExcel(
   items: ExportableWord[],
-  fileName = 'Memorize_Vocabulary.xlsx',
+  fileName = 'Memoraise_Vocabulary.xlsx',
 ): void {
   const headers = [
     ...Object.values(VOCAB_HEADERS),
@@ -158,7 +158,7 @@ const TEMPLATE_ROWS: Record<string, string>[] = [
  * `VOCAB_HEADERS`, so a column added or dropped here shows up in both files.
  */
 export function downloadVocabTemplate(
-  fileName = 'Memorize_Vocab_Template.xlsx',
+  fileName = 'Memoraise_Vocab_Template.xlsx',
 ): void {
   const headers = Object.values(VOCAB_HEADERS);
   const worksheet = XLSX.utils.json_to_sheet(TEMPLATE_ROWS, { header: headers });

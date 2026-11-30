@@ -87,7 +87,7 @@ interface GuideSlide {
 const SLIDES: GuideSlide[] = [
   {
     icon: Sparkles,
-    title: 'Chào mừng đến Memorize!',
+    title: 'Chào mừng đến Memoraise!',
     subtitle:
       'Kho từ bắt đầu trống — mọi từ bạn học đều do chính bạn thêm vào. Đây là vòng lặp mỗi ngày:',
     body: (
