@@ -1138,6 +1138,7 @@ export default function Home() {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
           }}
+          onGetStarterWords={() => void offerStarterWords(settings.cefrLevel ?? undefined)}
           onOpenAddWord={() => setIsAddWordOpen(true)}
           onOpenChain={setChainStart}
           prices={wallet?.enabled ? wallet.prices : null}
@@ -1265,6 +1266,7 @@ export default function Home() {
         onAddWord={(w) => handleAddWords([w], 'manual')}
         onAddWords={(ws) => handleAddWords(ws, 'excel')}
         onWordSynced={handleWordSynced}
+        prices={wallet?.enabled ? wallet.prices : null}
       />
 
       {activeReminder && (

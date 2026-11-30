@@ -46,6 +46,8 @@ interface PracticeTabProps {
   onOpenSitting: (sitting: PracticeSitting) => void;
   onOpenBattle: () => void;
   onOpenAddWord: () => void;
+  /** Offered only to an account with no words: the server gives them to no other. */
+  onGetStarterWords: () => void;
   onOpenChain: (start: ChainStart) => void;
   /** Null while xu is switched off. */
   prices: XuPrices | null;
@@ -61,6 +63,9 @@ const MODES: { id: PracticeMode; label: string; needsChoices?: boolean }[] = [
   { id: 'fill_in_blank', label: 'Điền chỗ trống' },
   { id: 'typing', label: 'Gõ từ theo nghĩa' },
 ];
+
+/** Fewer than this is too few to make choices from. */
+const MIN_WORDS_TO_PRACTISE = 4;
 
 const sectionClass =
   'rounded-card p-4 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm space-y-3';
@@ -87,6 +92,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   onOpenSitting,
   onOpenBattle,
   onOpenAddWord,
+  onGetStarterWords,
   onStartReview,
   onOpenChain,
   prices,
@@ -254,7 +260,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
   const hasNoWords = items?.length === 0;
   const isChainPicker = section === 'chains' && isPickingChain;
-  const hasActionBar = (section === 'words' || isChainPicker) && !hasNoWords && items !== null;
+  const needsMoreWords = items !== null && items.length < MIN_WORDS_TO_PRACTISE;
+  const hasActionBar =
+    ((section === 'words' && !needsMoreWords) || isChainPicker) && !hasNoWords && items !== null;
 
   const emptyLibrary = (
     <div className={`${sectionClass} flex flex-col items-center`}>
@@ -269,6 +277,26 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     <p role="alert" className="text-xs font-bold text-amber-600 dark:text-amber-400 text-center">
       {error}
     </p>
+  );
+
+  const tooFewWords = (
+    <div className={`${sectionClass} flex flex-col items-center text-center`}>
+      <p className={titleClass}>
+        {hasNoWords
+          ? `Cần ít nhất ${MIN_WORDS_TO_PRACTISE} từ để luyện`
+          : `Thêm ${MIN_WORDS_TO_PRACTISE - (items?.length ?? 0)} từ nữa để luyện`}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {hasNoWords && (
+          <button type="button" onClick={onGetStarterWords} className={chipClass(true)}>
+            <Sparkles className="w-3.5 h-3.5" /> Lấy từ khởi đầu
+          </button>
+        )}
+        <button type="button" onClick={onOpenAddWord} className={chipClass(!hasNoWords)}>
+          <Plus className="w-3.5 h-3.5" /> Thêm từ
+        </button>
+      </div>
+    </div>
   );
 
   const wordCard = (
@@ -371,8 +399,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         </button>
       )}
 
-      {hasNoWords ? (
-        emptyLibrary
+      {needsMoreWords ? (
+        tooFewWords
       ) : (
         <>
           {wordCard('Chọn từ muốn luyện', selection, setSelection)}

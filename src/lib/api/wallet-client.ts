@@ -6,7 +6,6 @@ export interface XuPrices {
   passage: number;
   pronunciation: number;
   speakingPerMinute: number;
-  practiceRun: number;
   chain: number;
   chainWords: number;
 }

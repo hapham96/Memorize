@@ -19,6 +19,25 @@ interface FlashcardQuizProps {
   onFinish?: () => void;
 }
 
+/** Three choices on the screen, three of SM2's Quality values underneath. */
+const RATINGS: { quality: ReviewQuality; label: string; className: string }[] = [
+  {
+    quality: 1,
+    label: 'Quên',
+    className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30',
+  },
+  {
+    quality: 3,
+    label: 'Hơi nhớ',
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
+  },
+  {
+    quality: 5,
+    label: 'Nhớ rõ',
+    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+  },
+];
+
 /** How far a finger has to travel across the card back to count as a swipe. */
 const SWIPE_THRESHOLD_PX = 40;
 
@@ -145,7 +164,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           </button>
 
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-            Word {currentIndex + 1} / {words.length}
+            Từ {currentIndex + 1} / {words.length}
           </span>
 
           <button
@@ -192,7 +211,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                 Flashcard • {currentWord.category}
               </span>
               <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                <RotateCw className="w-3.5 h-3.5" /> Tap card to flip
+                <RotateCw className="w-3.5 h-3.5" /> Chạm thẻ để lật
               </span>
             </div>
 
@@ -208,7 +227,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                 onClick={handleAudio}
                 className="mt-4 px-4 py-2.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 inline-flex items-center gap-2 text-xs font-bold transition-colors"
               >
-                <Volume2 className="w-4 h-4" /> Listen Audio
+                <Volume2 className="w-4 h-4" /> Nghe
               </button>
             </div>
 
@@ -233,7 +252,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           >
             <div className="flex justify-between items-center gap-2">
               <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-clay border-blue-300 dark:border-blue-800">
-                Definition & Context
+                Nghĩa và ví dụ
               </span>
               <div className="flex items-center gap-1">
                 {hasManyMeanings && (
@@ -282,7 +301,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                     </h3>
                     {currentMeaning?.example && (
                       <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border-blue-100">
-                        <span className="font-bold">Example:</span>{" "}
+                        <span className="font-bold">Ví dụ:</span>{" "}
                         <span className="italic">
                           "{currentMeaning.example}"
                         </span>
@@ -356,95 +375,26 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
             className="w-full py-4 rounded-2xl bg-blue-600 border-clay border-blue-400 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-clay-lg active:scale-[0.97] active:shadow-clay-inset transition-all flex items-center justify-center gap-2"
           >
             <RotateCw className="w-4 h-4" />
-            <span>Xem đáp án / Lật thẻ (Reveal Answer)</span>
+            <span>Xem đáp án</span>
           </button>
         </div>
       ) : (
         <div className="space-y-2 pt-2">
           <div className="text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-            Đánh giá khả năng ghi nhớ để lên lịch ôn tiếp theo (Thang 0 - 5)
-            {hasManyMeanings &&
-              " — áp dụng cho cả " + meanings.length + " nghĩa"}
+            Bạn nhớ từ này thế nào?
+            {hasManyMeanings && ` (áp dụng cho cả ${meanings.length} nghĩa)`}
           </div>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
-            <button
-              onClick={() => handleRating(0)}
-              title="0: Complete blackout - Quên hoàn toàn không nhận ra"
-              className="py-2.5 px-1 rounded-xl bg-slate-900/10 hover:bg-slate-900/20 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-[11px] border border-slate-400/30 active:scale-95 transition-all text-center leading-tight"
-            >
-              0 • Blackout 🖤
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Quên hẳn
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">1d</span>
-            </button>
-            <button
-              onClick={() => handleRating(1)}
-              title="1: Incorrect, remembered - Sai, nhưng nhớ lại khi xem đáp án"
-              className="py-2.5 px-1 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-extrabold text-[11px] border border-red-500/20 active:scale-95 transition-all text-center leading-tight"
-            >
-              1 • Again 🔴
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Nhớ khi xem
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">1d</span>
-            </button>
-            <button
-              onClick={() => handleRating(2)}
-              title="2: Incorrect, familiar - Sai, nhưng cảm thấy quen thuộc"
-              className="py-2.5 px-1 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 font-extrabold text-[11px] border border-orange-500/20 active:scale-95 transition-all text-center leading-tight"
-            >
-              2 • Familiar 🟠
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Thấy quen
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">1d</span>
-            </button>
-            <button
-              onClick={() => handleRating(3)}
-              title="3: Correct with difficulty - Đúng, nhưng phải nỗ lực mới nhớ"
-              className="py-2.5 px-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-extrabold text-[11px] border border-amber-500/20 active:scale-95 transition-all text-center leading-tight"
-            >
-              3 • Hard 🟡
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Vật lộn nhớ
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">3d</span>
-            </button>
-            <button
-              onClick={() => handleRating(4)}
-              title="4: Correct with hesitation - Đúng, nhớ sau một chút ngập ngừng"
-              className="py-2.5 px-1 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-extrabold text-[11px] border border-blue-500/20 active:scale-95 transition-all text-center leading-tight"
-            >
-              4 • Good 🔵
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Hơi đắn đo
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">7d</span>
-            </button>
-            <button
-              onClick={() => handleRating(5)}
-              title="5: Perfect recall - Nhớ chính xác hoàn hảo không do dự"
-              className="py-2.5 px-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-extrabold text-[11px] border border-emerald-500/20 active:scale-95 transition-all text-center leading-tight"
-            >
-              5 • Easy 🟢
-              <br />
-              <span className="text-[9px] opacity-80 font-normal">
-                Hoàn hảo
-              </span>
-              <br />
-              <span className="text-[9px] opacity-60 font-mono">14d</span>
-            </button>
+          <div className="grid grid-cols-3 gap-2">
+            {RATINGS.map(({ quality, label, className }) => (
+              <button
+                key={quality}
+                type="button"
+                onClick={() => handleRating(quality)}
+                className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition-all ${className}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       )}

@@ -59,6 +59,7 @@ import {
   WordDefinitionRequest,
 } from "@/types/word";
 import { ModalPortal } from "@/components/layout/ModalPortal";
+import { XuPrices } from "@/lib/api/wallet-client";
 
 interface AddWordModalProps {
   isOpen: boolean;
@@ -73,6 +74,8 @@ interface AddWordModalProps {
   onAddWords?: (words: Word[]) => void;
   /** Replaces the optimistic local entry once the backend assigns a real id. */
   onWordSynced?: (localId: string, word: Word, srs: SRSData) => void;
+  /** Null while xu is switched off: then no price is shown. */
+  prices: XuPrices | null;
 }
 
 const LEVELS: LevelDifficulty[] = ["A1", "A2", "B1", "B2", "C1"];
@@ -294,7 +297,9 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   onAddWord,
   onAddWords,
   onWordSynced,
+  prices,
 }) => {
+  const price = (xu: number | undefined) => (xu ? ` (${xu} xu)` : "");
   const [activeTab, setActiveTab] = useState<"single" | "excel">("single");
 
   const defaultSet = vocabularySets.find((s) => s.isDefault);
@@ -389,6 +394,9 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   // Why `POST /words/generate` did not fill the form — it is the only feedback that block has.
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [isGeneratingWord, setIsGeneratingWord] = useState(false);
+  // A picked suggestion no free source could define. AI costs xu, so it is
+  // offered for it rather than run on its own.
+  const [undefinedWord, setUndefinedWord] = useState("");
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   // Id of the meaning waiting on `POST /words/example` — only one request at a time.
   const [generatingExampleId, setGeneratingExampleId] = useState<string | null>(
@@ -436,6 +444,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       setExampleError(null);
       setHasNoSuggestions(false);
       setAiNotice(null);
+      setUndefinedWord("");
       setSyncError(null);
       setRandomNotice(null);
       setNewSetName(null);
@@ -643,6 +652,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       // it, otherwise the field's own guard reads the panel as stale and clears it.
       setWord(ai.word);
       setLookedUpWord(ai.word);
+      setUndefinedWord("");
 
       applyLookup({
         headword: ai.word,
@@ -741,6 +751,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     setDefinitionOptions([]);
     setLookedUpWord(suggestedWord);
     setExampleError(null);
+    setUndefinedWord("");
+    setAiNotice(null);
 
     let options: DefinitionOption[] = [];
     const localDetails = getWordDetails(suggestedWord);
@@ -786,33 +798,6 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       console.warn("Dictionary API fetch error:", err);
     }
 
-    // `/words/dictionary/:word` answering `success: false` throws (503 `Upstream service is
-    // unreachable` is the common one), and a 200 carrying no meanings fills nothing either —
-    // both mean the dictionary has no definition, so AI writes the entry instead of leaving
-    // the form empty. It runs before Datamuse because it also carries IPA, audio and examples.
-    if (options.length === 0) {
-      setIsGeneratingWord(true);
-      try {
-        const ai = await fetchAIEntry(
-          suggestedWord,
-          fetchedLevel as LevelDifficulty,
-        );
-        if (ai) {
-          options = ai.options;
-          // A local entry is the user's own wording — AI only fills what is still missing.
-          if (!fetchedIpa) fetchedIpa = ai.ipa;
-          if (!fetchedAudio) fetchedAudio = ai.audioUrl;
-          if (!localDetails) fetchedPos = ai.pos;
-          if (!fetchedDef) fetchedDef = ai.definition;
-          if (!fetchedExample) fetchedExample = ai.example;
-        }
-      } catch (err) {
-        console.warn("Generate word fallback error:", err);
-      } finally {
-        setIsGeneratingWord(false);
-      }
-    }
-
     // The backend dictionary lookup fails often (rate limits) — Datamuse already has defs + POS.
     if (!fetchedDef || options.length === 0) {
       const defs = await fetchDatamuseDefs(suggestedWord);
@@ -831,6 +816,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     }
 
     setIsLoadingDetails(false);
+    if (!fetchedDef && options.length === 0) setUndefinedWord(suggestedWord);
 
     applyLookup({
       headword: suggestedWord,
@@ -1576,7 +1562,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       ) : (
                         <>
                           <Wand2 className="w-4 h-4" />
-                          <span>Tạo từ với AI</span>
+                          <span>Tạo từ với AI{price(prices?.wordEntry)}</span>
                         </>
                       )}
                     </button>
@@ -1627,14 +1613,38 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                         <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-900/40 p-2.5 rounded-xl border-clay border-blue-300 dark:border-blue-800 animate-pulse">
                           <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
                           <span>
-                            {isGeneratingWord
-                              ? "Từ điển chưa có từ này — đang tạo nghĩa bằng AI..."
-                              : "Đang tự động tải Phiên âm (IPA), Từ loại & Định nghĩa..."}
+                            Đang tự động tải Phiên âm (IPA), Từ loại & Định nghĩa...
                           </span>
                         </div>
                       )}
                     </div>
                   )
+                )}
+
+                {!hasNoSuggestions && undefinedWord !== "" && undefinedWord === word.trim() && (
+                  <div className="mt-2 space-y-1.5">
+                    <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                      Chưa tìm được nghĩa cho &ldquo;{undefinedWord}&rdquo;. Tự điền, hoặc để AI viết.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGenerateWithAI}
+                      disabled={isGeneratingWord}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-clay border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 text-xs font-extrabold shadow-clay-sm active:scale-95 disabled:opacity-50 transition-all"
+                    >
+                      {isGeneratingWord ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Wand2 className="w-4 h-4" />
+                      )}
+                      <span>Tạo từ với AI{price(prices?.wordEntry)}</span>
+                    </button>
+                    {aiNotice && (
+                      <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                        {aiNotice}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -1781,7 +1791,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             <span>
                               {generatingExampleId === meaning.id
                                 ? "Thinking..."
-                                : "Tạo ví dụ bằng AI"}
+                                : `Tạo ví dụ bằng AI${price(prices?.example)}`}
                             </span>
                           </button>
                         )}
