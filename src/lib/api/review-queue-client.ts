@@ -56,7 +56,10 @@ export interface StarterWord {
   definition: string;
 }
 
-/** The ten words offered for a Study Aim and level, to pick from. */
+/**
+ * The next words of a Study Aim and level the account lacks, ten at most; empty
+ * once the list is used up.
+ */
 export async function fetchStarterWords(
   cefrLevel?: CEFRLevel,
   studyAim?: StudyAim,
@@ -69,8 +72,8 @@ export async function fetchStarterWords(
 }
 
 /**
- * Adds the picked Starter Words. The server adds them only to an
- * account with no words, so calling twice is harmless.
+ * Adds the picked Suggested Words. The server skips the ones the account
+ * already has, so calling twice is harmless.
  */
 export async function giveStarterWords(
   cefrLevel?: CEFRLevel,

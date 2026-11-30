@@ -6,6 +6,7 @@ import {
   ChevronRight,
   BookOpen,
   Plus,
+  Sparkles,
 } from 'lucide-react';
 import { ActivityDay, LearningProgress, UserProgress } from '@/types';
 import { StatsSummary } from '@/types/stats';
@@ -33,6 +34,9 @@ interface HomeDashboardProps {
   onOpenAddWord: () => void;
   /** Where the button leads once nothing is due. */
   onOpenPractice: () => void;
+  /** Suggested Words on offer; null or 0 hides their button. */
+  moreWordCount: number | null;
+  onGetMoreWords: () => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -46,6 +50,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onStartReview,
   onOpenAddWord,
   onOpenPractice,
+  moreWordCount,
+  onGetMoreWords,
 }) => {
   const learnedToday = summary?.learnedToday ?? 0;
   const wordsLearned = summary
@@ -135,6 +141,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
           <ChevronRight className="w-5 h-5" />
         </button>
+        {isAllDone && !!moreWordCount && (
+          <button
+            type="button"
+            onClick={onGetMoreWords}
+            disabled={isStartingReview}
+            className="w-full py-3 rounded-button bg-blue-50 dark:bg-blue-950/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+          >
+            <Sparkles className="w-4 h-4" />
+            {hasNoWords ? `Lấy ${moreWordCount} từ gợi ý` : `Lấy thêm ${moreWordCount} từ`}
+          </button>
+        )}
         {!isAllDone && learning?.totalReviews === 0 && (
           <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
             Học hôm nay, mai app nhắc lại đúng từ bạn sắp quên.

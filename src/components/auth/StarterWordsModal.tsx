@@ -7,17 +7,20 @@ import { ModalPortal } from '@/components/layout/ModalPortal';
 
 interface StarterWordsModalProps {
   words: StarterWord[];
+  /** Asked for after the first run, so it no longer talks about starting. */
+  isMore: boolean;
   onConfirm: (headwords: string[]) => void;
-  /** Takes none: the learner adds their own words from the home screen. */
+  /** Takes none. */
   onSkip: () => void;
 }
 
 /**
- * The second question of a new account: its Starter Words, all ticked, so the
- * ones already known can be left out — or all of them skipped.
+ * Suggested Words, all ticked, so the ones already known can be left out — or
+ * all of them skipped.
  */
 export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
   words,
+  isMore,
   onConfirm,
   onSkip,
 }) => {
@@ -37,7 +40,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
         <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-[32px] p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 animate-scaleUp max-h-[90dvh] flex flex-col gap-4">
           <div className="text-center space-y-1">
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              Chọn từ để bắt đầu
+              {isMore ? 'Chọn từ mới' : 'Chọn từ để bắt đầu'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Bỏ chọn những từ bạn đã biết.
@@ -98,7 +101,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
             onClick={onSkip}
             className="-mt-2 w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
-            Không lấy, tôi tự thêm từ
+            {isMore ? 'Để sau' : 'Không lấy, tôi tự thêm từ'}
           </button>
         </div>
       </div>

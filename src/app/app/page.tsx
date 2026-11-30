@@ -150,7 +150,8 @@ export default function Home() {
    * returning sign-in must not be interrogated again, whether or not the answer
    * was ever given (it can be set any time from settings).
    */
-  const [isAimPickerOpen, setIsAimPickerOpen] = useState(false);
+  // 'signup' for a new account, 'more' when words are asked for later.
+  const [aimPicker, setAimPicker] = useState<'signup' | 'more' | null>(null);
   // Set while a new account is in its first review, to report when it finishes.
   const isFirstRunRef = useRef(false);
   /**
@@ -165,12 +166,15 @@ export default function Home() {
   /** A session just ended and it is a good moment to ask about notifications. */
   const [isAskingNotifications, setIsAskingNotifications] = useState(false);
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  /** The Starter Words on offer, while the new account is picking. */
+  /** The Suggested Words on offer, while the learner is picking. */
   const [starterOffer, setStarterOffer] = useState<{
     level?: CEFRLevel;
     aim?: StudyAim;
     words: StarterWord[];
+    isMore: boolean;
   } | null>(null);
+  /** How many words the home screen can offer; null or 0 hides its button. */
+  const [moreWordCount, setMoreWordCount] = useState<number | null>(null);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
 
   // App Persistent State
@@ -483,12 +487,13 @@ export default function Home() {
     setIsBattleOpen(false);
     setIsSettingsOpen(false);
     setIsAddWordOpen(false);
-    setIsAimPickerOpen(false);
+    setAimPicker(null);
     isFirstRunRef.current = false;
     setIsGuideOpen(false);
     setIsAskingNotifications(false);
     setIsWalletOpen(false);
     setStarterOffer(null);
+    setMoreWordCount(null);
     setActiveTab('home');
     setAuthView(view);
 
@@ -682,6 +687,28 @@ export default function Home() {
     [reviewQueue],
   );
 
+  // More is only offered with nothing due. A learner with no Study Aim has no
+  // list yet, so the button shows and the question comes on tap.
+  const isNothingDue = reviewQueue?.length === 0;
+  useEffect(() => {
+    setMoreWordCount(null);
+    if (!sessionUserId || activeTab !== 'home' || !isNothingDue) return;
+    if (!settings.studyAim) {
+      setMoreWordCount(10);
+      return;
+    }
+
+    let isStale = false;
+    fetchStarterWords(settings.cefrLevel ?? undefined, settings.studyAim)
+      .then((words) => {
+        if (!isStale) setMoreWordCount(words.length);
+      })
+      .catch((err) => console.warn('Could not check for more words:', err));
+    return () => {
+      isStale = true;
+    };
+  }, [sessionUserId, activeTab, isNothingDue, settings.studyAim, settings.cefrLevel]);
+
   // Everything derivable is recomputed here, so the UI can never render a
   // counter that drifted away from the SRS map, the XP total or the settings.
   const derivedProgress = deriveProgress(userProgress, srsMap, settings.dailyGoal);
@@ -776,37 +803,72 @@ export default function Home() {
   };
 
   /**
-   * A new account's first run: pick Starter Words, then straight into them. If
-   * the server can't give them, the app tour explains how to add words instead.
+   * Suggested Words to pick from: a new account's first run, or more later
+   * (`isMore`). If a new account can't get them, the app tour explains how to
+   * add words instead; a later request just says what happened on home.
    */
-  const offerStarterWords = async (level?: CEFRLevel, aim?: StudyAim) => {
+  const offerStarterWords = async (level?: CEFRLevel, aim?: StudyAim, isMore = false) => {
+    setReviewError(null);
+    setIsStartingReview(true);
     try {
-      setStarterOffer({ level, aim, words: await fetchStarterWords(level, aim) });
+      const words = await fetchStarterWords(level, aim);
+      if (words.length) {
+        setStarterOffer({ level, aim, words, isMore });
+      } else {
+        setMoreWordCount(0);
+        setActiveTab('home');
+        setReviewError('Bạn đã có hết từ trong danh sách này.');
+      }
     } catch (err) {
       console.error('API fetchStarterWords error:', err);
-      setIsGuideOpen(true);
+      if (isMore) {
+        setActiveTab('home');
+        setReviewError('Không thể lấy thêm từ. Vui lòng thử lại sau.');
+      } else {
+        setIsGuideOpen(true);
+      }
+    } finally {
+      setIsStartingReview(false);
     }
   };
 
-  const startFirstRun = async (
-    { level, aim }: { level?: CEFRLevel; aim?: StudyAim },
+  /** The learner asks for words. One who never said why they study is asked first. */
+  const requestMoreWords = () => {
+    trackEvent('more_words_click');
+    if (!settings.studyAim) {
+      setAimPicker('more');
+      return;
+    }
+    void offerStarterWords(settings.cefrLevel ?? undefined, settings.studyAim, true);
+  };
+
+  /** Adds the picked words, then straight into studying them. */
+  const receiveStarterWords = async (
+    { level, aim, isMore }: { level?: CEFRLevel; aim?: StudyAim; isMore: boolean },
     headwords: string[],
   ) => {
     setStarterOffer(null);
     setIsStartingReview(true);
     try {
       await giveStarterWords(level, aim, headwords);
-      trackEvent('starter_words_received', { item_count: headwords.length });
+      trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
+        item_count: headwords.length,
+      });
     } catch (err) {
       console.error('API giveStarterWords error:', err);
       setIsStartingReview(false);
-      setIsGuideOpen(true);
+      if (isMore) {
+        setActiveTab('home');
+        setReviewError('Không thể lấy thêm từ. Vui lòng thử lại sau.');
+      } else {
+        setIsGuideOpen(true);
+      }
       return;
     }
     void hydrateFromApi(allWords);
     void hydrateVocabularySets(true);
     void refreshStats();
-    isFirstRunRef.current = true;
+    if (!isMore) isFirstRunRef.current = true;
     await startQueueReview();
   };
 
@@ -1017,7 +1079,7 @@ export default function Home() {
             setActiveTab('home');
             // A brand-new account is asked what it is learning for once, on top
             // of the home screen it just landed on.
-            setIsAimPickerOpen(isNewAccount);
+            setAimPicker(isNewAccount ? 'signup' : null);
           }}
           onBack={() => setAuthView('onboarding')}
         />
@@ -1127,6 +1189,8 @@ export default function Home() {
           reviewError={reviewError}
           onStartReview={() => void startQueueReview()}
           onOpenAddWord={() => setIsAddWordOpen(true)}
+          moreWordCount={moreWordCount}
+          onGetMoreWords={requestMoreWords}
         />
       )}
 
@@ -1142,12 +1206,7 @@ export default function Home() {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
           }}
-          onGetStarterWords={() =>
-            void offerStarterWords(
-              settings.cefrLevel ?? undefined,
-              settings.studyAim ?? undefined,
-            )
-          }
+          onGetStarterWords={requestMoreWords}
           onOpenAddWord={() => setIsAddWordOpen(true)}
           onOpenChain={setChainStart}
           prices={wallet?.enabled ? wallet.prices : null}
@@ -1214,20 +1273,23 @@ export default function Home() {
         />
       )}
 
-      {isAimPickerOpen && (
+      {aimPicker && (
         <StudyAimModal
           onConfirm={(aim, level) => {
             handleUpdateSettings({ studyAim: aim, cefrLevel: level });
-            setIsAimPickerOpen(false);
+            setAimPicker(null);
             trackEvent('study_aim_answered', { study_aim: aim, level });
-            // Only a new account is asked, so either way out leads to the
-            // Starter Words.
-            void offerStarterWords(level, aim);
+            void offerStarterWords(level, aim, aimPicker === 'more');
           }}
           onSkip={() => {
-            setIsAimPickerOpen(false);
+            setAimPicker(null);
             trackEvent('study_aim_skipped');
-            void offerStarterWords();
+            // Unanswered still gets words, from the everyday list.
+            void offerStarterWords(
+              settings.cefrLevel ?? undefined,
+              undefined,
+              aimPicker === 'more',
+            );
           }}
         />
       )}
@@ -1245,7 +1307,8 @@ export default function Home() {
       {starterOffer && (
         <StarterWordsModal
           words={starterOffer.words}
-          onConfirm={(headwords) => void startFirstRun(starterOffer, headwords)}
+          isMore={starterOffer.isMore}
+          onConfirm={(headwords) => void receiveStarterWords(starterOffer, headwords)}
           onSkip={() => setStarterOffer(null)}
         />
       )}
