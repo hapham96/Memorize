@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Heart,
@@ -28,13 +29,13 @@ import { XuPrices } from '@/lib/api/wallet-client';
 import { ChainStart } from '@/types/chain';
 import { EMPTY_SELECTION, WordPicker, WordSelection, isWordChosen } from './WordPicker';
 
-export type PracticeSection = 'words' | 'chains' | 'battle';
+/** 'menu' is the list of the three activities; the rest are the screens behind it. */
+export type PracticeSection = 'menu' | 'words' | 'chains';
 
-const SECTIONS: { id: PracticeSection; label: string }[] = [
-  { id: 'words', label: 'Bộ từ' },
-  { id: 'chains', label: 'Chuỗi nhớ' },
-  { id: 'battle', label: 'Battle' },
-];
+const SECTION_TITLES: Record<Exclude<PracticeSection, 'menu'>, string> = {
+  words: 'Luyện bộ từ',
+  chains: 'Chuỗi nhớ',
+};
 
 interface PracticeTabProps {
   /** Held by the page, so closing a chain comes back to the same section. */
@@ -457,21 +458,10 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     </>
   );
 
-  const chainPicker = (
-    <>
-      <button
-        type="button"
-        onClick={leaveChainPicking}
-        className="flex items-center gap-2 text-sm font-extrabold text-slate-700 dark:text-slate-200"
-      >
-        <ArrowLeft className="w-5 h-5" /> Chuỗi nhớ
-      </button>
-      {wordCard(
-        `Chọn từ cho chuỗi nhớ (tối đa ${MAX_CHAIN_WORDS})`,
-        chainSelection,
-        setChainSelection,
-      )}
-    </>
+  const chainPicker = wordCard(
+    `Chọn từ cho chuỗi nhớ (tối đa ${MAX_CHAIN_WORDS})`,
+    chainSelection,
+    setChainSelection,
   );
 
   const chainsSection = hasNoWords ? (
@@ -480,9 +470,6 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     chainPicker
   ) : (
     <>
-      <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-        Chuỗi nhớ nối vài từ thành một câu chuyện nguyên nhân → kết quả.
-      </p>
       <button
         type="button"
         disabled={isSuggesting || !areChoicesSettled || !practisable.length}
@@ -508,45 +495,109 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     </>
   );
 
-  const battleSection = (
-    <div className={`${sectionClass} flex flex-col items-center text-center`}>
-      <span className="w-14 h-14 rounded-2xl bg-rose-500 text-white flex items-center justify-center">
-        <Swords className="w-7 h-7" />
+  const openSection = (next: PracticeSection) => {
+    soundFX.playPop();
+    leaveChainPicking();
+    setError(null);
+    onChangeSection(next);
+  };
+
+  const goBack = () => {
+    if (isChainPicker) leaveChainPicking();
+    else openSection('menu');
+  };
+
+  const menuRow = (
+    icon: React.ReactNode,
+    iconClass: string,
+    title: string,
+    subtitle: string,
+    onClick: () => void,
+  ) => (
+    <button
+      type="button"
+      onClick={onClick}
+      // Not sectionClass: its space-y-3 puts a top margin on the text and the
+      // chevron, which pushes them below the icon's middle.
+      className="w-full rounded-card p-4 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm flex items-center gap-3 text-left active:scale-[0.98] transition-all"
+    >
+      <span
+        className={`w-12 h-12 shrink-0 rounded-2xl text-white flex items-center justify-center ${iconClass}`}
+      >
+        {icon}
       </span>
-      <p className={titleClass}>Đấu từ vựng trực tiếp với 1–3 bạn bè</p>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        Tạo phòng, vào bằng mã phòng và xem các trận gần đây.
-      </p>
-      <button type="button" onClick={onOpenBattle} className={mainButtonClass}>
-        Vào Battle
-      </button>
-    </div>
+      <span className="flex-1 min-w-0">
+        <span className="block font-extrabold text-slate-900 dark:text-slate-100">{title}</span>
+        <span className="block text-xs text-slate-500 dark:text-slate-400">{subtitle}</span>
+      </span>
+      <ChevronRight className="w-5 h-5 shrink-0 text-slate-400" />
+    </button>
+  );
+
+  const menuSection = (
+    <>
+      {unfinished && (
+        <button
+          type="button"
+          onClick={resume}
+          className="w-full flex items-center gap-3 p-4 rounded-card bg-emerald-600 border-clay border-emerald-400 text-white shadow-clay-lg text-left active:scale-[0.98] transition-all"
+        >
+          <RotateCcw className="w-6 h-6 shrink-0" />
+          <span>
+            <span className="block font-extrabold">Làm tiếp buổi đang dở</span>
+            <span className="block text-xs text-emerald-100">
+              {unfinished.wordCount} từ · vòng {unfinished.round.number}
+            </span>
+          </span>
+        </button>
+      )}
+
+      {menuRow(
+        <BookOpen className="w-6 h-6" />,
+        'bg-blue-600',
+        'Luyện bộ từ',
+        items === null
+          ? 'Chọn từ và cách luyện'
+          : needsMoreWords
+            ? `Cần ít nhất ${MIN_WORDS_TO_PRACTISE} từ để luyện`
+            : `${practisable.length} từ sẵn sàng · chọn từ và cách luyện`,
+        () => openSection('words'),
+      )}
+      {menuRow(
+        <Link2 className="w-6 h-6" />,
+        'bg-violet-500',
+        'Chuỗi nhớ',
+        'Nối vài từ thành câu chuyện nguyên nhân → kết quả',
+        () => openSection('chains'),
+      )}
+      {menuRow(
+        <Swords className="w-6 h-6" />,
+        'bg-rose-500',
+        'Battle',
+        'Đấu từ vựng trực tiếp với 1–3 bạn bè',
+        () => {
+          soundFX.playPop();
+          onOpenBattle();
+        },
+      )}
+    </>
   );
 
   return (
     <div className="flex-1 min-h-0 flex flex-col animate-fadeIn">
       <div className="shrink-0 px-4 md:px-8 pt-4">
-        <h2 className="sr-only">Luyện tập</h2>
-        <div className="flex gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-blue-200 dark:border-slate-700">
-          {SECTIONS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={section === id}
-              onClick={() => {
-                leaveChainPicking();
-                onChangeSection(id);
-              }}
-              className={`flex-1 py-2 rounded-full text-sm font-extrabold transition-all ${
-                section === id
-                  ? 'bg-blue-600 text-white shadow-clay-sm'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {section === 'menu' ? (
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">Luyện tập</h2>
+        ) : (
+          <button
+            type="button"
+            onClick={goBack}
+            className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            {isChainPicker ? 'Chọn từ cho chuỗi' : SECTION_TITLES[section]}
+          </button>
+        )}
       </div>
 
       <div
@@ -554,7 +605,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           hasActionBar ? '' : 'pb-28 lg:pb-8'
         }`}
       >
-        {section === 'words' ? wordsSection : section === 'chains' ? chainsSection : battleSection}
+        {section === 'words' ? wordsSection : section === 'chains' ? chainsSection : menuSection}
         {!hasActionBar && errorLine}
       </div>
 

@@ -387,6 +387,25 @@
 html:not(.dark) .glass-scope .border-blue-200,
 html:not(.dark) .glass-scope .border-slate-200 { border-color: rgb(var(--tint) / 0.18); }
 
+/* The depth shadows carry a near-white 1px top highlight, made for glass. On
+   a solid coloured fill in light mode it reads as a white seam along the top
+   edge, so those fills get a faint highlight instead. The variables are
+   redeclared on the element, where the shadow-* utility resolves them. */
+html:not(.dark) :is(
+  .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700,
+  .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+  .bg-amber-400, .bg-amber-500, .bg-orange-400, .bg-orange-500,
+  .bg-red-500, .bg-red-600, .bg-rose-400, .bg-rose-500,
+  .bg-green-500, .bg-purple-500, .bg-violet-500
+) {
+  --clay-sm: 0 2px 8px -2px rgb(var(--tint) / 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --clay: 0 8px 24px -8px rgb(var(--tint) / 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --clay-lg: 0 16px 40px -12px rgb(var(--tint) / 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --clay-xl: 0 28px 70px -18px rgb(var(--tint) / 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --glass-shadow: 0 8px 32px -8px rgb(var(--tint) / 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-shadow-lg: 0 24px 60px -16px rgb(var(--tint) / 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
 /* Modals portal out of the shell, so they are glass on their own. */
 .glass-sheet {
   background: var(--glass-fill-strong);

@@ -132,7 +132,7 @@ export default function Home() {
   const [practiceSitting, setPracticeSitting] = useState<PracticeSitting | null>(null);
   /** The Argument Chain on screen. */
   const [chainStart, setChainStart] = useState<ChainStart | null>(null);
-  const [practiceSection, setPracticeSection] = useState<PracticeSection>('words');
+  const [practiceSection, setPracticeSection] = useState<PracticeSection>('menu');
   const hasChainWordsRef = useRef(false);
   /** A practice answer rescheduled something the cached library still shows. */
   const hasPracticeReviewsRef = useRef(false);
@@ -924,6 +924,13 @@ export default function Home() {
     if (!isMounted || !session || activeTab !== 'home' || isQueueRun || practiceSitting) return;
     void refreshQueue();
   }, [activeTab, isQueueRun, practiceSitting, isMounted, session, refreshQueue]);
+
+  // Leaving the Luyện tập tab returns it to its menu. A chain screen is an
+  // early return that keeps activeTab, so closing a chain still lands back
+  // on the chain section.
+  useEffect(() => {
+    if (activeTab !== 'learn') setPracticeSection('menu');
+  }, [activeTab]);
 
   // Studying earns xu and the AI buttons spend it.
   useEffect(() => {

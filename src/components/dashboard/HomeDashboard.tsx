@@ -129,7 +129,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           type="button"
           onClick={main.onClick}
           disabled={isStartingReview}
-          className="w-full py-5 rounded-[24px] bg-blue-600 hover:bg-blue-700 border border-white/30 text-white font-black text-lg md:text-xl shadow-clay-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-60 transition-all"
+          className="w-full py-5 rounded-[24px] bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-black text-lg md:text-xl shadow-clay-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-60 transition-all"
         >
           <main.Icon className="w-6 h-6" />
           <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
