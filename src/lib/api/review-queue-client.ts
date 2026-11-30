@@ -72,17 +72,18 @@ export async function fetchStarterWords(
 }
 
 /**
- * Adds the picked Suggested Words. The server skips the ones the account
- * already has, so calling twice is harmless.
+ * Adds the picked Suggested Words; the `skipped` (unticked) ones are not offered
+ * again. Calling twice is harmless.
  */
 export async function giveStarterWords(
   cefrLevel?: CEFRLevel,
   studyAim?: StudyAim,
   headwords?: string[],
+  skipped?: string[],
 ): Promise<{ added: number }> {
   const result = await postAsync<{ added: number }>(
     "/starter-words",
-    { cefrLevel, studyAim, headwords },
+    { cefrLevel, studyAim, headwords, skipped },
     { auth: true },
   );
   invalidateUserWordLibrary();

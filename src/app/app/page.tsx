@@ -842,18 +842,24 @@ export default function Home() {
     void offerStarterWords(settings.cefrLevel ?? undefined, settings.studyAim, true);
   };
 
-  /** Adds the picked words, then straight into studying them. */
+  /**
+   * Adds the picked words, then straight into studying them. With none picked,
+   * the unticked ones are remembered and the next ones offered.
+   */
   const receiveStarterWords = async (
     { level, aim, isMore }: { level?: CEFRLevel; aim?: StudyAim; isMore: boolean },
     headwords: string[],
+    skipped: string[],
   ) => {
     setStarterOffer(null);
     setIsStartingReview(true);
     try {
-      await giveStarterWords(level, aim, headwords);
-      trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
-        item_count: headwords.length,
-      });
+      await giveStarterWords(level, aim, headwords, skipped);
+      if (headwords.length) {
+        trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
+          item_count: headwords.length,
+        });
+      }
     } catch (err) {
       console.error('API giveStarterWords error:', err);
       setIsStartingReview(false);
@@ -863,6 +869,10 @@ export default function Home() {
       } else {
         setIsGuideOpen(true);
       }
+      return;
+    }
+    if (!headwords.length) {
+      await offerStarterWords(level, aim, isMore);
       return;
     }
     void hydrateFromApi(allWords);
@@ -1308,7 +1318,9 @@ export default function Home() {
         <StarterWordsModal
           words={starterOffer.words}
           isMore={starterOffer.isMore}
-          onConfirm={(headwords) => void receiveStarterWords(starterOffer, headwords)}
+          onConfirm={(headwords, skipped) =>
+            void receiveStarterWords(starterOffer, headwords, skipped)
+          }
           onSkip={() => setStarterOffer(null)}
         />
       )}
