@@ -1,8 +1,12 @@
+import { trackEvent } from '@/lib/analytics';
 import { NotificationPermissionState } from '@/lib/notifications';
 import { loadNotificationPrompt, saveNotificationPrompt } from '@/lib/storage';
 
 const ASK_AGAIN_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_ASKS = 2;
+
+/** A run left early still earns the question once this many words were graded. */
+export const GRADED_WORDS_TO_ASK = 3;
 
 /** iOS has no Notification API in a browser tab, only in the home-screen app. */
 export function needsHomeScreenForPush(): boolean {
@@ -17,7 +21,7 @@ export function needsHomeScreenForPush(): boolean {
   return ios && !installed;
 }
 
-/** Whether to ask now, after a finished session: once, then once more 3 days on. */
+/** Whether to ask now, after a run: once, then once more 3 days on. */
 export function shouldAskForNotifications(
   permission: NotificationPermissionState,
 ): boolean {
@@ -30,6 +34,29 @@ export function shouldAskForNotifications(
 }
 
 export function markNotificationsAsked(): void {
-  const { asks } = loadNotificationPrompt();
-  saveNotificationPrompt({ asks: asks + 1, lastAskedAt: new Date().toISOString() });
+  const state = loadNotificationPrompt();
+  saveNotificationPrompt({
+    ...state,
+    asks: state.asks + 1,
+    lastAskedAt: new Date().toISOString(),
+  });
+}
+
+export function dismissNotificationRow(): void {
+  saveNotificationPrompt({ ...loadNotificationPrompt(), rowDismissed: true });
+}
+
+/** The home screen's row: only after a popup, while the browser is still undecided. */
+export function shouldShowNotificationRow(permission: NotificationPermissionState): boolean {
+  const { asks, rowDismissed } = loadNotificationPrompt();
+  return permission === 'default' && asks > 0 && !rowDismissed;
+}
+
+/** At a moment we would have asked, in a browser that cannot: counted once. */
+export function reportUnsupportedBrowser(permission: NotificationPermissionState): void {
+  if (permission !== 'unsupported' || needsHomeScreenForPush()) return;
+  const state = loadNotificationPrompt();
+  if (state.unsupportedReported) return;
+  trackEvent('notification_unsupported');
+  saveNotificationPrompt({ ...state, unsupportedReported: true });
 }

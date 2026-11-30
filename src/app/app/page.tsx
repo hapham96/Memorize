@@ -37,9 +37,13 @@ import {
 } from '@/lib/api/review-queue-client';
 import { fetchWallet, Wallet } from '@/lib/api/wallet-client';
 import {
+  GRADED_WORDS_TO_ASK,
+  dismissNotificationRow,
   markNotificationsAsked,
   needsHomeScreenForPush,
+  reportUnsupportedBrowser,
   shouldAskForNotifications,
+  shouldShowNotificationRow,
 } from '@/lib/notification-prompt';
 
 import {
@@ -163,8 +167,11 @@ export default function Home() {
   const [reviewQueue, setReviewQueue] = useState<BackendDueReview[] | null>(null);
   const [isStartingReview, setIsStartingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  /** A session just ended and it is a good moment to ask about notifications. */
+  /** A run just ended and it is a good moment to ask about notifications. */
   const [isAskingNotifications, setIsAskingNotifications] = useState(false);
+  /** Words graded in the run or sitting on screen. */
+  const gradedWordsRef = useRef(new Set<string>());
+  const [showNotificationRow, setShowNotificationRow] = useState(false);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   /** The Suggested Words on offer, while the learner is picking. */
   const [starterOffer, setStarterOffer] = useState<{
@@ -715,6 +722,7 @@ export default function Home() {
 
   /** Practice reschedules words without saying how, so read the library again. */
   const closePractice = () => {
+    askIfEnoughGraded();
     setPracticeSitting(null);
     if (!hasPracticeReviewsRef.current) return;
     hasPracticeReviewsRef.current = false;
@@ -772,6 +780,7 @@ export default function Home() {
       const run = nextRun(queue);
 
       setQuizSessionWords(run.map((row) => resolveWordForUserWord(row, allWords)));
+      gradedWordsRef.current.clear();
       setIsSettingsOpen(false);
       setIsQueueRun(true);
       trackEvent('quiz_start', {
@@ -786,15 +795,24 @@ export default function Home() {
     }
   };
 
+  const maybeAskForNotifications = () => {
+    if (!settings.notifications) return;
+    reportUnsupportedBrowser(notificationPermission);
+    if (shouldAskForNotifications(notificationPermission)) setIsAskingNotifications(true);
+  };
+
+  /** A run closed, finished or not. */
+  const askIfEnoughGraded = () => {
+    if (gradedWordsRef.current.size >= GRADED_WORDS_TO_ASK) maybeAskForNotifications();
+  };
+
   /** Called when any run is completed, not when it is abandoned. */
   const handleSessionFinished = () => {
     if (isFirstRunRef.current) {
       isFirstRunRef.current = false;
       trackEvent('first_session_complete');
     }
-    if (settings.notifications && shouldAskForNotifications(notificationPermission)) {
-      setIsAskingNotifications(true);
-    }
+    maybeAskForNotifications();
   };
 
   const closeNotificationPrompt = () => {
@@ -883,6 +901,7 @@ export default function Home() {
   };
 
   const handleRateFlashcardWord = async (word: Word, rating: ReviewQuality) => {
+    gradedWordsRef.current.add(word.id);
     const currentSRS = srsMap[word.id] || {
       wordId: word.id,
       interval: 0,
@@ -963,6 +982,19 @@ export default function Home() {
 
   const { permission: notificationPermission, requestPermission: requestNotificationPermission } =
     useNotificationPermission(session?.userId ?? null);
+
+  // Read from storage again once the popup closes: that is when it counts as asked.
+  useEffect(() => {
+    setShowNotificationRow(shouldShowNotificationRow(notificationPermission));
+  }, [sessionUserId, notificationPermission, isAskingNotifications]);
+
+  /** Every way of turning reminders on, so each answer is counted with its source. */
+  const askBrowserPermission = async (source: 'prompt' | 'home_row' | 'settings') => {
+    const result = await requestNotificationPermission();
+    if (result === 'granted' || result === 'denied') {
+      trackEvent('notification_permission', { result, source });
+    }
+  };
 
   /**
    * A sense was rewritten or removed in the word detail modal. The backend and
@@ -1123,6 +1155,7 @@ export default function Home() {
           onToggleFavorite={handleToggleFavorite}
           onRateWord={handleRateFlashcardWord}
           onClose={() => {
+            askIfEnoughGraded();
             isFirstRunRef.current = false;
             setIsQueueRun(false);
           }}
@@ -1142,6 +1175,7 @@ export default function Home() {
           onReviewed={() => {
             hasPracticeReviewsRef.current = true;
           }}
+          onGraded={(userWordId) => gradedWordsRef.current.add(String(userWordId))}
           onRoundFinished={handleSessionFinished}
           onClose={closePractice}
         />
@@ -1201,6 +1235,12 @@ export default function Home() {
           onOpenAddWord={() => setIsAddWordOpen(true)}
           moreWordCount={moreWordCount}
           onGetMoreWords={requestMoreWords}
+          showNotificationRow={showNotificationRow && settings.notifications}
+          onEnableNotifications={() => void askBrowserPermission('home_row')}
+          onDismissNotificationRow={() => {
+            dismissNotificationRow();
+            setShowNotificationRow(false);
+          }}
         />
       )}
 
@@ -1211,7 +1251,10 @@ export default function Home() {
           allWords={allWords}
           vocabularySets={vocabularySets}
           favorites={userProgress.favorites}
-          onOpenSitting={setPracticeSitting}
+          onOpenSitting={(sitting) => {
+            gradedWordsRef.current.clear();
+            setPracticeSitting(sitting);
+          }}
           onOpenBattle={() => {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
@@ -1268,7 +1311,7 @@ export default function Home() {
           }}
           notificationPermission={notificationPermission}
           onRequestNotificationPermission={() => {
-            void requestNotificationPermission();
+            void askBrowserPermission('settings');
           }}
           pushStatus={pushStatus}
         />
@@ -1329,10 +1372,15 @@ export default function Home() {
         <NotificationPrompt
           needsHomeScreen={needsHomeScreenForPush()}
           onAccept={() => {
+            trackEvent('notification_prompt_accept');
             closeNotificationPrompt();
-            void requestNotificationPermission();
+            void askBrowserPermission('prompt');
           }}
-          onLater={closeNotificationPrompt}
+          onLater={() => {
+            // The iPhone instructions only have "Đã hiểu": nothing was declined.
+            if (!needsHomeScreenForPush()) trackEvent('notification_prompt_later');
+            closeNotificationPrompt();
+          }}
         />
       )}
 
