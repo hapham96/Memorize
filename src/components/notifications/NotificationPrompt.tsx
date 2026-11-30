@@ -22,7 +22,7 @@ export const NotificationPrompt: React.FC<NotificationPromptProps> = ({
   onLater,
 }) => (
   <ModalPortal>
-    <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-[32px] p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 space-y-4 text-center animate-scaleUp">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500 border-clay border-amber-300 flex items-center justify-center text-white shadow-clay">
           <Bell className="w-7 h-7" />

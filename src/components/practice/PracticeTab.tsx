@@ -551,7 +551,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
       <div
         className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-4 space-y-4 ${
-          hasActionBar ? '' : 'pb-28'
+          hasActionBar ? '' : 'pb-28 lg:pb-8'
         }`}
       >
         {section === 'words' ? wordsSection : section === 'chains' ? chainsSection : battleSection}
@@ -560,7 +560,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
       {/* One bar for what was chosen; padded to clear the bottom nav. */}
       {hasActionBar && (
-        <div className="shrink-0 px-4 md:px-8 pt-2 pb-28 space-y-2 border-t-2 border-blue-200 dark:border-slate-700">
+        <div className="shrink-0 px-4 md:px-8 pt-2 pb-28 lg:pb-5 space-y-2 border-t border-blue-200 dark:border-slate-700">
           {errorLine}
           {isChainPicker ? (
             <>

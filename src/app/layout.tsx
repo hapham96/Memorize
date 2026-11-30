@@ -1,29 +1,29 @@
 import type { Metadata, Viewport } from 'next';
-import { Baloo_2, Nunito } from 'next/font/google';
+import { Be_Vietnam_Pro, Open_Sans } from 'next/font/google';
 import './globals.css';
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
 import { GA_BOOTSTRAP_SCRIPT, isAnalyticsEnabled } from '@/lib/analytics';
 import { Analytics } from '@/components/analytics/Analytics';
+import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/accent';
 
-// Rounded, friendly faces that carry the claymorphism look.
+// Open Sans is engdaily.study's body face; Be Vietnam Pro is an SF-like
+// display face for headings, in keeping with the iOS glass look.
 //
 // Both MUST carry the `vietnamese` subset — the UI copy is Vietnamese and
-// characters like ọ / ợ / ệ live only in that subset. Fredoka (the skill's
-// first-choice display face) ships latin + latin-ext + hebrew only, so
-// Vietnamese text silently fell back to a system font mid-word. Baloo 2 is
-// the display face from the same family of pairings and has full Vietnamese
-// coverage at every weight.
-// No `weight` — Baloo 2 is a variable font, so this loads the whole 400-800
-// axis and headings can use any weight without a faux-bold fallback.
-const baloo = Baloo_2({
+// characters like ọ / ợ / ệ live only in that subset; a face without it falls
+// back to a system font mid-word.
+// Open Sans is variable (no `weight` needed); Be Vietnam Pro is not, so its
+// weights are listed.
+const display = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
+  weight: ['500', '600', '700', '800'],
   variable: '--font-display',
   display: 'swap',
 });
 
-const nunito = Nunito({
+const body = Open_Sans({
   subsets: ['latin', 'vietnamese'],
-  variable: '--font-nunito',
+  variable: '--font-body',
   display: 'swap',
 });
 
@@ -68,14 +68,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className={`${baloo.variable} ${nunito.variable}`}>
-      {isAnalyticsEnabled && (
-        <head>
-          {/* Runs before hydration so events fired on mount queue behind `config`. */}
-          <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP_SCRIPT }} />
-        </head>
-      )}
-      <body className="antialiased font-sans bg-blue-50 dark:bg-slate-950">
+    <html lang="vi" suppressHydrationWarning className={`${display.variable} ${body.variable}`}>
+      <head>
+        {/* Applies the saved accent / dark mode before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        {/* Runs before hydration so events fired on mount queue behind `config`. */}
+        {isAnalyticsEnabled && <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP_SCRIPT }} />}
+      </head>
+      <body className="antialiased font-sans">
         {children}
         <Analytics />
       </body>

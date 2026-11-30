@@ -45,7 +45,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     : 0;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-y-auto overscroll-contain px-5 py-4 pb-28">
+    <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-y-auto overscroll-contain px-5 py-4 pb-28 lg:pb-8">
       {/* Profile Header */}
       <div className="bg-white dark:bg-slate-800 rounded-card p-6 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm text-center relative">
         <button

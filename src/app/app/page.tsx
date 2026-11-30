@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { MobileContainer } from '@/components/layout/MobileContainer';
 import { HeaderBar } from '@/components/layout/HeaderBar';
-import { BottomNav } from '@/components/layout/BottomNav';
+import { BottomNav, SideNav } from '@/components/layout/BottomNav';
+import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
@@ -242,6 +243,7 @@ export default function Home() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    applyAccent(active.accent);
 
     soundFX.setEnabled(active.soundEnabled);
     mascotMotion.setEnabled(active.mascotAnimations);
@@ -1067,9 +1069,18 @@ export default function Home() {
     );
   }
 
-  // Main Dashboard View with Bottom Navigation
+  // Main Dashboard View: bottom tab bar on phones, side rail on desktop.
   return (
-    <MobileContainer>
+    <MobileContainer
+      sidebar={
+        <SideNav
+          activeTab={activeTab}
+          onChangeTab={setActiveTab}
+          onOpenAddWord={() => setIsAddWordOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+        />
+      }
+    >
       <HeaderBar
         progress={derivedProgress}
         learning={learning}

@@ -145,7 +145,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-[32px] p-6 md:p-8 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 space-y-6 animate-scaleUp max-h-[90dvh] overflow-y-auto overscroll-contain">
           {/* Header */}
           <div className="flex items-center justify-between">

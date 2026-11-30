@@ -124,7 +124,10 @@ export default function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
 
-      <header className="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between">
+      {/* Fixed scenic backdrop that the glass panels below blur. */}
+      <div aria-hidden className="glass-scene fixed inset-0 -z-10" />
+
+      <header className="sticky top-3 z-20 max-w-5xl mx-3 md:mx-auto mt-3 px-4 py-3 flex items-center justify-between glass rounded-full">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-display font-bold">
             M
@@ -133,7 +136,7 @@ export default function LandingPage() {
         </Link>
         <Link
           href={APP_PATH}
-          className="text-sm font-semibold text-blue-600 hover:text-blue-700 px-3 py-2"
+          className="text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full px-4 py-2 transition-colors"
         >
           Đăng nhập
         </Link>
@@ -142,7 +145,7 @@ export default function LandingPage() {
       <main className="max-w-5xl mx-auto px-4 pb-16">
         {/* Hero */}
         <section className="py-12 md:py-20 text-center">
-          <p className="inline-flex items-center gap-1.5 clay-pill bg-clay-butter/60 text-slate-900 text-sm font-semibold px-3 py-1 mb-5">
+          <p className="inline-flex items-center gap-1.5 glass rounded-full text-slate-900 text-sm font-semibold px-3 py-1 mb-5">
             <Flame className="w-4 h-4 text-clay-cta" aria-hidden />
             Chỉ 5 phút mỗi ngày
           </p>
@@ -164,8 +167,8 @@ export default function LandingPage() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="clay-card p-6">
-                <div className="w-11 h-11 rounded-xl bg-clay-lilac flex items-center justify-center mb-4">
+              <article key={title} className="glass rounded-3xl p-6">
+                <div className="w-11 h-11 rounded-xl bg-blue-100/80 flex items-center justify-center mb-4">
                   <Icon className="w-6 h-6 text-blue-600" aria-hidden />
                 </div>
                 <h3 className="font-display font-bold text-xl text-slate-900 mb-2">{title}</h3>
@@ -182,7 +185,7 @@ export default function LandingPage() {
           </h2>
           <ol className="grid gap-4 md:grid-cols-3">
             {STEPS.map(({ title, body }, i) => (
-              <li key={title} className="clay-card p-6">
+              <li key={title} className="glass rounded-3xl p-6">
                 <span className="font-display font-extrabold text-3xl text-blue-600">{i + 1}</span>
                 <h3 className="font-display font-bold text-xl text-slate-900 mt-1 mb-2">{title}</h3>
                 <p className="text-slate-600">{body}</p>
@@ -198,7 +201,7 @@ export default function LandingPage() {
           </h2>
           <div className="space-y-3">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="clay-card p-5 group">
+              <details key={q} className="glass rounded-3xl p-5 group">
                 <summary className="font-display font-bold text-lg text-slate-900 cursor-pointer list-none flex justify-between gap-4">
                   {q}
                   <span className="text-blue-600 transition-transform group-open:rotate-45" aria-hidden>
@@ -212,7 +215,7 @@ export default function LandingPage() {
         </section>
 
         {/* Closing CTA */}
-        <section className="py-12 text-center">
+        <section className="my-10 py-12 px-6 text-center glass rounded-[32px]">
           <h2 className="font-display font-bold text-3xl text-slate-900 mb-4">
             Sẵn sàng nhớ từ vựng lâu hơn?
           </h2>
@@ -221,7 +224,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
+      <footer className="border-t border-white/60 py-6 text-center text-sm text-slate-600 bg-white/40">
         © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng
       </footer>
     </>

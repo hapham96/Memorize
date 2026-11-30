@@ -112,7 +112,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     : 'Xong phần hôm nay rồi. Đến ngày, app sẽ nhắc bạn ôn lại.';
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 space-y-4 pb-28 animate-fadeIn">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 space-y-4 pb-28 lg:pb-8 animate-fadeIn">
       {/* Today: Memo's line, the one main action (see `main`) and the daily goal. */}
       <section className="bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
         <div className="flex items-center gap-3">
@@ -129,7 +129,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           type="button"
           onClick={main.onClick}
           disabled={isStartingReview}
-          className="w-full py-5 rounded-[24px] bg-emerald-600 hover:bg-emerald-700 border-clay border-emerald-400 text-white font-black text-lg md:text-xl shadow-clay-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-60 transition-all"
+          className="w-full py-5 rounded-[24px] bg-blue-600 hover:bg-blue-700 border border-white/30 text-white font-black text-lg md:text-xl shadow-clay-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-60 transition-all"
         >
           <main.Icon className="w-6 h-6" />
           <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
@@ -163,7 +163,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             className="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden shadow-clay-inset"
           >
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-700"
+              className="h-full rounded-full bg-blue-500 transition-all duration-700"
               style={{ width: `${goalPercentage}%` }}
             />
           </div>

@@ -1,45 +1,124 @@
 'use client';
 
 import React from 'react';
-import { Home, BookOpen, BarChart3, User } from 'lucide-react';
+import { Home, BookOpen, BarChart3, User, Plus, Settings, type LucideIcon } from 'lucide-react';
 import { ActiveTab } from '@/types';
+import { SITE_NAME } from '@/lib/site';
+
+export const NAV_TABS: { id: ActiveTab; label: string; icon: LucideIcon }[] = [
+  { id: 'home', label: 'Trang chủ', icon: Home },
+  { id: 'learn', label: 'Luyện tập', icon: BookOpen },
+  { id: 'stats', label: 'Thống kê', icon: BarChart3 },
+  { id: 'profile', label: 'Cá nhân', icon: User },
+];
 
 interface BottomNavProps {
   activeTab: ActiveTab;
   onChangeTab: (tab: ActiveTab) => void;
 }
 
+/**
+ * Phone and tablet navigation: a floating glass tab bar, as on iOS. Hidden
+ * from `lg` up, where `SideNav` takes over.
+ */
 export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) => {
-  const tabs = [
-    { id: 'home' as ActiveTab, label: 'Trang chủ', icon: Home },
-    { id: 'learn' as ActiveTab, label: 'Luyện tập', icon: BookOpen },
-    { id: 'stats' as ActiveTab, label: 'Thống kê', icon: BarChart3 },
-    { id: 'profile' as ActiveTab, label: 'Cá nhân', icon: User },
-  ];
-
   return (
-    <nav className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm sm:max-w-md md:max-w-lg z-40">
-      <div className="clay-nav rounded-full p-2 flex items-center justify-around transition-all duration-300">
-        {tabs.map((tab) => {
+    <nav
+      aria-label="Điều hướng chính"
+      className="lg:hidden absolute bottom-[max(0.875rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-sm sm:max-w-md z-40"
+    >
+      <div className="clay-nav p-1.5 flex items-center justify-between gap-1">
+        {NAV_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => onChangeTab(tab.id)}
-              className={`relative flex flex-col items-center justify-center py-2 px-3 sm:px-4 rounded-full cursor-pointer transition-all duration-200 ease-clay active:scale-95 ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-full cursor-pointer transition-all duration-300 ease-glass active:scale-95 ${
                 isActive
-                  ? 'text-white bg-blue-600 font-extrabold shadow-clay border-2 border-blue-400 -translate-y-0.5'
-                  : 'text-slate-500 dark:text-slate-400 border-2 border-transparent hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
+                  ? 'text-blue-700 dark:text-blue-200 bg-white/80 dark:bg-white/10 shadow-clay-sm font-bold'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300'
               }`}
             >
-              <div className="relative">
-                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5px]' : 'stroke-2'}`} />
-              </div>
-              <span className="text-[10px] md:text-xs mt-0.5 font-bold tracking-tight">{tab.label}</span>
+              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4px]' : 'stroke-2'}`} />
+              <span className="text-[10px] mt-0.5 font-semibold tracking-tight">{tab.label}</span>
             </button>
           );
         })}
+      </div>
+    </nav>
+  );
+};
+
+interface SideNavProps extends BottomNavProps {
+  onOpenAddWord?: () => void;
+  onOpenSettings?: () => void;
+}
+
+/** Desktop navigation rail, rendered by `MobileContainer` from `lg` up. */
+export const SideNav: React.FC<SideNavProps> = ({
+  activeTab,
+  onChangeTab,
+  onOpenAddWord,
+  onOpenSettings,
+}) => {
+  return (
+    <nav
+      aria-label="Điều hướng chính"
+      className="w-60 xl:w-64 h-full flex flex-col gap-1 p-4 border-r border-white/50 dark:border-white/10 bg-white/25 dark:bg-black/10"
+    >
+      <div className="flex items-center gap-2.5 px-2 pt-1 pb-5">
+        <span className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-display font-bold shadow-clay-sm">
+          M
+        </span>
+        <span className="font-display font-bold text-lg text-slate-900 dark:text-slate-100">{SITE_NAME}</span>
+      </div>
+
+      {NAV_TABS.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onChangeTab(tab.id)}
+            aria-current={isActive ? 'page' : undefined}
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm cursor-pointer transition-all duration-300 ease-glass ${
+              isActive
+                ? 'bg-white/80 dark:bg-white/10 text-blue-700 dark:text-blue-200 font-bold shadow-clay-sm'
+                : 'text-slate-600 dark:text-slate-300 font-semibold hover:bg-white/50 dark:hover:bg-white/5'
+            }`}
+          >
+            <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4px]' : 'stroke-2'}`} />
+            {tab.label}
+          </button>
+        );
+      })}
+
+      <div className="mt-auto flex flex-col gap-2">
+        {onOpenAddWord && (
+          <button
+            type="button"
+            onClick={onOpenAddWord}
+            className="clay-btn flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-3"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm từ mới
+          </button>
+        )}
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/5 cursor-pointer transition-colors"
+          >
+            <Settings className="w-5 h-5" />
+            Cài đặt
+          </button>
+        )}
       </div>
     </nav>
   );

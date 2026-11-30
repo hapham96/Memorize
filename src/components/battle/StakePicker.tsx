@@ -126,7 +126,7 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
         <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden bg-white dark:bg-slate-800 rounded-[32px] shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 animate-scaleUp">
           <div className="px-5 pt-5 pb-4 border-b-2 border-blue-100 dark:border-slate-700 space-y-2">
             <div className="flex items-center justify-between gap-3">

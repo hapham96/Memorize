@@ -30,7 +30,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
   const accuracy = Math.round((correctReviews / Math.max(1, totalReviews)) * 100);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-5 pb-28">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-5 pb-28 lg:pb-8">
       <div>
         <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Thống kê học tập</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">

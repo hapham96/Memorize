@@ -325,7 +325,7 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
         <div
           role="dialog"
           aria-modal="true"

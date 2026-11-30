@@ -13,7 +13,9 @@ import {
   GraduationCap,
   HelpCircle,
   Sparkles,
+  Check,
 } from 'lucide-react';
+import { ACCENTS, DEFAULT_ACCENT } from '@/lib/accent';
 import { CEFR_LEVELS, cefrLevelInfo } from '@/data/cefrLevels';
 import { AppSettings } from '@/lib/storage';
 import { NotificationPermissionState } from '@/lib/notifications';
@@ -33,6 +35,43 @@ interface SettingsModalProps {
   /** Drives the push-subscribe status hint below the toggle; owned by usePushSubscription. */
   pushStatus?: PushSubscriptionStatus;
 }
+
+interface ToggleRowProps {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  checked: boolean;
+  onToggle: () => void;
+}
+
+/** One settings switch row. Shared so every row has the same height, padding and switch. */
+const ToggleRow: React.FC<ToggleRowProps> = ({ icon, title, hint, checked, onToggle }) => (
+  <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
+    <div className="flex items-center gap-3 min-w-0">
+      <span className="shrink-0">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{title}</p>
+        <p className="text-[10px] text-slate-400 leading-snug">{hint}</p>
+      </div>
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={title}
+      onClick={onToggle}
+      className={`shrink-0 w-11 h-6 rounded-full transition-colors relative ${
+        checked ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+      }`}
+    >
+      <span
+        className={`block w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+          checked ? 'translate-x-5' : 'translate-x-0.5'
+        }`}
+      />
+    </button>
+  </div>
+);
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
@@ -57,7 +96,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
       <div className="w-full max-w-md sm:max-w-lg bg-white dark:bg-slate-800 rounded-[32px] p-6 md:p-8 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 space-y-6 animate-scaleUp max-h-[90dvh] overflow-y-auto overscroll-contain">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -102,80 +141,68 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
-        {/* Sound Effects */}
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <Volume2 className="w-5 h-5 text-blue-500" />
-            <div>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Sound Effects
-              </p>
-              <p className="text-[10px] text-slate-400">Play correct/incorrect audio feedback</p>
-            </div>
-          </div>
-          <button
-            onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
-            className={`w-11 h-6 rounded-full transition-colors relative ${settings.soundEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-              }`}
-          >
-            <div
-              className={`w-5 h-5 rounded-full bg-white transition-transform transform ${settings.soundEnabled ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-            />
-          </button>
-        </div>
-
-        {/* Mascot animations */}
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-sky-500" />
-            <div>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Hoạt ảnh mascot
-              </p>
-              <p className="text-[10px] text-slate-400">Memori chuyển động và phản ứng theo bạn</p>
-            </div>
-          </div>
-          <button
-            onClick={() => onUpdateSettings({ mascotAnimations: !settings.mascotAnimations })}
-            className={`w-11 h-6 rounded-full transition-colors relative ${settings.mascotAnimations ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-              }`}
-          >
-            <div
-              className={`w-5 h-5 rounded-full bg-white transition-transform transform ${settings.mascotAnimations ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-            />
-          </button>
-        </div>
-
-        {/* Due-review reminders */}
+        {/* Theme colour: every swatch previews live, since the change is instant. */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
-            <div className="flex items-center gap-3">
-              <Bell className="w-5 h-5 text-amber-500" />
-              <div>
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Nhắc ôn tập
-                </p>
-                <p className="text-[10px] text-slate-400">
-                  Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={handleToggleNotifications}
-              className={`w-11 h-6 rounded-full transition-colors relative ${settings.notifications ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-                }`}
-            >
-              <div
-                className={`w-5 h-5 rounded-full bg-white transition-transform transform ${settings.notifications ? 'translate-x-5' : 'translate-x-0.5'
+          <label id="accent-label" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            Theme Color
+          </label>
+          <div role="radiogroup" aria-labelledby="accent-label" className="grid grid-cols-5 gap-2">
+            {ACCENTS.map((accent) => {
+              const selected = (settings.accent ?? DEFAULT_ACCENT) === accent.id;
+              return (
+                <button
+                  key={accent.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => onUpdateSettings({ accent: accent.id })}
+                  className={`flex flex-col items-center gap-1.5 py-2 px-0.5 rounded-2xl border transition-all cursor-pointer ${
+                    selected
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/15 shadow-clay-sm'
+                      : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
-              />
-            </button>
+                >
+                  <span
+                    className="w-9 h-9 rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-800 shadow-clay-sm"
+                    style={{ backgroundColor: accent.swatch }}
+                  >
+                    {selected && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight text-center whitespace-nowrap">
+                    {accent.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        </div>
+
+        {/* Toggles: one grouped list, so every row sits the same distance apart. */}
+        <div className="space-y-2">
+          <ToggleRow
+            icon={<Volume2 className="w-5 h-5 text-blue-500" />}
+            title="Sound Effects"
+            hint="Play correct/incorrect audio feedback"
+            checked={settings.soundEnabled}
+            onToggle={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
+          />
+          <ToggleRow
+            icon={<Sparkles className="w-5 h-5 text-sky-500" />}
+            title="Hoạt ảnh mascot"
+            hint="Memori chuyển động và phản ứng theo bạn"
+            checked={settings.mascotAnimations}
+            onToggle={() => onUpdateSettings({ mascotAnimations: !settings.mascotAnimations })}
+          />
+          <ToggleRow
+            icon={<Bell className="w-5 h-5 text-amber-500" />}
+            title="Nhắc ôn tập"
+            hint="Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00"
+            checked={settings.notifications}
+            onToggle={handleToggleNotifications}
+          />
 
           {settings.notifications && (
-            <div className="space-y-2.5 pl-1">
+            <>
               {/* Browser permission — without it there is no reminder. */}
               {notificationPermission === 'default' && (
                 <button
@@ -236,32 +263,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
 
               {/* Quiet hours */}
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <Moon className="w-5 h-5 text-indigo-400" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Không làm phiền
-                    </p>
-                    <p className="text-[10px] text-slate-400">
-                      Tắt nhắc nhở từ {settings.quietHoursStart}:00 đến {settings.quietHoursEnd}:00
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() =>
-                    onUpdateSettings({ quietHoursEnabled: !settings.quietHoursEnabled })
-                  }
-                  className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${settings.quietHoursEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-white transition-transform transform ${settings.quietHoursEnabled ? 'translate-x-5' : 'translate-x-0.5'
-                      }`}
-                  />
-                </button>
-              </div>
-            </div>
+              <ToggleRow
+                icon={<Moon className="w-5 h-5 text-indigo-400" />}
+                title="Không làm phiền"
+                hint={`Tắt nhắc nhở từ ${settings.quietHoursStart}:00 đến ${settings.quietHoursEnd}:00`}
+                checked={settings.quietHoursEnabled}
+                onToggle={() => onUpdateSettings({ quietHoursEnabled: !settings.quietHoursEnabled })}
+              />
+            </>
           )}
         </div>
 

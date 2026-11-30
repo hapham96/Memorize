@@ -1,21 +1,17 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Claymorphism theme.
- *
- * Design system sourced from the ui-ux-pro-max skill (style: `claymorphism`,
- * palette: "Educational App", type: Baloo 2 + Nunito):
- *   radius 16-24px | borders 3-4px | double shadows (inner + outer)
- *   soft bounce cubic-bezier(0.34, 1.56, 0.64, 1) | pastel accents
- *
- * Display face is Baloo 2 rather than the skill's first-choice Fredoka: the UI
- * copy is Vietnamese and Fredoka has no `vietnamese` subset. See layout.tsx.
+ * Glass theme ("Liquid Glass", iOS-style blur) with a user-chosen accent.
  *
  * The `slate` and `blue` ramps are deliberately RE-TINTED rather than replaced:
- * components across the app already reference `slate-*` (neutrals) and `blue-*`
- * (primary), so retinting swaps the whole theme from one place instead of
- * rewriting every className. `slate` becomes a lavender-warm neutral and `blue`
- * becomes indigo. Use `clay-*` for the pastel decorative accents.
+ * components reference `slate-*` (neutrals) and `blue-*` (primary), so the
+ * ramps are CSS channel variables and `data-accent` on <html> swaps the whole
+ * theme (Indigo default; Ocean, Sage — the engdaily.study palette —, Rose,
+ * Sunset). Palettes live in globals.css; `src/lib/accent.ts` lists them.
+ *
+ * Surfaces are glass, not clay: translucent fill + backdrop blur + a 1px
+ * light rim. The `clay*` class and shadow names are kept so markup keeps
+ * working; what they draw is defined in globals.css.
  */
 const config: Config = {
   content: [
@@ -27,64 +23,65 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Neutral ramp — lavender-tinted, warmer than stock slate.
+        // Neutral ramp. Channel variables, set per accent in globals.css
+        // (lavender for Indigo/Rose, olive for Sage/Sunset, cool for Ocean).
+        // slate-400 also flips per light/dark mode for contrast.
         slate: {
-          50: '#F9F9FE',
-          100: '#EFF1FB',
-          200: '#E1E5F6',
-          300: '#CBD1EC',
-          // Secondary-label tone. A single fixed value cannot clear 4.5:1 on a
-          // white card AND stay legible on a dark one, so it flips per mode via
-          // a channel variable (see globals.css). Alpha modifiers still work.
+          50: 'rgb(var(--slate-50) / <alpha-value>)',
+          100: 'rgb(var(--slate-100) / <alpha-value>)',
+          200: 'rgb(var(--slate-200) / <alpha-value>)',
+          300: 'rgb(var(--slate-300) / <alpha-value>)',
           400: 'rgb(var(--slate-400) / <alpha-value>)',
-          500: '#5F6489',
-          600: '#4A4E70',
-          700: '#3A3D5E',
-          800: '#2C2F4C',
-          900: '#20223A',
-          950: '#141628',
+          500: 'rgb(var(--slate-500) / <alpha-value>)',
+          600: 'rgb(var(--slate-600) / <alpha-value>)',
+          700: 'rgb(var(--slate-700) / <alpha-value>)',
+          800: 'rgb(var(--slate-800) / <alpha-value>)',
+          900: 'rgb(var(--slate-900) / <alpha-value>)',
+          950: 'rgb(var(--slate-950) / <alpha-value>)',
         },
-        // Primary ramp — indigo (#4F46E5 at 600, per the Educational App palette).
+        // Primary ramp — the user's accent (Settings → Theme Color), as
+        // channel variables so alpha modifiers keep working. Default Indigo
+        // (#4F46E5 at 600). Every accent's 600 carries white text at ≥4.5:1.
         blue: {
-          50: '#EEF2FF',
-          100: '#E0E7FF',
-          200: '#C7D2FE',
-          300: '#A5B4FC',
-          400: '#818CF8',
-          500: '#6366F1',
-          600: '#4F46E5',
-          700: '#4338CA',
-          800: '#3730A3',
-          900: '#312E81',
-          950: '#1E1B4B',
+          50: 'rgb(var(--blue-50) / <alpha-value>)',
+          100: 'rgb(var(--blue-100) / <alpha-value>)',
+          200: 'rgb(var(--blue-200) / <alpha-value>)',
+          300: 'rgb(var(--blue-300) / <alpha-value>)',
+          400: 'rgb(var(--blue-400) / <alpha-value>)',
+          500: 'rgb(var(--blue-500) / <alpha-value>)',
+          600: 'rgb(var(--blue-600) / <alpha-value>)',
+          700: 'rgb(var(--blue-700) / <alpha-value>)',
+          800: 'rgb(var(--blue-800) / <alpha-value>)',
+          900: 'rgb(var(--blue-900) / <alpha-value>)',
+          950: 'rgb(var(--blue-950) / <alpha-value>)',
         },
-        // Pastel accents for decorative clay surfaces.
+        // Pastel accents for decorative surfaces.
         clay: {
           peach: '#FDBCB4',
           sky: '#BAE0F5',
           mint: '#A7F3D0',
-          lilac: '#DED9FB',
+          lilac: 'rgb(var(--blue-100) / <alpha-value>)',
           butter: '#FDE9A9',
           cta: '#EA580C',
         },
         apple: {
-          blue: '#4F46E5',
+          blue: 'rgb(var(--blue-600) / <alpha-value>)',
           green: '#34D399',
-          accent: '#818CF8',
+          accent: 'rgb(var(--blue-400) / <alpha-value>)',
           success: '#10B981',
           warning: '#F59E0B',
           danger: '#EF4444',
-          bgLight: '#EEF2FF',
+          bgLight: 'rgb(var(--blue-50) / <alpha-value>)',
           cardLight: '#FFFFFF',
-          textPrimary: '#1E1B4B',
-          textSecondary: '#5F6489',
-          bgDark: '#141628',
-          cardDark: '#2C2F4C',
-          darkBorder: '#3A3D5E',
-          lightBorder: '#C7D2FE',
+          textPrimary: 'rgb(var(--slate-950) / <alpha-value>)',
+          textSecondary: 'rgb(var(--slate-500) / <alpha-value>)',
+          bgDark: 'rgb(var(--slate-950) / <alpha-value>)',
+          cardDark: 'rgb(var(--slate-800) / <alpha-value>)',
+          darkBorder: 'rgb(var(--slate-700) / <alpha-value>)',
+          lightBorder: 'rgb(var(--blue-200) / <alpha-value>)',
         },
       },
-      // Chunkier across the board — claymorphism sits in the 16-24px band.
+      // iOS-style continuous corners: generous, but softer than clay.
       borderRadius: {
         lg: '14px',
         xl: '18px',
@@ -96,12 +93,15 @@ const config: Config = {
         nav: '34px',
       },
       borderWidth: {
-        3: '3px',
-        clay: '3px',
+        // Glass uses a hairline rim; the old 3px clay border is gone.
+        3: '1px',
+        clay: '1px',
       },
-      // Driven by CSS variables so dark mode can swap the inner highlight
-      // (a white inset reads wrong on a dark surface). See globals.css.
+      // Driven by CSS variables so dark mode can swap the rim highlight.
+      // See globals.css.
       boxShadow: {
+        glass: 'var(--glass-shadow)',
+        'glass-lg': 'var(--glass-shadow-lg)',
         'clay-sm': 'var(--clay-sm)',
         clay: 'var(--clay)',
         'clay-lg': 'var(--clay-lg)',
@@ -114,12 +114,17 @@ const config: Config = {
         'apple-glow': 'var(--clay-glow)',
       },
       fontFamily: {
-        sans: ['var(--font-nunito)', 'Nunito', 'ui-rounded', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'Baloo 2', 'ui-rounded', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'Open Sans', '-apple-system', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'Be Vietnam Pro', '-apple-system', 'system-ui', 'sans-serif'],
+      },
+      backdropBlur: {
+        glass: 'var(--glass-blur)',
       },
       transitionTimingFunction: {
         clay: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
         'clay-out': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        // iOS spring-ish ease used by the glass surfaces.
+        glass: 'cubic-bezier(0.32, 0.72, 0, 1)',
       },
       keyframes: {
         clayPop: {

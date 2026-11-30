@@ -1,3 +1,4 @@
+import { AccentId, DEFAULT_ACCENT } from './accent';
 import {
   VocabularySet,
   CEFRLevel,
@@ -84,6 +85,11 @@ export interface AppSettings {
    */
   mascotAnimations: boolean;
   /**
+   * Theme colour (see src/lib/accent.ts). Device-only — `/settings` has no
+   * field for it, so the API merge leaves it as it is.
+   */
+  accent: AccentId;
+  /**
    * The learner's self-declared CEFR level, asked right after sign-up and
    * changeable in settings. `null` means the question has not been answered —
    * the app never guesses a level on the user's behalf.
@@ -103,6 +109,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
   soundEnabled: true,
   mascotAnimations: true,
+  accent: DEFAULT_ACCENT,
   cefrLevel: null,
   dailyGoal: 20,
   notifications: true,

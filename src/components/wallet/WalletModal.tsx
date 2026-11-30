@@ -24,7 +24,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ wallet, onClose }) => 
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
         <div className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-[32px] p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 space-y-4 animate-scaleUp max-h-[90dvh] overflow-y-auto overscroll-contain">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">

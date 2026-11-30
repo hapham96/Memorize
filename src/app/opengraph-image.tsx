@@ -12,7 +12,7 @@ const TAGLINE = 'Flashcard · Quiz · Lặp lại ngắt quãng (SRS) · Phát �
 const BRAND = 'Memorize';
 
 /**
- * Baloo 2 subset to exactly the glyphs drawn here. The renderer's built-in font
+ * Be Vietnam Pro subset to exactly the glyphs drawn here. The renderer's built-in font
  * has no Vietnamese coverage (ọ / ợ / ệ), and the layout's `next/font` files are
  * not reachable from an image route. Without a UA, Google serves TrueType,
  * which is the format the renderer reads. On failure the image still renders,
@@ -22,7 +22,7 @@ async function loadDisplayFont(): Promise<ArrayBuffer | null> {
   try {
     const text = encodeURIComponent(`${HEADLINE}${TAGLINE}${BRAND}M`);
     const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&text=${text}`
+      `https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@700&text=${text}`
     ).then((res) => res.text());
     const src = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
     if (!src) return null;
@@ -46,7 +46,7 @@ export default async function OpengraphImage() {
           justifyContent: 'space-between',
           padding: 72,
           background: '#EFF1FB',
-          fontFamily: font ? 'Baloo 2' : 'sans-serif',
+          fontFamily: font ? 'Be Vietnam Pro' : 'sans-serif',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
@@ -76,7 +76,7 @@ export default async function OpengraphImage() {
     ),
     {
       ...size,
-      fonts: font ? [{ name: 'Baloo 2', data: font, weight: 700, style: 'normal' }] : undefined,
+      fonts: font ? [{ name: 'Be Vietnam Pro', data: font, weight: 700, style: 'normal' }] : undefined,
     }
   );
 }

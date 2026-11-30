@@ -3,79 +3,240 @@
 @tailwind utilities;
 
 /* ============================================================
-   Claymorphism theme tokens
-   The clay look is a DOUBLE shadow: a soft outer drop shadow plus
-   an inner rim (bright highlight on top, tinted shade underneath).
-   Light mode uses a white inner highlight; dark mode swaps it for a
-   pale-indigo one, since white insets read as haze on dark surfaces.
+   Accent palettes (Settings → Theme Color)
+   `blue-*` (primary) and `slate-*` (neutral) are RGB channel variables,
+   so one `data-accent` attribute on <html> re-colours the whole app.
+   :root is the default, Indigo (the original theme). Sage is the
+   engdaily.study palette. Each accent also brings its own scene.
+   Generated values — keep every accent's ramp complete (50…950).
+   ============================================================ */
+:root {
+  --blue-50: 238 242 255;
+  --blue-100: 224 231 255;
+  --blue-200: 199 210 254;
+  --blue-300: 165 180 252;
+  --blue-400: 129 140 248;
+  --blue-500: 99 102 241;
+  --blue-600: 79 70 229;
+  --blue-700: 67 56 202;
+  --blue-800: 55 48 163;
+  --blue-900: 49 46 129;
+  --blue-950: 30 27 75;
+  --slate-50: 249 249 254;
+  --slate-100: 239 241 251;
+  --slate-200: 225 229 246;
+  --slate-300: 203 209 236;
+  --slate-500: 95 100 137;
+  --slate-600: 74 78 112;
+  --slate-700: 58 61 94;
+  --slate-800: 44 47 76;
+  --slate-900: 32 34 58;
+  --slate-950: 20 22 40;
+  --slate-400: 110 115 156;
+  --tint: 49 46 129;
+  --scene-day: url('/scenes/indigo-day.svg');
+  --scene-night: url('/scenes/indigo-night.svg');
+  --bg-light: #F9F9FE;
+  --bg-main: #141628;
+}
+.dark { --slate-400: 155 160 200; }
+:root[data-accent="ocean"] {
+  --blue-50: 240 249 255;
+  --blue-100: 224 242 254;
+  --blue-200: 186 230 253;
+  --blue-300: 125 211 252;
+  --blue-400: 56 189 248;
+  --blue-500: 2 132 199;
+  --blue-600: 3 105 161;
+  --blue-700: 7 89 133;
+  --blue-800: 12 74 110;
+  --blue-900: 11 59 90;
+  --blue-950: 8 47 73;
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-500: 82 96 119;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 2 6 23;
+  --slate-400: 100 112 133;
+  --tint: 11 59 90;
+  --scene-day: url('/scenes/ocean-day.svg');
+  --scene-night: url('/scenes/ocean-night.svg');
+  --bg-light: #F8FAFC;
+  --bg-main: #020617;
+}
+.dark[data-accent="ocean"] { --slate-400: 148 163 184; }
+:root[data-accent="sage"] {
+  --blue-50: 244 249 236;
+  --blue-100: 233 243 218;
+  --blue-200: 214 232 190;
+  --blue-300: 188 217 154;
+  --blue-400: 160 200 120;
+  --blue-500: 106 154 69;
+  --blue-600: 78 122 46;
+  --blue-700: 63 100 38;
+  --blue-800: 51 79 32;
+  --blue-900: 40 64 26;
+  --blue-950: 23 38 16;
+  --slate-50: 251 249 242;
+  --slate-100: 243 241 230;
+  --slate-200: 230 227 212;
+  --slate-300: 207 203 184;
+  --slate-500: 96 95 82;
+  --slate-600: 75 74 64;
+  --slate-700: 58 58 50;
+  --slate-800: 42 43 37;
+  --slate-900: 31 32 28;
+  --slate-950: 20 21 18;
+  --slate-400: 118 117 106;
+  --tint: 40 64 26;
+  --scene-day: url('/scenes/sage-day.svg');
+  --scene-night: url('/scenes/sage-night.svg');
+  --bg-light: #FBF9F2;
+  --bg-main: #141512;
+}
+.dark[data-accent="sage"] { --slate-400: 168 167 152; }
+:root[data-accent="rose"] {
+  --blue-50: 255 241 242;
+  --blue-100: 255 228 230;
+  --blue-200: 254 205 211;
+  --blue-300: 253 164 175;
+  --blue-400: 251 113 133;
+  --blue-500: 244 63 94;
+  --blue-600: 225 29 72;
+  --blue-700: 190 18 60;
+  --blue-800: 159 18 57;
+  --blue-900: 136 19 55;
+  --blue-950: 76 5 25;
+  --slate-50: 249 249 254;
+  --slate-100: 239 241 251;
+  --slate-200: 225 229 246;
+  --slate-300: 203 209 236;
+  --slate-500: 95 100 137;
+  --slate-600: 74 78 112;
+  --slate-700: 58 61 94;
+  --slate-800: 44 47 76;
+  --slate-900: 32 34 58;
+  --slate-950: 20 22 40;
+  --slate-400: 110 115 156;
+  --tint: 136 19 55;
+  --scene-day: url('/scenes/rose-day.svg');
+  --scene-night: url('/scenes/rose-night.svg');
+  --bg-light: #F9F9FE;
+  --bg-main: #141628;
+}
+.dark[data-accent="rose"] { --slate-400: 155 160 200; }
+:root[data-accent="sunset"] {
+  --blue-50: 255 247 237;
+  --blue-100: 255 237 213;
+  --blue-200: 254 215 170;
+  --blue-300: 253 186 116;
+  --blue-400: 251 146 60;
+  --blue-500: 249 115 22;
+  --blue-600: 194 65 12;
+  --blue-700: 154 52 18;
+  --blue-800: 124 45 18;
+  --blue-900: 103 38 15;
+  --blue-950: 67 20 7;
+  --slate-50: 251 249 242;
+  --slate-100: 243 241 230;
+  --slate-200: 230 227 212;
+  --slate-300: 207 203 184;
+  --slate-500: 96 95 82;
+  --slate-600: 75 74 64;
+  --slate-700: 58 58 50;
+  --slate-800: 42 43 37;
+  --slate-900: 31 32 28;
+  --slate-950: 20 21 18;
+  --slate-400: 118 117 106;
+  --tint: 103 38 15;
+  --scene-day: url('/scenes/sunset-day.svg');
+  --scene-night: url('/scenes/sunset-night.svg');
+  --bg-light: #FBF9F2;
+  --bg-main: #141512;
+}
+.dark[data-accent="sunset"] { --slate-400: 168 167 152; }
+
+/* ============================================================
+   Glass theme tokens ("Liquid Glass", iOS-style blur)
+   A glass surface is: translucent fill + backdrop blur/saturate +
+   a 1px light rim + a soft, wide drop shadow tinted by --tint (the
+   accent's 900). The `--clay*` names are kept because markup uses
+   `shadow-clay*`; they now draw glass depth instead of clay.
    ============================================================ */
 @layer base {
   :root {
-    --bg-main: #141628;
-    --bg-light: #EEF2FF;
-    --card-main: #FFFFFF;
-    --text-main: #1E1B4B;
-    --text-muted: #5F6489;
-    --border-main: #C7D2FE;
-    --nav-bg: #FFFFFF;
+    --card-main: rgba(255, 255, 255, 0.62);
+    --text-main: rgb(var(--slate-950));
+    --text-muted: rgb(var(--slate-500));
+    --border-main: rgba(255, 255, 255, 0.7);
+    --nav-bg: rgba(255, 255, 255, 0.58);
 
-    /* slate-400 as raw RGB channels — 4.58:1 on white */
-    --slate-400: 110 115 156;
+    /* glass material */
+    --glass-fill: rgba(255, 255, 255, 0.55);
+    --glass-fill-strong: rgba(255, 255, 255, 0.78);
+    --glass-rim: rgba(255, 255, 255, 0.72);
+    --glass-blur: 28px;
+    --glass-shadow: 0 8px 32px -8px rgb(var(--tint) / 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --glass-shadow-lg: 0 24px 60px -16px rgb(var(--tint) / 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --scene: var(--scene-day);
 
-    /* clay shadow stack — light */
-    --clay-sm: 0 4px 10px -2px rgba(79, 70, 229, 0.12),
-      inset 0 -3px 6px rgba(79, 70, 229, 0.07),
-      inset 0 3px 6px rgba(255, 255, 255, 0.95);
-    --clay: 0 10px 22px -6px rgba(79, 70, 229, 0.18),
-      inset 0 -5px 10px rgba(79, 70, 229, 0.09),
-      inset 0 4px 9px rgba(255, 255, 255, 0.95);
-    --clay-lg: 0 18px 36px -10px rgba(79, 70, 229, 0.24),
-      inset 0 -7px 14px rgba(79, 70, 229, 0.11),
-      inset 0 6px 12px rgba(255, 255, 255, 0.95);
-    --clay-xl: 0 28px 56px -14px rgba(79, 70, 229, 0.3),
-      inset 0 -9px 18px rgba(79, 70, 229, 0.13),
-      inset 0 8px 16px rgba(255, 255, 255, 0.95);
-    --clay-inset: inset 0 5px 11px rgba(79, 70, 229, 0.16),
-      inset 0 -2px 6px rgba(255, 255, 255, 0.7);
-    --clay-glow: 0 0 0 4px rgba(99, 102, 241, 0.2),
-      0 12px 28px -8px rgba(79, 70, 229, 0.45);
+    /* depth stack — light */
+    --clay-sm: 0 2px 8px -2px rgb(var(--tint) / 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --clay: 0 8px 24px -8px rgb(var(--tint) / 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --clay-lg: 0 16px 40px -12px rgb(var(--tint) / 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --clay-xl: 0 28px 70px -18px rgb(var(--tint) / 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --clay-inset: inset 0 1px 3px rgb(var(--tint) / 0.12),
+      inset 0 0 0 1px rgb(var(--tint) / 0.04);
+    --clay-glow: 0 0 0 4px rgb(var(--blue-400) / 0.35),
+      0 12px 28px -8px rgb(var(--blue-600) / 0.4);
   }
 
   .dark {
-    --bg-main: #141628;
-    --bg-light: #141628;
-    --card-main: #2C2F4C;
-    --text-main: #F1F2FB;
-    --text-muted: #A3A8CC;
-    --border-main: #3A3D5E;
-    --nav-bg: #2C2F4C;
+        --card-main: rgb(var(--slate-800) / 0.6);
+    --text-main: rgb(var(--slate-100));
+    --text-muted: rgb(var(--slate-300));
+    --border-main: rgba(255, 255, 255, 0.12);
+    --nav-bg: rgb(var(--slate-900) / 0.55);
 
-    /* slate-400 as raw RGB channels — 5.1:1 on the dark card surface */
-    --slate-400: 155 160 200;
+    --glass-fill: rgb(var(--slate-900) / 0.5);
+    --glass-fill-strong: rgb(var(--slate-900) / 0.78);
+    --glass-rim: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --glass-shadow-lg: 0 24px 60px -16px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --scene: var(--scene-night);
 
-    /* clay shadow stack — dark */
-    --clay-sm: 0 4px 10px -2px rgba(0, 0, 0, 0.45),
-      inset 0 -3px 6px rgba(0, 0, 0, 0.35),
-      inset 0 3px 6px rgba(165, 180, 252, 0.14);
-    --clay: 0 10px 22px -6px rgba(0, 0, 0, 0.5),
-      inset 0 -5px 10px rgba(0, 0, 0, 0.4),
-      inset 0 4px 9px rgba(165, 180, 252, 0.16);
-    --clay-lg: 0 18px 36px -10px rgba(0, 0, 0, 0.55),
-      inset 0 -7px 14px rgba(0, 0, 0, 0.42),
-      inset 0 6px 12px rgba(165, 180, 252, 0.18);
-    --clay-xl: 0 28px 56px -14px rgba(0, 0, 0, 0.62),
-      inset 0 -9px 18px rgba(0, 0, 0, 0.45),
-      inset 0 8px 16px rgba(165, 180, 252, 0.2);
-    --clay-inset: inset 0 5px 11px rgba(0, 0, 0, 0.5),
-      inset 0 -2px 6px rgba(165, 180, 252, 0.1);
-    --clay-glow: 0 0 0 4px rgba(129, 140, 248, 0.26),
+    /* depth stack — dark */
+    --clay-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --clay: 0 8px 24px -8px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --clay-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --clay-xl: 0 28px 70px -18px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --clay-inset: inset 0 1px 3px rgba(0, 0, 0, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --clay-glow: 0 0 0 4px rgb(var(--blue-400) / 0.25),
       0 12px 28px -8px rgba(0, 0, 0, 0.6);
   }
 
   body {
     background-color: var(--bg-light);
     color: var(--text-main);
-    font-family: var(--font-nunito), 'Nunito', ui-rounded, system-ui, sans-serif;
+    font-family: var(--font-body), 'Open Sans', -apple-system, system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -83,83 +244,163 @@
     background-color: var(--bg-main);
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display), 'Baloo 2', ui-rounded, system-ui, sans-serif;
-    letter-spacing: -0.01em;
+  .dark .glass-scene {
+    background-color: var(--bg-main);
   }
 
-  /* Claymorphism carries an accessibility risk flag: keyboard focus must stay
-     visible even though every surface is soft and low-contrast. */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display), 'Be Vietnam Pro', -apple-system, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* Glass is low-contrast by nature: keyboard focus must stay visible. */
   :focus-visible {
-    outline: 3px solid #6366F1;
+    outline: 3px solid rgb(var(--blue-500));
     outline-offset: 3px;
     border-radius: 12px;
   }
 
   .dark :focus-visible {
-    outline-color: #A5B4FC;
+    outline-color: rgb(var(--blue-300));
   }
 }
 
 /* ============================================================
-   Clay component classes
+   Glass component classes
+   (`clay-*` names kept so existing markup keeps working)
    ============================================================ */
 @layer components {
-  /* Raised clay surface — the default card body. */
+  /* Fixed scenic backdrop that every glass surface blurs. */
+  .glass-scene {
+    background-color: var(--bg-light);
+    background-image: var(--scene);
+    background-size: cover;
+    background-position: center bottom;
+  }
+
+  /* The app shell: one big frosted pane over the scene. */
+  .glass-shell {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  }
+
+  /* A frosted panel on its own (header, cards over the scene, sheets). */
+  .glass {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  }
+
+  .glass-strong {
+    background: var(--glass-fill-strong);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-shadow-lg);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+  }
+
+  /* Raised surface — the default card body. */
   .clay-card {
     background: var(--card-main);
-    border: 3px solid var(--border-main);
-    border-radius: 28px;
+    border: 1px solid var(--border-main);
+    border-radius: 24px;
     box-shadow: var(--clay);
   }
 
-  /* Pressed / recessed well — progress tracks, inputs, empty slots. */
+  /* Recessed well — progress tracks, inputs, empty slots. */
   .clay-well {
-    background: #E4E9FB;
-    border: 3px solid #D3DAF7;
-    border-radius: 20px;
+    background: rgb(var(--tint) / 0.06);
+    border: 1px solid rgb(var(--tint) / 0.06);
+    border-radius: 18px;
     box-shadow: var(--clay-inset);
   }
 
   .dark .clay-well {
-    background: #23263F;
-    border-color: #343757;
+    background: rgba(0, 0, 0, 0.25);
+    border-color: rgba(255, 255, 255, 0.06);
   }
 
-  /* Chunky tactile button. Squishes on press rather than just scaling. */
+  /* Tactile button: a gentle lift, then a press-in. */
   .clay-btn {
-    border-radius: 22px;
-    border: 3px solid transparent;
+    border-radius: 18px;
+    border: 1px solid transparent;
     box-shadow: var(--clay);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-      box-shadow 0.2s ease-out;
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+      box-shadow 0.25s ease-out, background-color 0.2s ease-out;
     cursor: pointer;
   }
 
   .clay-btn:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: var(--clay-lg);
   }
 
   .clay-btn:active {
-    transform: translateY(1px) scale(0.97);
-    box-shadow: var(--clay-inset);
+    transform: scale(0.97);
+    box-shadow: var(--clay-sm);
   }
 
-  /* Floating bottom navigation pod. */
+  /* Floating tab bar — iOS "Liquid Glass" pill. */
   .clay-nav {
     background: var(--nav-bg);
-    border: 3px solid var(--border-main);
-    border-radius: 34px;
-    box-shadow: var(--clay-lg);
+    border: 1px solid var(--glass-rim);
+    border-radius: 9999px;
+    box-shadow: var(--glass-shadow-lg);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    backdrop-filter: blur(32px) saturate(180%);
   }
 
   /* Small pill badge (streak, XP, tags). */
   .clay-pill {
     border-radius: 9999px;
-    border: 2px solid var(--border-main);
+    border: 1px solid var(--border-main);
     box-shadow: var(--clay-sm);
   }
+}
+
+/* ============================================================
+   Surfaces inside the glass shell are translucent.
+   The shell already blurs the scene, so inner cards only need a
+   lighter or darker tint to read as stacked glass — no second blur,
+   which would cost GPU time on every card. Tailwind v3 colours read
+   --tw-bg-opacity, so lowering it here keeps every `bg-white` /
+   `dark:bg-slate-800` in the markup and changes only how solid it is.
+   ============================================================ */
+.glass-scope .bg-white { --tw-bg-opacity: 0.62; }
+.glass-scope .bg-slate-50,
+.glass-scope .bg-blue-50 { --tw-bg-opacity: 0.55; }
+.glass-scope .bg-slate-100 { --tw-bg-opacity: 0.6; }
+.dark .glass-scope .dark\:bg-slate-800 { --tw-bg-opacity: 0.55; }
+.dark .glass-scope .dark\:bg-slate-900 { --tw-bg-opacity: 0.45; }
+.dark .glass-scope .dark\:bg-slate-950 { --tw-bg-opacity: 0.5; }
+
+/* Light borders become rims of light, as on iOS glass. */
+.glass-scope .border-blue-200,
+.glass-scope .border-slate-200 { border-color: rgba(255, 255, 255, 0.7); }
+.dark .glass-scope .dark\:border-slate-700,
+.dark .glass-scope .dark\:border-slate-800 { border-color: rgba(255, 255, 255, 0.1); }
+
+/* Modals portal out of the shell, so they are glass on their own. */
+.glass-sheet {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+}
+
+/* Browsers without backdrop-filter get solid surfaces, never unreadable ones. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-fill: rgb(var(--slate-50) / 0.96); --glass-fill-strong: rgb(var(--slate-50)); --nav-bg: #FFFFFF; }
+  .dark { --glass-fill: rgb(var(--slate-900) / 0.96); --glass-fill-strong: rgb(var(--slate-900)); --nav-bg: rgb(var(--slate-800)); }
+}
+
+/* Users who ask the OS for less transparency get it. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-fill: rgb(var(--slate-50) / 0.96); --glass-fill-strong: rgb(var(--slate-50)); --nav-bg: #FFFFFF; }
+  .dark { --glass-fill: rgb(var(--slate-900) / 0.96); --glass-fill-strong: rgb(var(--slate-900)); --nav-bg: rgb(var(--slate-800)); }
+  .glass-scope .bg-white { --tw-bg-opacity: 1; }
 }
 
 /* 3D Card Flip Styles */
@@ -180,16 +421,13 @@
   transform: rotateY(180deg);
 }
 
-/* Navigation surface — clay replaces the previous glassmorphism treatment.
-   Class names kept so existing markup keeps working. */
+/* Navigation surface — frosted glass. */
 .glass-nav {
   background: var(--nav-bg);
-  border: 3px solid var(--border-main);
-  box-shadow: var(--clay-lg);
-}
-
-.dark .glass-nav {
-  border-color: var(--border-main);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-shadow-lg);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
 }
 
 /* Custom Soft Shimmer for Loading States */
@@ -213,7 +451,7 @@
   animation: shimmer 1.5s infinite;
 }
 
-/* Rounded, chunky scrollbar to match the clay surfaces */
+/* Thin rounded scrollbar, tinted sage */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -224,16 +462,15 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(129, 140, 248, 0.45);
+  background: rgb(var(--blue-500) / 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.65);
+  background: rgb(var(--blue-600) / 0.55);
 }
 
-/* Entrance animations — all reshaped onto the clay bounce curve
-   cubic-bezier(0.34, 1.56, 0.64, 1) */
+/* Entrance animations */
 @keyframes scaleUp {
   from {
     opacity: 0;
@@ -277,15 +514,11 @@
   animation: fadeIn 0.2s ease-out forwards;
 }
 
-/* Clay card surface — replaces the previous frosted-glass treatment. */
+/* Card surface — frosted glass. */
 .glass-card {
   background: var(--card-main);
-  border: 3px solid var(--border-main);
-  box-shadow: var(--clay);
-}
-
-.dark .glass-card {
-  border-color: var(--border-main);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-shadow);
 }
 
 @keyframes popIn {
@@ -306,8 +539,7 @@
   animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-/* Claymorphism leans on bounce and squish, so honouring the OS
-   reduced-motion preference is part of the style's checklist. */
+/* Honour the OS reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -374,7 +374,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 md:p-4"
+        className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-3 md:p-4"
         // Only a plain reading session closes on the backdrop — a click outside
         // must not throw away a half-typed edit.
         onClick={mode === 'view' ? onClose : undefined}
