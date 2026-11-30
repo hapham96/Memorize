@@ -24,6 +24,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 
 interface AppGuideModalProps {
@@ -66,19 +67,6 @@ const FLOW_STEPS = [
   { icon: BookOpen, label: 'Luyện tập', tone: 'bg-amber-500 text-white' },
   { icon: Brain, label: 'Ôn đúng hạn', tone: 'bg-emerald-500 text-white' },
   { icon: Bell, label: 'Được nhắc', tone: 'bg-rose-500 text-white' },
-];
-
-/**
- * Mirrors the rating buttons on the review card and `calculateNextSRS()`:
- * below 3 the word starts over, from 3 up the gap keeps growing.
- */
-const RATING_SCALE = [
-  { score: 0, label: 'Quên hẳn', tone: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' },
-  { score: 1, label: 'Nhớ khi xem', tone: 'bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-300' },
-  { score: 2, label: 'Thấy quen', tone: 'bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-300' },
-  { score: 3, label: 'Vật lộn', tone: 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300' },
-  { score: 4, label: 'Đắn đo', tone: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300' },
-  { score: 5, label: 'Hoàn hảo', tone: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
 ];
 
 /** The four statuses a word shows in the library, in the order it earns them. */
@@ -178,22 +166,21 @@ const SLIDES: GuideSlide[] = [
       <div className="space-y-3.5">
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Lật thẻ rồi tự chấm 0 – 5
+            Lật thẻ rồi tự chấm
           </p>
-          <div className="grid grid-cols-6 gap-1">
-            {RATING_SCALE.map((r) => (
-              <div key={r.score} className={`rounded-xl py-1.5 text-center ${r.tone}`}>
-                <div className="text-sm font-black leading-none">{r.score}</div>
-                <div className="text-[8.5px] font-semibold mt-1 leading-tight">{r.label}</div>
+          <div className="grid grid-cols-3 gap-1">
+            {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
+              <div key={quality} className={`rounded-xl py-2 text-center text-xs font-extrabold border ${className}`}>
+                {label}
               </div>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-semibold leading-snug">
             <div className="rounded-xl px-2.5 py-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300">
-              Dưới 3: từ quay lại từ đầu, ôn lại sau 1 ngày
+              Quên: từ quay lại từ đầu
             </div>
             <div className="rounded-xl px-2.5 py-1.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-              Từ 3 trở lên: khoảng cách giãn dần
+              Hơi nhớ, Nhớ rõ: khoảng cách giãn dần
             </div>
           </div>
         </div>
@@ -213,7 +200,7 @@ const SLIDES: GuideSlide[] = [
             ))}
           </div>
           <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-relaxed px-1">
-            Chấm càng cao, lần ôn sau càng xa. Hãy chấm thật lòng — chấm sai chỉ khiến bạn quên nhanh hơn.
+            Nhớ càng rõ, lần ôn sau càng xa. Hãy chấm thật lòng — chấm sai chỉ khiến bạn quên nhanh hơn.
           </p>
         </div>
 
@@ -232,7 +219,7 @@ const SLIDES: GuideSlide[] = [
             ))}
           </div>
           <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-relaxed px-1">
-            Khi khoảng cách ôn đạt từ 21 ngày trở lên, từ được tính là <b>Thành thạo</b>.
+            Khi khoảng cách ôn đạt từ 180 ngày trở lên, từ được tính là <b>Thành thạo</b>.
           </p>
         </div>
       </div>

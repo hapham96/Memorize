@@ -20,7 +20,7 @@ interface FlashcardQuizProps {
 }
 
 /** Three choices on the screen, three of SM2's Quality values underneath. */
-const RATINGS: { quality: ReviewQuality; label: string; className: string }[] = [
+export const FLASHCARD_RATINGS: { quality: ReviewQuality; label: string; className: string }[] = [
   {
     quality: 1,
     label: 'Quên',
@@ -385,7 +385,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
             {hasManyMeanings && ` (áp dụng cho cả ${meanings.length} nghĩa)`}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {RATINGS.map(({ quality, label, className }) => (
+            {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
               <button
                 key={quality}
                 type="button"

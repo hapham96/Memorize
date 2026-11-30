@@ -58,7 +58,7 @@ Reviews follow an optimistic dual-source flow. In `handleRateFlashcardWord` ([sr
 
 **The backend is optional for reads/writes, not for entry.** Sign-in and registration must succeed against the API — there is no offline bypass. Once signed in, every API call site wraps in try/catch and degrades to local data, so a request that fails mid-session never blocks the UI. A 401 clears the session (`client.ts`) and `hydrateFromApi` signs the user out back to the auth screen.
 
-Rating scale is SM-2 quality 0–5 (`ReviewQuality`); `q < 3` resets repetitions. State derives from interval/reps: `interval >= 21` → `mastered`, `repetitions > 1` → `review`.
+Rating scale is SM-2 quality 0–5 (`ReviewQuality`); `q < 3` resets repetitions. State derives from interval/reps: `interval >= 180` → `mastered` (the server's threshold), `repetitions > 1` → `review`.
 
 #### Due dates come from the cached library
 

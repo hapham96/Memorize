@@ -382,6 +382,10 @@
 .glass-scope .border-slate-200 { border-color: rgba(255, 255, 255, 0.7); }
 .dark .glass-scope .dark\:border-slate-700,
 .dark .glass-scope .dark\:border-slate-800 { border-color: rgba(255, 255, 255, 0.1); }
+/* A white rim vanishes on the light panes, taking the edge of every choice,
+   chip and row with it. In light mode the rim is tinted instead. */
+html:not(.dark) .glass-scope .border-blue-200,
+html:not(.dark) .glass-scope .border-slate-200 { border-color: rgb(var(--tint) / 0.18); }
 
 /* Modals portal out of the shell, so they are glass on their own. */
 .glass-sheet {

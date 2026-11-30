@@ -43,7 +43,7 @@ export function calculateNextSRS(
 
   // Determine state
   let newState: SRSState = 'learning';
-  if (newInterval >= 21) {
+  if (newInterval >= 180) {
     newState = 'mastered';
   } else if (newRepetitions > 1) {
     newState = 'review';

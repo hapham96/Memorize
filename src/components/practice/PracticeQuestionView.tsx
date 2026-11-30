@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, RotateCw, Volume2, X } from 'lucide-react';
 import { PracticeAnswer, PracticeQuestion, PracticeQuestionWord } from '@/types/practice';
 import { speakWord, soundFX } from '@/lib/audio';
+import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 
 /** What the server said about one word of the question on screen. */
 export interface PracticeResult {
@@ -20,15 +21,6 @@ interface PracticeQuestionViewProps {
   onDrop: (userWordId: number) => void;
   onContinue: () => void;
 }
-
-const RATINGS = [
-  { score: 0, label: 'Quên hẳn' },
-  { score: 1, label: 'Nhớ khi xem' },
-  { score: 2, label: 'Thấy quen' },
-  { score: 3, label: 'Vật lộn' },
-  { score: 4, label: 'Đắn đo' },
-  { score: 5, label: 'Hoàn hảo' },
-];
 
 const cardClass =
   'rounded-[28px] p-6 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-lg';
@@ -126,19 +118,16 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
       </div>
 
       {isFlipped ? (
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-          {RATINGS.map(({ score, label }) => (
+        <div className="grid grid-cols-3 gap-2">
+          {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
             <button
-              key={score}
+              key={quality}
               type="button"
               disabled={isBusy}
-              onClick={() => onAnswer({ userWordId: word.userWordId, quality: score })}
-              className={`py-2 rounded-xl border-2 font-extrabold text-sm disabled:opacity-40 ${
-                score >= 3 ? rightChoice : wrongChoice
-              }`}
+              onClick={() => onAnswer({ userWordId: word.userWordId, quality })}
+              className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 disabled:opacity-40 transition-all ${className}`}
             >
-              {score}
-              <span className="block text-[9px] font-semibold">{label}</span>
+              {label}
             </button>
           ))}
         </div>
