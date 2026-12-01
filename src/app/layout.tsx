@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, Open_Sans } from 'next/font/google';
 import './globals.css';
-import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
 import { GA_BOOTSTRAP_SCRIPT, isAnalyticsEnabled } from '@/lib/analytics';
 import { Analytics } from '@/components/analytics/Analytics';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/accent';
@@ -30,6 +30,7 @@ const body = Open_Sans({
 
 // `metadataBase` turns every relative URL below (canonical, OG image) into an
 // absolute production URL. Child routes override `title` through the template.
+// No canonical or `og:url` here: every route would inherit it, the 404 included.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -37,13 +38,10 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
-    url: '/',
     siteName: SITE_NAME,
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
@@ -59,8 +57,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({

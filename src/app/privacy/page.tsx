@@ -2,10 +2,24 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_NAME, SUPPORT_EMAIL } from '@/lib/site';
 
+const TITLE = 'Chính sách quyền riêng tư';
+const DESCRIPTION = `${SITE_NAME} thu thập dữ liệu gì, dùng vào việc gì và cách yêu cầu xóa dữ liệu.`;
+
 export const metadata: Metadata = {
-  title: 'Chính sách quyền riêng tư',
-  description: `${SITE_NAME} thu thập dữ liệu gì, dùng vào việc gì và cách yêu cầu xóa dữ liệu.`,
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/privacy' },
+  // A page's `openGraph` replaces the layout's whole object, image included.
+  openGraph: {
+    type: 'website',
+    locale: 'vi_VN',
+    url: '/privacy',
+    siteName: SITE_NAME,
+    title: TITLE,
+    description: DESCRIPTION,
+    images: '/opengraph-image',
+  },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: '/opengraph-image' },
 };
 
 const UPDATED_AT = '01/12/2026';

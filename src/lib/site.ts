@@ -7,23 +7,10 @@ export const SITE_URL = 'https://memoraise.pro.vn';
 
 export const SITE_NAME = 'Memoraise';
 
-export const SITE_TITLE = 'Memoraise - Học từ vựng tiếng Anh với Flashcard & Lặp lại ngắt quãng';
+export const SITE_TITLE = 'Học từ vựng tiếng Anh với Flashcard và SRS | Memoraise';
 
 export const SITE_DESCRIPTION =
   'Học từ vựng tiếng Anh bằng flashcard, quiz và phương pháp lặp lại ngắt quãng (SRS). Phiên âm IPA, phát âm chuẩn, nhắc ôn tập đúng lúc — nhớ lâu chỉ với 5 phút mỗi ngày.';
-
-export const SITE_KEYWORDS = [
-  'học từ vựng tiếng Anh',
-  'flashcard tiếng Anh',
-  'lặp lại ngắt quãng',
-  'spaced repetition',
-  'SRS',
-  'app học từ vựng',
-  'từ vựng IELTS',
-  'từ vựng TOEIC',
-  'phiên âm IPA',
-  'học tiếng Anh online',
-];
 
 /**
  * Where the app lives. It stays on `app.` while the public pages are on the root

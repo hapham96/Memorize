@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -10,11 +11,31 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
-import { APP_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS, SUPPORT_EMAIL } from '@/lib/site';
+import {
+  APP_URL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+  SOCIAL_LINKS,
+  SUPPORT_EMAIL,
+} from '@/lib/site';
 import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
 
 // The public, server-rendered face of the site — the one page search engines
 // index. The app itself lives at `/app` behind sign-in (see app/app/layout.tsx).
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'vi_VN',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+};
 
 const FEATURES = [
   {
@@ -66,7 +87,7 @@ const FAQ = [
   },
   {
     q: 'Mỗi ngày nên học bao lâu?',
-    a: 'Chỉ khoảng 5–15 phút. Điều quan trọng là học đều đặn mỗi ngày để giữ chuỗi streak và ôn đúng các từ đến hạn.',
+    a: 'Chỉ khoảng 5 phút. Điều quan trọng là học đều đặn mỗi ngày để giữ chuỗi streak và ôn đúng các từ đến hạn.',
   },
   {
     q: 'Tôi có thể học từ vựng IELTS, TOEIC hay từ vựng chuyên ngành không?',
@@ -86,19 +107,24 @@ const JSON_LD = {
   '@graph': [
     {
       '@type': 'WebApplication',
+      '@id': `${SITE_URL}/#app`,
       name: SITE_NAME,
       url: SITE_URL,
       description: SITE_DESCRIPTION,
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web, iOS, Android',
       inLanguage: 'vi',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
+      publisher: { '@id': `${SITE_URL}/#org` },
     },
     {
       // Ties the social pages to the site for search engines.
       '@type': 'Organization',
+      '@id': `${SITE_URL}/#org`,
       name: SITE_NAME,
       url: SITE_URL,
       email: SUPPORT_EMAIL,
+      logo: `${SITE_URL}/icon-512.png`,
       sameAs: Object.values(SOCIAL_LINKS),
     },
     {
