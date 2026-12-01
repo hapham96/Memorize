@@ -127,7 +127,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     : 'Xong phần hôm nay rồi. Đến ngày, app sẽ nhắc bạn ôn lại.';
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 space-y-4 pb-28 lg:pb-8 animate-fadeIn">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 pb-28 lg:pb-8 animate-fadeIn">
+      {/* A readable column: full-width cards stretch thin on a desktop pane. */}
+      <div className="mx-auto w-full max-w-2xl space-y-4">
       {/* Today: Memo's line, the one main action (see `main`) and the daily goal. */}
       <section className="bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
         <div className="flex items-center gap-3">
@@ -140,26 +142,43 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={main.onClick}
-          disabled={isStartingReview}
-          className="w-full py-5 rounded-[24px] bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-black text-lg md:text-xl shadow-clay-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-60 transition-all"
-        >
-          <main.Icon className="w-6 h-6" />
-          <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
-          <ChevronRight className="w-5 h-5" />
-        </button>
-        {isAllDone && !!moreWordCount && (
+        {!isAllDone ? (
+          // Something is due: the run is the one big action on the screen.
           <button
             type="button"
-            onClick={onGetMoreWords}
+            onClick={main.onClick}
             disabled={isStartingReview}
-            className="w-full py-3 rounded-button bg-blue-50 dark:bg-blue-950/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+            className="w-full py-4 rounded-[22px] bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-black text-base md:text-lg shadow-clay-md flex items-center justify-center gap-2.5 active:scale-[0.98] disabled:opacity-60 transition-all"
           >
-            <Sparkles className="w-4 h-4" />
-            {hasNoWords ? `Lấy ${moreWordCount} từ gợi ý` : `Lấy thêm ${moreWordCount} từ`}
+            <main.Icon className="w-5 h-5" />
+            <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
+            <ChevronRight className="w-5 h-5" />
           </button>
+        ) : (
+          // Nothing due: the day is done, so the follow-ups sit side by side
+          // at a calmer size instead of shouting like the run button.
+          <div className={`grid gap-2.5 ${moreWordCount ? 'sm:grid-cols-2' : ''}`}>
+            <button
+              type="button"
+              onClick={main.onClick}
+              disabled={isStartingReview}
+              className="py-3 px-4 rounded-button bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-extrabold text-sm shadow-clay-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+            >
+              <main.Icon className="w-4 h-4" />
+              <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
+            </button>
+            {!!moreWordCount && (
+              <button
+                type="button"
+                onClick={onGetMoreWords}
+                disabled={isStartingReview}
+                className="py-3 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+              >
+                <Sparkles className="w-4 h-4" />
+                {hasNoWords ? `Lấy ${moreWordCount} từ gợi ý` : `Lấy thêm ${moreWordCount} từ`}
+              </button>
+            )}
+          </div>
         )}
         {!isAllDone && learning?.totalReviews === 0 && (
           <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
@@ -172,21 +191,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </p>
         )}
 
-        <div className="space-y-1.5">
-          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-            Mục tiêu hôm nay:{' '}
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-baseline justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+            <span>Mục tiêu hôm nay</span>
             <span className="text-slate-900 dark:text-slate-100">
               {learnedToday}/{progress.dailyGoal} từ
+              {goalPercentage >= 100 && ' 🎉'}
             </span>
-            {goalPercentage >= 100 && ' 🎉'}
-          </p>
+          </div>
           <div
             role="progressbar"
             aria-label="Mục tiêu hôm nay"
             aria-valuenow={goalPercentage}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden shadow-clay-inset"
+            className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"
           >
             <div
               className="h-full rounded-full bg-blue-500 transition-all duration-700"
@@ -245,17 +264,34 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </span>
         </div>
 
-        <div className="flex items-end justify-between h-20 gap-1.5 pt-2">
+        <div className="flex items-end justify-between h-28 gap-2 pt-2">
           {weeklyActivity.map((item, idx) => {
             const height = (item.count / weeklyMax) * 100;
             const isToday = item.isToday;
             return (
               <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                <div className="w-full bg-slate-100 dark:bg-slate-700/50 rounded-lg h-full flex items-end overflow-hidden">
+                <span
+                  className={`text-[10px] font-extrabold tabular-nums ${
+                    item.count > 0
+                      ? isToday
+                        ? 'text-blue-700 dark:text-blue-300'
+                        : 'text-slate-500 dark:text-slate-400'
+                      : 'text-transparent'
+                  }`}
+                  aria-hidden={item.count === 0}
+                >
+                  {item.count}
+                </span>
+                <div className="w-full flex-1 flex items-end">
                   <div
-                    style={{ height: `${height}%` }}
+                    style={{ height: item.count > 0 ? `max(${height}%, 6px)` : '4px' }}
+                    title={`${item.count} lượt`}
                     className={`w-full rounded-lg transition-all duration-500 ${
-                      isToday ? 'bg-blue-600' : 'bg-blue-400/40 dark:bg-blue-400/25'
+                      item.count === 0
+                        ? 'bg-slate-200 dark:bg-slate-700'
+                        : isToday
+                        ? 'bg-blue-600'
+                        : 'bg-blue-400/60 dark:bg-blue-400/40'
                     }`}
                   />
                 </div>
@@ -270,6 +306,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );
