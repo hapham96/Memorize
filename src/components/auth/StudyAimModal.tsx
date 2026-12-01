@@ -36,14 +36,14 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({ onConfirm, onSkip 
               <GraduationCap className="w-7 h-7" />
             </div>
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              Bạn học để làm gì?
+              Mục tiêu học của bạn là gì?
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Để chọn đúng từ cho bạn. Đổi lại được trong Cài đặt.
             </p>
           </div>
 
-          <div role="radiogroup" aria-label="Bạn học để làm gì?" className="grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label="Mục tiêu học của bạn là gì?" className="grid grid-cols-3 gap-2">
             {STUDY_AIMS.map((option) => (
               <button
                 key={option.id}
