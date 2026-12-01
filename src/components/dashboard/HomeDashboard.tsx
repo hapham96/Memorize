@@ -148,11 +148,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             type="button"
             onClick={main.onClick}
             disabled={isStartingReview}
-            className="w-full py-4 rounded-[22px] bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-black text-base md:text-lg shadow-clay-md flex items-center justify-center gap-2.5 active:scale-[0.98] disabled:opacity-60 transition-all"
+            className="cta-primary cta-shine cta-pulse w-full py-4 pl-4 pr-5 rounded-[22px] border border-white/25 text-white font-black text-base md:text-lg flex items-center justify-center gap-3 disabled:opacity-60"
           >
-            <main.Icon className="w-5 h-5" />
+            <span className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <main.Icon className="w-5 h-5" />
+            </span>
             <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="cta-nudge w-5 h-5 stroke-[2.6px]" />
           </button>
         ) : (
           // Nothing due: the day is done, so the follow-ups sit side by side
@@ -162,19 +164,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="button"
               onClick={main.onClick}
               disabled={isStartingReview}
-              className="py-3 px-4 rounded-button bg-blue-600 hover:bg-blue-700 border border-blue-700/60 dark:border-white/30 text-white font-extrabold text-sm shadow-clay-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+              className="cta-primary cta-shine py-3 px-4 rounded-button border border-white/25 text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <main.Icon className="w-4 h-4" />
               <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
+              <ChevronRight className="cta-nudge w-4 h-4 stroke-[2.6px]" />
             </button>
             {!!moreWordCount && (
               <button
                 type="button"
                 onClick={onGetMoreWords}
                 disabled={isStartingReview}
-                className="py-3 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 transition-all"
+                className="py-3 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-200"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="cta-twinkle w-4 h-4 text-amber-500" />
                 {hasNoWords ? `Lấy ${moreWordCount} từ gợi ý` : `Lấy thêm ${moreWordCount} từ`}
               </button>
             )}
@@ -244,11 +247,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={onOpenAddWord}
-          className="w-full flex items-center gap-3 p-4 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm text-left active:scale-[0.98] transition-all"
+          className="group w-full flex items-center gap-3.5 p-3.5 pr-4 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm text-left hover:-translate-y-0.5 hover:border-blue-400 dark:hover:border-blue-500/60 hover:shadow-clay-md active:scale-[0.98] transition-all duration-200"
         >
-          <Plus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-          <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100">Thêm từ mới</span>
-          <ChevronRight className="w-4 h-4 ml-auto text-slate-400" />
+          {/* The plus turns a quarter on hover, like a lid coming off. */}
+          <span className="cta-primary w-11 h-11 rounded-2xl flex items-center justify-center text-white shrink-0">
+            <Plus className="w-5 h-5 stroke-[2.8px] transition-transform duration-300 group-hover:rotate-90" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-extrabold text-sm text-slate-900 dark:text-slate-100">Thêm từ mới</span>
+            <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Gõ từ, app tự điền phiên âm và ví dụ
+            </span>
+          </span>
+          <span className="ml-auto w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center shrink-0 transition-colors group-hover:bg-blue-600">
+            <ChevronRight className="w-4 h-4 text-blue-600 dark:text-blue-300 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white" />
+          </span>
         </button>
       )}
 

@@ -562,6 +562,83 @@ html:not(.dark) :is(
   animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* Call-to-action buttons on the home screen (HomeDashboard). A lit accent
+   gradient that lifts on hover; `cta-shine` sweeps a highlight across it,
+   `cta-pulse` breathes a ring around it, `cta-nudge` beckons an arrow
+   forward. All of it stops while disabled and under reduced motion. */
+.cta-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(135deg, rgb(var(--blue-500)) 0%, rgb(var(--blue-600)) 55%, rgb(var(--blue-700)) 100%);
+  box-shadow:
+    0 12px 28px -10px rgb(var(--blue-600) / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, filter 0.25s ease;
+}
+.cta-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 18px 36px -10px rgb(var(--blue-600) / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.cta-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.cta-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.38) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: cta-shine 3.4s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+@keyframes cta-shine {
+  0% { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(120%); }
+}
+
+.cta-pulse:not(:disabled) {
+  animation: cta-pulse 2.4s ease-out infinite;
+}
+@keyframes cta-pulse {
+  0% {
+    box-shadow: 0 12px 28px -10px rgb(var(--blue-600) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 0 0 rgb(var(--blue-500) / 0.45);
+  }
+  70%, 100% {
+    box-shadow: 0 12px 28px -10px rgb(var(--blue-600) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 0 14px rgb(var(--blue-500) / 0);
+  }
+}
+.cta-pulse:hover:not(:disabled) {
+  animation-play-state: paused;
+}
+
+.cta-nudge {
+  animation: cta-nudge 1.6s ease-in-out infinite;
+}
+@keyframes cta-nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  30% { transform: translateX(4px); }
+}
+
+.cta-twinkle {
+  animation: cta-twinkle 2.2s ease-in-out infinite;
+}
+@keyframes cta-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.2) rotate(15deg); }
+}
+
+:disabled .cta-nudge,
+:disabled .cta-twinkle,
+.cta-shine:disabled::after {
+  animation: none;
+}
+
 /* Honour the OS reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
