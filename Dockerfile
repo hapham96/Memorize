@@ -15,7 +15,7 @@ COPY . .
 
 # NEXT_PUBLIC_* is inlined into the client bundle at build time,
 # so the API URL must be passed here, not at `docker run`.
-ARG NEXT_PUBLIC_API_URL=https://memoraise.pro.vn
+ARG NEXT_PUBLIC_API_URL=https://api.memoraise.pro.vn
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # Google OAuth Web client ID; empty hides the Google button.
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=

@@ -10,7 +10,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
-import { APP_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS, SUPPORT_EMAIL } from '@/lib/site';
+import { APP_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS, SUPPORT_EMAIL } from '@/lib/site';
 import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
 
 // The public, server-rendered face of the site — the one page search engines
@@ -115,7 +115,7 @@ const JSON_LD = {
 function CtaButton({ children }: { children: React.ReactNode }) {
   return (
     <Link
-      href={APP_PATH}
+      href={APP_URL}
       className="clay-btn inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-lg px-6 py-3"
     >
       {children}
@@ -144,7 +144,7 @@ export default function LandingPage() {
           <span className="font-display font-bold text-xl text-slate-900">{SITE_NAME}</span>
         </Link>
         <Link
-          href={APP_PATH}
+          href={APP_URL}
           className="text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full px-4 py-2 transition-colors"
         >
           Đăng nhập

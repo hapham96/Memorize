@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { loadAuthSession } from '@/lib/storage';
 import { BATTLE_INVITE_PARAM } from '@/lib/battle';
-import { APP_PATH } from '@/lib/site';
+import { APP_URL } from '@/lib/site';
 
 /**
  * Sends anyone who belongs in the app straight there: a signed-in user who
@@ -16,7 +16,7 @@ export function SignedInRedirect() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (loadAuthSession() || params.has(BATTLE_INVITE_PARAM)) {
-      window.location.replace(`${APP_PATH}${window.location.search}`);
+      window.location.replace(`${APP_URL}${window.location.search}`);
     }
   }, []);
 

@@ -27,7 +27,7 @@ Page views come from GA's enhanced measurement (history changes). Events are kep
 
 [src/app/page.tsx](src/app/page.tsx) is a **server-rendered landing page** — the only page search engines index. It carries the SEO content (hero, features, FAQ mirrored into JSON-LD) and every CTA links to `/app`. `SignedInRedirect` forwards a signed-in visitor (session in localStorage, so only after hydration) and any legacy `/?battle=CODE` invite to `/app`, query string included.
 
-SEO plumbing: site constants (production origin `https://app.memoraise.pro.vn`, title, description) live in [src/lib/site.ts](src/lib/site.ts); `layout.tsx` sets `metadataBase`, Open Graph and the title template; `robots.ts`, `sitemap.ts` and `opengraph-image.tsx` sit next to it. [src/app/app/layout.tsx](src/app/app/layout.tsx) marks `/app` `noindex, follow` — it is **not** disallowed in robots.txt, since a blocked page's `noindex` is never seen. New public pages go into `sitemap.ts`.
+SEO plumbing: site constants (production origin `https://memoraise.pro.vn`; the app itself stays at `https://app.memoraise.pro.vn/app`, title, description) live in [src/lib/site.ts](src/lib/site.ts); `layout.tsx` sets `metadataBase`, Open Graph and the title template; `robots.ts`, `sitemap.ts` and `opengraph-image.tsx` sit next to it. [src/app/app/layout.tsx](src/app/app/layout.tsx) marks `/app` `noindex, follow` — it is **not** disallowed in robots.txt, since a blocked page's `noindex` is never seen. New public pages go into `sitemap.ts`.
 
 ### The app: single-page, state-driven, no routing
 
