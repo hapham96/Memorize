@@ -10,6 +10,7 @@ import {
   UpdatePasswordRequest,
 } from "@/types/auth";
 import { clearAuthSession, loadAuthSession, saveAuthSession } from "@/lib/storage";
+import { loadSignupSource } from "@/lib/signup-source";
 import { getAsync, patchAsync, postAsync } from "./client";
 
 /** Backend rule from RegisterDto. */
@@ -82,7 +83,10 @@ async function withProfile(session: AuthSession): Promise<AuthSession> {
 }
 
 export async function register(payload: RegisterRequest): Promise<AuthSession> {
-  const response = await postAsync<AuthResponse>('/auth/register', payload);
+  const response = await postAsync<AuthResponse>('/auth/register', {
+    ...payload,
+    src: loadSignupSource(),
+  });
   const session = toAuthSession(response.accessToken, payload.email);
   saveAuthSession(session);
   return withProfile(session);
@@ -104,7 +108,7 @@ export async function login(payload: LoginRequest): Promise<AuthSession> {
 export async function loginWithGoogle(
   idToken: string,
 ): Promise<{ session: AuthSession; isNewAccount: boolean }> {
-  const payload: GoogleLoginRequest = { idToken };
+  const payload: GoogleLoginRequest = { idToken, src: loadSignupSource() };
   const response = await postAsync<GoogleAuthResponse>('/auth/google', payload);
   const email = decodeJwt<{ email?: string }>(idToken)?.email ?? '';
   const session = toAuthSession(response.accessToken, email);

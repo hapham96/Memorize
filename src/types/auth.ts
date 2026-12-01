@@ -21,6 +21,8 @@ export type AuthResponse = {
  */
 export type GoogleLoginRequest = {
   idToken: string;
+  /** Stored only if the call creates the account. */
+  src?: string;
 };
 
 /**

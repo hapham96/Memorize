@@ -19,6 +19,7 @@ const SECTIONS: { id?: string; title: string; intro?: string; items: string[] }[
       'Nội dung học: các từ, nghĩa, câu ví dụ, bộ từ, chuỗi lập luận bạn tạo; câu ngữ cảnh, tiêu đề và địa chỉ nguồn nếu bạn lưu từ khi đang đọc tài liệu hay trang web.',
       'Tiến độ: lịch sử ôn tập, kết quả bài tập, chuỗi ngày học, XP, điểm xếp hạng, kết quả các trận đấu và cài đặt của bạn.',
       'Thông báo đẩy: địa chỉ đăng ký thông báo do trình duyệt cấp, nếu bạn bật thông báo.',
+      'Nguồn đăng ký: nếu bạn đến từ một liên kết của chúng tôi, mã của liên kết đó được lưu cùng tài khoản khi bạn đăng ký.',
       'Nhật ký kỹ thuật: đường dẫn được gọi, mã trạng thái, thời gian xử lý, mã tài khoản và lỗi phát sinh, không gồm nội dung bạn gửi. Nhật ký được xóa sau 14 ngày.',
     ],
   },
@@ -47,7 +48,7 @@ const SECTIONS: { id?: string; title: string; intro?: string; items: string[] }[
   {
     title: 'Lưu trữ trên thiết bị',
     items: [
-      'Ứng dụng dùng bộ nhớ cục bộ của trình duyệt để giữ phiên đăng nhập, cài đặt và tiến độ học. Google Analytics có thể đặt cookie. Bạn có thể xóa trong cài đặt trình duyệt.',
+      'Ứng dụng dùng bộ nhớ cục bộ của trình duyệt để giữ phiên đăng nhập, cài đặt và tiến độ học. Một cookie nhớ mã liên kết bạn đã bấm trong 30 ngày. Google Analytics có thể đặt cookie. Bạn có thể xóa trong cài đặt trình duyệt.',
     ],
   },
   {

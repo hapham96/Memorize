@@ -5,6 +5,7 @@ import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from
 import { GA_BOOTSTRAP_SCRIPT, isAnalyticsEnabled } from '@/lib/analytics';
 import { Analytics } from '@/components/analytics/Analytics';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/accent';
+import { SIGNUP_SOURCE_BOOTSTRAP_SCRIPT } from '@/lib/signup-source';
 
 // Open Sans is engdaily.study's body face; Be Vietnam Pro is an SF-like
 // display face for headings, in keeping with the iOS glass look.
@@ -72,6 +73,8 @@ export default function RootLayout({
       <head>
         {/* Applies the saved accent / dark mode before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        {/* Remembers which link brought the visitor. */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNUP_SOURCE_BOOTSTRAP_SCRIPT }} />
         {/* Runs before hydration so events fired on mount queue behind `config`. */}
         {isAnalyticsEnabled && <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP_SCRIPT }} />}
       </head>
