@@ -10,7 +10,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
-import { APP_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+import { APP_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS, SUPPORT_EMAIL } from '@/lib/site';
+import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
 
 // The public, server-rendered face of the site — the one page search engines
 // index. The app itself lives at `/app` behind sign-in (see app/app/layout.tsx).
@@ -91,6 +92,14 @@ const JSON_LD = {
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web, iOS, Android',
       inLanguage: 'vi',
+    },
+    {
+      // Ties the social pages to the site for search engines.
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: SITE_URL,
+      email: SUPPORT_EMAIL,
+      sameAs: Object.values(SOCIAL_LINKS),
     },
     {
       '@type': 'FAQPage',
@@ -224,8 +233,17 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/60 py-6 text-center text-sm text-slate-600 bg-white/40">
-        © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng
+      <footer className="border-t border-white/60 bg-white/40 py-8 px-6 text-sm text-slate-600">
+        <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-center md:text-left">
+          <div className="space-y-2">
+            <p className="font-display font-bold text-slate-900">Liên hệ hỗ trợ</p>
+            <SupportContacts className="justify-center md:justify-start" />
+          </div>
+          <SocialLinks className="justify-center" />
+        </div>
+        <p className="max-w-5xl mx-auto mt-6 pt-4 border-t border-white/60 text-center text-xs text-slate-500">
+          © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng
+        </p>
       </footer>
     </>
   );

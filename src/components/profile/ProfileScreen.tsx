@@ -4,6 +4,7 @@ import React from 'react';
 import { Pencil, LogOut } from 'lucide-react';
 import { SRSData, UserProgress, LearningProgress, VocabularySet, Word } from '@/types';
 import { WordLibrarySection } from './WordLibrarySection';
+import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
 
 interface ProfileScreenProps {
   progress: UserProgress;
@@ -112,6 +113,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         onToggleFavorite={onToggleFavorite}
         onSetsChanged={onSetsChanged}
       />
+
+      {/* Support contacts and the brand's social pages */}
+      <section className="bg-white dark:bg-slate-800 rounded-card p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm space-y-3">
+        <div>
+          <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">Liên hệ hỗ trợ</h3>
+          <p className="text-[11px] text-slate-400">Gặp lỗi hay cần giúp? Gửi mail hoặc gọi cho tụi mình.</p>
+        </div>
+        <SupportContacts />
+        <SocialLinks />
+      </section>
 
       {/* Logout Action Button — pinned to the bottom of the scroll area */}
       <button

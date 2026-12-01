@@ -27,3 +27,15 @@ export const SITE_KEYWORDS = [
 
 /** Where every "start" button on the public pages leads. */
 export const APP_PATH = '/app';
+
+/** Support contacts, shown in the landing footer and on the profile tab. */
+export const SUPPORT_EMAIL = 'caodangkhoa600@gmail.com';
+
+/** Display form; `SUPPORT_PHONE_TEL` is what the `tel:` link dials. */
+export const SUPPORT_PHONE = '0332 366 460';
+export const SUPPORT_PHONE_TEL = '+84332366460';
+
+export const SOCIAL_LINKS = {
+  facebook: 'https://www.facebook.com/profile.php?id=61596808872505',
+  tiktok: 'https://www.tiktok.com/@memoraise0',
+} as const;

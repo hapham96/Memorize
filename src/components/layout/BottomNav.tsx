@@ -4,6 +4,8 @@ import React from 'react';
 import { Home, BookOpen, BarChart3, User, Plus, Settings, type LucideIcon } from 'lucide-react';
 import { ActiveTab } from '@/types';
 import { SITE_NAME } from '@/lib/site';
+import { Mascot } from '@/components/mascot/Mascot';
+import { ContactIconRow } from '@/components/common/ContactLinks';
 
 export const NAV_TABS: { id: ActiveTab; label: string; icon: LucideIcon }[] = [
   { id: 'home', label: 'Trang chủ', icon: Home },
@@ -71,9 +73,8 @@ export const SideNav: React.FC<SideNavProps> = ({
       className="w-60 xl:w-64 h-full flex flex-col gap-1 p-4 border-r border-white/50 dark:border-white/10 bg-white/25 dark:bg-black/10"
     >
       <div className="flex items-center gap-2.5 px-2 pt-1 pb-5">
-        <span className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-display font-bold shadow-clay-sm">
-          M
-        </span>
+        {/* The mascot is the brand mark. */}
+        <Mascot mood="icon" size={40} interactive={false} animated={false} alt={SITE_NAME} className="shrink-0" />
         <span className="font-display font-bold text-lg text-slate-900 dark:text-slate-100">{SITE_NAME}</span>
       </div>
 
@@ -119,6 +120,11 @@ export const SideNav: React.FC<SideNavProps> = ({
             Cài đặt
           </button>
         )}
+        {/* Support and social links, always one click away on desktop. */}
+        <div className="pt-3 mt-1 border-t border-white/50 dark:border-white/10">
+          <p className="px-3 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">Liên hệ hỗ trợ</p>
+          <ContactIconRow className="px-1.5" />
+        </div>
       </div>
     </nav>
   );
