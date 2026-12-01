@@ -242,7 +242,10 @@ export default function LandingPage() {
           <SocialLinks className="justify-center" />
         </div>
         <p className="max-w-5xl mx-auto mt-6 pt-4 border-t border-white/60 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng
+          © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng ·{' '}
+          <Link href="/privacy" className="underline hover:text-blue-600">
+            Chính sách quyền riêng tư
+          </Link>
         </p>
       </footer>
     </>
