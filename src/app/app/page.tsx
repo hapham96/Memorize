@@ -711,12 +711,18 @@ export default function Home() {
     [reviewQueue],
   );
 
-  // More is only offered with nothing due. A learner with no Study Aim has no
-  // list yet, so the button shows and the question comes on tap.
-  const isNothingDue = reviewQueue?.length === 0;
+  // More is offered whenever the list still holds words the account lacks,
+  // due words or not. Re-checked when the queue size moves, since taking some
+  // shrinks what is left. A learner with no Study Aim has no list yet, so the
+  // button shows and the question comes on tap.
+  const queueSize = reviewQueue?.length ?? null;
   useEffect(() => {
-    setMoreWordCount(null);
-    if (!sessionUserId || activeTab !== 'home' || !isNothingDue) return;
+    // Not cleared on a mere re-check, so the button does not blink away while
+    // the fresh count is on its way.
+    if (!sessionUserId || activeTab !== 'home' || queueSize === null) {
+      setMoreWordCount(null);
+      return;
+    }
     if (!settings.studyAim) {
       setMoreWordCount(10);
       return;
@@ -731,7 +737,7 @@ export default function Home() {
     return () => {
       isStale = true;
     };
-  }, [sessionUserId, activeTab, isNothingDue, settings.studyAim, settings.cefrLevel]);
+  }, [sessionUserId, activeTab, queueSize, settings.studyAim, settings.cefrLevel]);
 
   // Everything derivable is recomputed here, so the UI can never render a
   // counter that drifted away from the SRS map, the XP total or the settings.

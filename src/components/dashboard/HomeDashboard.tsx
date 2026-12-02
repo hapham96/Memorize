@@ -202,7 +202,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
             <ChevronRight className="cta-nudge w-5 h-5 stroke-[2.6px]" />
           </button>
-        ) : (
+        ) : null}
+        {!isAllDone && !!moreWordCount && (
+          // Words are due, but more can still be taken: a quieter line under the run.
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.playPop();
+              onGetMoreWords();
+            }}
+            disabled={isStartingReview}
+            className="w-full py-2.5 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-200"
+          >
+            <Sparkles className="cta-twinkle w-4 h-4 text-amber-500" />
+            Lấy thêm {moreWordCount} từ
+          </button>
+        )}
+        {isAllDone && (
           // Nothing due: the day is done, so the follow-ups sit side by side
           // at a calmer size instead of shouting like the run button.
           <div className={`grid gap-2.5 ${moreWordCount ? 'sm:grid-cols-2' : ''}`}>
