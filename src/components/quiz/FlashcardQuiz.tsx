@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Volume2, Heart, RotateCw, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Word } from '@/types';
 import { ReviewQuality } from '@/types/word';
 import { speakWord, soundFX } from '@/lib/audio';
+import { vibrate } from '@/lib/celebrate';
 import { getWordMeanings } from '@/lib/word';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
@@ -39,6 +40,17 @@ export const FLASHCARD_RATINGS: { quality: ReviewQuality; label: string; classNa
   },
 ];
 
+/** How long a rating's feedback plays on the card before the next one comes in. */
+const RATING_FEEDBACK_MS = 300;
+
+type RatingFeedback = 'good' | 'ok' | 'bad';
+
+const FEEDBACK_CLASS: Record<RatingFeedback, string> = {
+  good: 'card-pop ring-4 ring-emerald-400/70',
+  ok: 'ring-4 ring-amber-400/70',
+  bad: 'card-shake ring-4 ring-red-400/70',
+};
+
 /** How far a finger has to travel across the card back to count as a swipe. */
 const SWIPE_THRESHOLD_PX = 40;
 
@@ -70,6 +82,18 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   // A swipe ends in a `click` on the card, which would flip it. Set while the
   // gesture paged a meaning so that click can be swallowed instead.
   const swipedRef = useRef(false);
+  const reduceMotion = useReducedMotion();
+  // How the card should come in on its next render: turning over (a flip) or
+  // sliding in from the side (the next word).
+  const entryRef = useRef<'flip' | 'next'>('next');
+  const [feedback, setFeedback] = useState<RatingFeedback | null>(null);
+  // One rating per card: the feedback delay must not let a double tap or a
+  // held key rate the same word twice.
+  const ratingLockRef = useRef(false);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+  }, []);
 
   const currentWord = words[currentIndex] || words[0];
   const isFavorite = favorites.includes(currentWord?.id);
@@ -125,7 +149,10 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   };
 
   const handleFlip = () => {
-    soundFX.playFlip();
+    if (ratingLockRef.current) return;
+    soundFX.playPaperFlip();
+    vibrate(8);
+    entryRef.current = 'flip';
     setIsFlipped(!isFlipped);
   };
 
@@ -155,15 +182,30 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   };
 
   const handleRating = (rating: ReviewQuality) => {
+    if (ratingLockRef.current) return;
+    ratingLockRef.current = true;
     onRateWord(currentWord, rating);
     setLastRating({ index: currentIndex, recalled: rating >= 3 });
-    setIsFlipped(false);
-    if (currentIndex < words.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
-    } else {
-      onFinish?.();
-      onClose();
-    }
+
+    // The card answers the rating (shake, nod or pop) before the next one.
+    const kind: RatingFeedback = rating >= 5 ? 'good' : rating >= 3 ? 'ok' : 'bad';
+    setFeedback(kind);
+    vibrate(kind === 'bad' ? [30, 50, 30] : 12);
+
+    const advance = () => {
+      ratingLockRef.current = false;
+      setFeedback(null);
+      entryRef.current = 'next';
+      setIsFlipped(false);
+      if (currentIndex < words.length - 1) {
+        setCurrentIndex((prev) => prev + 1);
+      } else {
+        onFinish?.();
+        onClose();
+      }
+    };
+    if (reduceMotion) advance();
+    else feedbackTimerRef.current = setTimeout(advance, RATING_FEEDBACK_MS);
   };
 
   const handleAudio = (e: React.MouseEvent) => {
@@ -219,7 +261,19 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
 
       {/* Flashcard — same layout as the SRS review card */}
       <div className="my-auto py-3 perspective-1000">
-        <div
+        <motion.div
+          // Remounted per word and per side: a new word slides in, a flip
+          // turns the card in from its edge on a spring.
+          key={`${currentIndex}-${isFlipped ? 'back' : 'front'}`}
+          initial={
+            reduceMotion
+              ? false
+              : entryRef.current === 'next'
+              ? { x: 56, opacity: 0, rotate: 3 }
+              : { rotateY: isFlipped ? -90 : 90, scale: 0.97 }
+          }
+          animate={{ x: 0, opacity: 1, rotate: 0, rotateY: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
           onClick={() => {
             // A swipe across the meanings ends as a click here; paging a
             // sense must not also flip the card back to the front.
@@ -229,8 +283,8 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
             }
             handleFlip();
           }}
-          className={`w-full min-h-[300px] sm:min-h-[340px] rounded-[28px] p-6 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-lg flex flex-col justify-between cursor-pointer transition-all duration-500 transform-style-3d relative ${
-            isFlipped ? "rotate-y-180" : ""
+          className={`w-full min-h-[300px] sm:min-h-[340px] rounded-[28px] p-6 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-lg flex flex-col justify-between cursor-pointer relative transition-shadow duration-200 ${
+            feedback ? FEEDBACK_CLASS[feedback] : ''
           }`}
         >
           {/* FRONT */}
@@ -277,7 +331,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
 
           {/* BACK */}
           <div
-            className={`flex-1 flex flex-col justify-between rotate-y-180 backface-hidden ${
+            className={`flex-1 flex flex-col justify-between backface-hidden ${
               isFlipped ? "flex" : "hidden"
             }`}
           >
@@ -395,7 +449,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Bottom Action Controls */}

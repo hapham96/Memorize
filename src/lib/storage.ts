@@ -27,6 +27,7 @@ const STORAGE_KEYS = {
   WORD_LIBRARY: 'memorize_word_library',
   LEARNING: 'memorize_learning_progress',
   FAVORITES_UPLOADED: 'memorize_favorites_uploaded',
+  CELEBRATED: 'memorize_celebrated',
 };
 
 /** Keys holding per-account data — scoped by user id, unlike AUTH and SETTINGS. */
@@ -41,6 +42,7 @@ const SCOPED_KEYS = [
   // own — scoping costs one duplicated copy and rules out showing another user's.
   STORAGE_KEYS.CATEGORIES,
   STORAGE_KEYS.WORD_LIBRARY,
+  STORAGE_KEYS.CELEBRATED,
 ];
 
 /**
@@ -561,3 +563,25 @@ export function clearAuthSession(): void {
   }
 }
 
+
+/**
+ * The day (YYYY-MM-DD) each once-a-day celebration last played for this
+ * account, so reopening the app does not throw the same confetti twice.
+ */
+type CelebrationKind = 'goal';
+
+function readCelebrated(): Partial<Record<CelebrationKind, string>> {
+  try {
+    return JSON.parse(readScoped(STORAGE_KEYS.CELEBRATED) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function hasCelebrated(kind: CelebrationKind, day: string): boolean {
+  return readCelebrated()[kind] === day;
+}
+
+export function markCelebrated(kind: CelebrationKind, day: string): void {
+  writeScoped(STORAGE_KEYS.CELEBRATED, JSON.stringify({ ...readCelebrated(), [kind]: day }));
+}

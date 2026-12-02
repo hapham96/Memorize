@@ -14,6 +14,7 @@ export const MASCOT_LINES = {
   authRegister: ['Memo chào bạn mới! ✨', 'Cùng học từ vựng nào! 🎓', 'Voi con không bao giờ quên! 🐘'],
   dueReview: ['Học một lượt nhé! 📚', 'Đến giờ học rồi! 🔔', 'Memo chờ bạn học đó! 🐘'],
   goalDone: ['Đạt mục tiêu rồi! 🏆', 'Hôm nay xuất sắc quá! 🎉', 'Mục tiêu hôm nay: xong! ✅'],
+  runDone: ['Xong một lượt rồi, giỏi quá! 🎉', 'Thêm một lượt nhớ lâu! 🧠', 'Tuyệt vời, học xong rồi! ⭐'],
   streakAtRisk: ['Chuỗi {n} ngày sắp mất rồi! 😰', 'Học 1 từ để giữ chuỗi {n} ngày nhé! 🔥', 'Đừng để mất chuỗi {n} ngày nha! 🥺'],
   correct: ['Chính xác! 🎉', 'Giỏi quá! ⭐', 'Đúng rồi! 👏', 'Tuyệt vời! ✨'],
   wrong: ['Không sao, lần sau sẽ nhớ! 💪', 'Suýt đúng rồi! 🤏', 'Memo sẽ nhắc lại từ này! 🔁'],

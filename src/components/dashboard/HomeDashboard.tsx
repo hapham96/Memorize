@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Bell,
   Brain,
@@ -16,6 +17,18 @@ import { QueueCounts, RUN_SIZE } from '@/lib/api/review-queue-client';
 import { totalReviewsIn, WEEKDAY_LABELS, weekdayColumn } from '@/lib/activity';
 import { Mascot, MascotMood } from '@/components/mascot/Mascot';
 import { MascotMoment, greetingMoment, useMascotLine } from '@/components/mascot/mascotLines';
+import { AnimatedLine } from '@/components/mascot/AnimatedLine';
+import { soundFX } from '@/lib/audio';
+import { burstConfetti, vietnamDay } from '@/lib/celebrate';
+import { hasCelebrated, markCelebrated } from '@/lib/storage';
+
+/** A soft wash of colour behind the today card, by the hour on this device. */
+const DAYLIGHT_GLOW: Record<string, string> = {
+  greetMorning: 'bg-amber-300/45 dark:bg-amber-400/20',
+  greetAfternoon: 'bg-emerald-300/40 dark:bg-emerald-400/15',
+  greetEvening: 'bg-orange-300/40 dark:bg-rose-400/20',
+  greetNight: 'bg-indigo-400/30 dark:bg-indigo-400/25',
+};
 
 interface HomeDashboardProps {
   progress: UserProgress;
@@ -43,6 +56,8 @@ interface HomeDashboardProps {
   /** Must be called from this click: it opens the browser's own prompt. */
   onEnableNotifications: () => void;
   onDismissNotificationRow: () => void;
+  /** A run was just completed: Memo cheers for it. */
+  justFinishedRun?: boolean;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -61,7 +76,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   showNotificationRow,
   onEnableNotifications,
   onDismissNotificationRow,
+  justFinishedRun = false,
 }) => {
+  const reduceMotion = useReducedMotion();
   const learnedToday = summary?.learnedToday ?? 0;
   const wordsLearned = summary
     ? summary.learningCount + summary.masteredCount
@@ -87,7 +104,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const streak = learning?.streak ?? 0;
   const streakAtRisk = streak > 0 && !learning?.activeToday;
   const dueCount = queue ? queue.fresh + queue.again : null;
-  const [mascotMood, mascotMoment, mascotCount]: [MascotMood, MascotMoment, number?] = streakAtRisk
+  const [mascotMood, mascotMoment, mascotCount]: [MascotMood, MascotMoment, number?] = justFinishedRun
+    ? ['cheer', 'runDone']
+    : streakAtRisk
     ? ['worried', 'streakAtRisk', streak]
     : goalPercentage >= 100
     ? ['cheer', 'goalDone']
@@ -95,6 +114,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     ? ['think', 'dueReview', dueCount]
     : ['wave', greetingMoment()];
   const mascotLine = useMascotLine(mascotMoment, mascotCount);
+  const daylight = DAYLIGHT_GLOW[greetingMoment()];
+
+  // The goal filled: confetti and a "ting" once per day per account, timed to
+  // land as the bar finishes filling. Needs the server's count — the 0 shown
+  // before it answers must not count as anything.
+  const goalReached = summary !== null && goalPercentage >= 100;
+  useEffect(() => {
+    if (!goalReached) return;
+    const today = vietnamDay();
+    if (hasCelebrated('goal', today)) return;
+    markCelebrated('goal', today);
+    const timer = setTimeout(() => {
+      void burstConfetti('small');
+      soundFX.playChime();
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [goalReached]);
 
   // One button: study what is due, else add a first word, else practise freely.
   const isAllDone = dueCount === 0;
@@ -114,6 +150,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     ? { label: 'Thêm từ mới', Icon: Plus, onClick: onOpenAddWord }
     : { label: 'Luyện thêm', Icon: BookOpen, onClick: onOpenPractice };
 
+  // A soft pop on the main action (silent when sounds are off in Settings).
+  const handleMain = () => {
+    soundFX.playPop();
+    main.onClick();
+  };
+
   // One line under Memo's: what the button holds.
   const detail = !isAllDone
     ? [
@@ -131,12 +173,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* A readable column: full-width cards stretch thin on a desktop pane. */}
       <div className="mx-auto w-full max-w-2xl space-y-4">
       {/* Today: Memo's line, the one main action (see `main`) and the daily goal. */}
-      <section className="bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
+      <section className="relative isolate overflow-hidden bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
+        <div
+          aria-hidden="true"
+          className={`daylight-glow pointer-events-none absolute -top-20 -right-16 -z-10 w-64 h-64 rounded-full blur-3xl ${daylight}`}
+        />
         <div className="flex items-center gap-3">
           <Mascot mood={mascotMood} size={64} className="shrink-0" />
           <div className="min-w-0">
             <h2 className="text-base md:text-lg font-black text-slate-900 dark:text-slate-100">
-              {mascotLine}
+              <AnimatedLine text={mascotLine} />
             </h2>
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{detail}</p>
           </div>
@@ -146,7 +192,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           // Something is due: the run is the one big action on the screen.
           <button
             type="button"
-            onClick={main.onClick}
+            onClick={handleMain}
             disabled={isStartingReview}
             className="cta-primary cta-shine cta-pulse w-full py-4 pl-4 pr-5 rounded-[22px] border border-white/25 text-white font-black text-base md:text-lg flex items-center justify-center gap-3 disabled:opacity-60"
           >
@@ -162,7 +208,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className={`grid gap-2.5 ${moreWordCount ? 'sm:grid-cols-2' : ''}`}>
             <button
               type="button"
-              onClick={main.onClick}
+              onClick={handleMain}
               disabled={isStartingReview}
               className="cta-primary cta-shine py-3 px-4 rounded-button border border-white/25 text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             >
@@ -173,7 +219,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {!!moreWordCount && (
               <button
                 type="button"
-                onClick={onGetMoreWords}
+                onClick={() => {
+              soundFX.playPop();
+              onGetMoreWords();
+            }}
                 disabled={isStartingReview}
                 className="py-3 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-200"
               >
@@ -199,7 +248,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span>Mục tiêu hôm nay</span>
             <span className="text-slate-900 dark:text-slate-100">
               {learnedToday}/{progress.dailyGoal} từ
-              {goalPercentage >= 100 && ' 🎉'}
+              {goalPercentage >= 100 && (
+                <motion.span
+                  className="inline-block ml-1"
+                  initial={reduceMotion ? false : { scale: 0, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 1 }}
+                >
+                  🎉
+                </motion.span>
+              )}
             </span>
           </div>
           <div
@@ -208,11 +266,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             aria-valuenow={goalPercentage}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"
+            className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"
           >
-            <div
-              className="h-full rounded-full bg-blue-500 transition-all duration-700"
-              style={{ width: `${goalPercentage}%` }}
+            {/* Fills from empty on every visit; a full bar keeps a light sweeping across it. */}
+            <motion.div
+              className={`h-full rounded-full ${goalPercentage >= 100 ? 'goal-full' : 'bg-blue-500'}`}
+              initial={reduceMotion ? false : { width: 0 }}
+              animate={{ width: `${goalPercentage}%` }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
             />
           </div>
         </div>
@@ -246,7 +307,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {!hasNoWords && (
         <button
           type="button"
-          onClick={onOpenAddWord}
+          onClick={() => {
+            soundFX.playPop();
+            onOpenAddWord();
+          }}
           className="group w-full flex items-center gap-3.5 p-3.5 pr-4 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm text-left hover:-translate-y-0.5 hover:border-blue-400 dark:hover:border-blue-500/60 hover:shadow-clay-md active:scale-[0.98] transition-all duration-200"
         >
           {/* The plus turns a quarter on hover, like a lid coming off. */}
@@ -296,10 +360,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   {item.count}
                 </span>
                 <div className="w-full flex-1 flex items-end">
-                  <div
-                    style={{ height: item.count > 0 ? `max(${height}%, 6px)` : '4px' }}
+                  <motion.div
+                    // The height is plain CSS; the growth is a scale from the
+                    // bottom, which needs no layout and cannot get stuck at 0.
+                    style={{
+                      height: item.count > 0 ? `max(${height}%, 6px)` : '4px',
+                      transformOrigin: 'bottom',
+                    }}
+                    initial={reduceMotion ? false : { scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{ type: 'spring', stiffness: 140, damping: 18, delay: 0.1 + idx * 0.07 }}
                     title={`${item.count} lượt`}
-                    className={`w-full rounded-lg transition-all duration-500 ${
+                    className={`w-full rounded-lg transition-colors duration-500 ${
                       item.count === 0
                         ? 'bg-slate-200 dark:bg-slate-700'
                         : isToday

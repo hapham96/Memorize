@@ -106,6 +106,7 @@ import {
 } from '@/lib/storage';
 import { createInitialSRS } from '@/lib/srs';
 import { soundFX } from '@/lib/audio';
+import { burstConfetti, vibrate } from '@/lib/celebrate';
 import { mascotMotion } from '@/lib/mascot-motion';
 import { generateAvatar } from '@/lib/avatar';
 import { deriveProgress } from '@/lib/progress';
@@ -136,6 +137,13 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   /** The home button's flashcard run is on screen. */
   const [isQueueRun, setIsQueueRun] = useState(false);
+  // Set for a few seconds after a run is completed, so home cheers it.
+  const [isRunCelebration, setIsRunCelebration] = useState(false);
+  useEffect(() => {
+    if (!isRunCelebration) return;
+    const timer = setTimeout(() => setIsRunCelebration(false), 6000);
+    return () => clearTimeout(timer);
+  }, [isRunCelebration]);
   /** The Free Practice sitting on screen. */
   const [practiceSitting, setPracticeSitting] = useState<PracticeSitting | null>(null);
   /** The Argument Chain on screen. */
@@ -843,6 +851,10 @@ export default function Home() {
 
   /** Called when any run is completed, not when it is abandoned. */
   const handleSessionFinished = () => {
+    setIsRunCelebration(true);
+    void burstConfetti('big');
+    soundFX.playLevelUp();
+    vibrate([20, 40, 20]);
     if (isFirstRunRef.current) {
       isFirstRunRef.current = false;
       trackEvent('first_session_complete');
@@ -1271,6 +1283,7 @@ export default function Home() {
           onOpenAddWord={() => setIsAddWordOpen(true)}
           moreWordCount={moreWordCount}
           onGetMoreWords={requestMoreWords}
+          justFinishedRun={isRunCelebration}
           showNotificationRow={showNotificationRow && settings.notifications}
           onEnableNotifications={() => void askBrowserPermission('home_row')}
           onDismissNotificationRow={() => {

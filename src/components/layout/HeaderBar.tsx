@@ -1,6 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { soundFX } from '@/lib/audio';
 import { Flame, Zap, Settings, Coins } from 'lucide-react';
 import { LearningProgress, UserProgress } from '@/types';
 import { Mascot } from '@/components/mascot/Mascot';
@@ -26,6 +28,23 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenWallet,
 }) => {
   const levelPercent = learning ? (learning.xpIntoLevel / learning.xpPerLevel) * 100 : 0;
+
+  // Today counting for the streak is worth a moment: a "+1" floats up and a
+  // chime plays, once, when the server first reports today as active. A first
+  // load that is already active is not news, so the previous value must be a
+  // known `false`.
+  const activeToday = learning?.activeToday ?? null;
+  const prevActiveRef = useRef<boolean | null>(null);
+  const [showPlusOne, setShowPlusOne] = useState(false);
+  useEffect(() => {
+    const was = prevActiveRef.current;
+    prevActiveRef.current = activeToday;
+    if (was !== false || activeToday !== true) return;
+    setShowPlusOne(true);
+    soundFX.playChime();
+    const timer = setTimeout(() => setShowPlusOne(false), 2200);
+    return () => clearTimeout(timer);
+  }, [activeToday]);
 
   return (
     <header className="shrink-0 px-3 md:px-8 py-3.5 flex items-center justify-between gap-2 bg-white/30 dark:bg-black/10 z-30 border-b border-white/50 dark:border-white/10 transition-all duration-300">
@@ -54,9 +73,55 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
       {/* Badges: Streak, XP, Add Word & Settings */}
       <div className="shrink-0 flex items-center gap-1.5 md:gap-2.5">
-        <div className="h-9 flex items-center gap-1.5 px-2.5 md:px-3 rounded-full bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/10 text-amber-700 dark:text-amber-300 text-xs font-extrabold shadow-clay-sm hover:scale-105 transition-transform duration-200 ease-glass">
-          <Flame className="w-4 h-4 fill-amber-500 text-amber-500 animate-pulse" />
-          <span>{learning ? `${learning.streak}d` : '–'}</span>
+        {/* Lit and flickering once today counts; dimmed while it still waits. */}
+        <div
+          title={
+            activeToday
+              ? 'Hôm nay đã giữ chuỗi'
+              : learning?.streak
+              ? 'Học 1 từ để giữ chuỗi hôm nay'
+              : 'Học hôm nay để bắt đầu chuỗi'
+          }
+          className={`relative h-9 flex items-center gap-1.5 px-2.5 md:px-3 rounded-full border text-xs font-extrabold shadow-clay-sm hover:scale-105 transition-all duration-300 ease-glass ${
+            activeToday
+              ? 'bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/90 dark:border-amber-400/30 text-amber-700 dark:text-amber-300'
+              : 'bg-white/70 dark:bg-white/10 border-white/80 dark:border-white/10 text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Flame
+            className={`w-4 h-4 ${
+              activeToday
+                ? 'streak-flame fill-amber-500 text-amber-500'
+                : 'fill-slate-300 text-slate-400 dark:fill-slate-600 dark:text-slate-500'
+            }`}
+          />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={learning?.streak ?? -1}
+              className="tabular-nums"
+              initial={{ y: 10, opacity: 0, scale: 0.6 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: -10, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+            >
+              {learning ? `${learning.streak}d` : '–'}
+            </motion.span>
+          </AnimatePresence>
+          <AnimatePresence>
+            {showPlusOne && (
+              <motion.span
+                aria-live="polite"
+                // Below the badge: the header sits at the very top of the screen.
+                className="absolute left-1/2 top-full px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-black shadow-clay-sm whitespace-nowrap pointer-events-none z-40"
+                initial={{ x: '-50%', y: -10, opacity: 0, scale: 0.6 }}
+                animate={{ x: '-50%', y: 6, opacity: 1, scale: 1 }}
+                exit={{ x: '-50%', y: 14, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+              >
+                +1 ngày 🔥
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* XP inside the current level, so the number never outgrows the badge. */}

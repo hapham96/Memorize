@@ -639,6 +639,69 @@ html:not(.dark) :is(
   animation: none;
 }
 
+/* The emoji ending Memo's home line (AnimatedLine) rocks now and then. */
+.greet-emoji {
+  transform-origin: 50% 80%;
+  animation: greet-emoji 3.2s ease-in-out 1.2s infinite;
+}
+@keyframes greet-emoji {
+  0%, 70%, 100% { transform: rotate(0) scale(1); }
+  78% { transform: rotate(-14deg) scale(1.12); }
+  86% { transform: rotate(12deg) scale(1.12); }
+  93% { transform: rotate(-6deg) scale(1.04); }
+}
+
+/* The time-of-day glow behind the home "today" card drifts slowly. */
+.daylight-glow {
+  animation: daylight-glow 9s ease-in-out infinite;
+}
+@keyframes daylight-glow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-18px, 10px) scale(1.12); }
+}
+
+/* A filled daily-goal bar (HomeDashboard): accent-to-gold with a light
+   sweeping across it now and then. */
+.goal-full {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(90deg, rgb(var(--blue-500)), rgb(var(--blue-400)) 60%, #fbbf24);
+}
+.goal-full::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: cta-shine 2.6s ease-in-out 1.2s infinite;
+}
+
+/* The header streak flame (HeaderBar): it flickers once today counts, and the
+   "+1" floats up when today first does. */
+.streak-flame {
+  transform-origin: 50% 90%;
+  animation: streak-flame 1.4s ease-in-out infinite;
+}
+@keyframes streak-flame {
+  0%, 100% { transform: scale(1, 1) rotate(0); filter: drop-shadow(0 0 0 rgb(251 191 36 / 0)); }
+  25% { transform: scale(0.94, 1.08) rotate(-4deg); filter: drop-shadow(0 0 4px rgb(251 191 36 / 0.7)); }
+  50% { transform: scale(1.04, 0.96) rotate(2deg); }
+  75% { transform: scale(0.97, 1.06) rotate(4deg); filter: drop-shadow(0 0 3px rgb(245 158 11 / 0.6)); }
+}
+
+/* Flashcard feedback on a rating (FlashcardQuiz). */
+@keyframes card-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+.card-shake { animation: card-shake 0.32s ease-in-out; }
+@keyframes card-pop {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+}
+.card-pop { animation: card-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
 /* Honour the OS reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
