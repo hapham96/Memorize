@@ -1666,17 +1666,20 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Từ loại (POS)
                   </label>
-                  <select
-                    value={pos}
-                    onChange={(e) => setPos(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="n.">Danh từ (n.)</option>
-                    <option value="v.">Động từ (v.)</option>
-                    <option value="adj.">Tính từ (adj.)</option>
-                    <option value="adv.">Trạng từ (adv.)</option>
-                    <option value="phrase">Cụm từ (phrase)</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={pos}
+                      onChange={(e) => setPos(e.target.value)}
+                      className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="n.">Danh từ (n.)</option>
+                      <option value="v.">Động từ (v.)</option>
+                      <option value="adj.">Tính từ (adj.)</option>
+                      <option value="adv.">Trạng từ (adv.)</option>
+                      <option value="phrase">Cụm từ (phrase)</option>
+                    </select>
+                    <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
+                  </div>
                 </div>
               </div>
 
@@ -1813,29 +1816,32 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Bộ từ
                   </label>
-                  <select
-                    value={newSetName !== null ? NEW_SET_OPTION : (setId ?? defaultSet?.id ?? "")}
-                    onChange={(e) => {
-                      setSetError(null);
-                      if (e.target.value === NEW_SET_OPTION) {
-                        setNewSetName("");
-                        return;
-                      }
-                      setNewSetName(null);
-                      setSetId(e.target.value ? Number(e.target.value) : null);
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {!defaultSet && <option value="">{defaultSetName} (tự tạo)</option>}
-                    {vocabularySets.map((set) => (
-                      <option key={set.id} value={set.id}>
-                        {set.name}
-                      </option>
-                    ))}
-                    <option value={NEW_SET_OPTION}>+ Tạo bộ mới</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={newSetName !== null ? NEW_SET_OPTION : (setId ?? defaultSet?.id ?? "")}
+                      onChange={(e) => {
+                        setSetError(null);
+                        if (e.target.value === NEW_SET_OPTION) {
+                          setNewSetName("");
+                          return;
+                        }
+                        setNewSetName(null);
+                        setSetId(e.target.value ? Number(e.target.value) : null);
+                      }}
+                      className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      {!defaultSet && <option value="">{defaultSetName} (tự tạo)</option>}
+                      {vocabularySets.map((set) => (
+                        <option key={set.id} value={set.id}>
+                          {set.name}
+                        </option>
+                      ))}
+                      <option value={NEW_SET_OPTION}>+ Tạo bộ mới</option>
+                    </select>
+                    <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
+                  </div>
                   {newSetName !== null && (
-                    <div className="flex gap-1.5 mt-1.5">
+                    <div className="flex items-stretch gap-1.5 mt-1.5">
                       <input
                         autoFocus
                         value={newSetName}
@@ -1849,13 +1855,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                         }}
                         placeholder="Tên bộ mới"
                         aria-label="Tên bộ mới"
-                        className="min-w-0 flex-1 px-2 py-1.5 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs"
+                        className="min-w-0 flex-1 px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
                         type="button"
                         onClick={() => void handleCreateSet()}
                         disabled={!newSetName.trim() || isCreatingSet}
-                        className="px-2.5 rounded-button bg-blue-600 text-white text-[11px] font-bold disabled:opacity-40"
+                        className="shrink-0 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold disabled:opacity-40"
                       >
                         Tạo
                       </button>
@@ -1872,19 +1878,22 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Cấp độ (Level)
                   </label>
-                  <select
-                    value={level}
-                    onChange={(e) =>
-                      setLevel(e.target.value as LevelDifficulty)
-                    }
-                    className="w-full px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={level}
+                      onChange={(e) =>
+                        setLevel(e.target.value as LevelDifficulty)
+                      }
+                      className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      {LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {lvl}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
+                  </div>
                 </div>
               </div>
 
