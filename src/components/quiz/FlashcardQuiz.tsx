@@ -19,7 +19,12 @@ interface FlashcardQuizProps {
   onClose: () => void;
   /** The last card was rated — not called when the run is left early. */
   onFinish?: () => void;
+  /** A new account's first run: the first cards say what to do with them. */
+  isFirstRun?: boolean;
 }
+
+/** How many cards of a first run carry the how-to lines. */
+const COACHED_CARDS = 3;
 
 /** Three choices on the screen, three of SM2's Quality values underneath. */
 export const FLASHCARD_RATINGS: { quality: ReviewQuality; label: string; className: string }[] = [
@@ -68,6 +73,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   onRateWord,
   onClose,
   onFinish,
+  isFirstRun = false,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -96,6 +102,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   }, []);
 
   const currentWord = words[currentIndex] || words[0];
+  const isCoached = isFirstRun && currentIndex < COACHED_CARDS;
   const isFavorite = favorites.includes(currentWord?.id);
 
   // A word can hold several senses, each with its own part of speech; the card
@@ -455,6 +462,11 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
       {/* Bottom Action Controls */}
       {!isFlipped ? (
         <div className="space-y-2 pt-2">
+          {isCoached && (
+            <p className="text-center text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+              Đọc từ, thử tự nhớ nghĩa trong đầu, rồi lật thẻ để kiểm tra.
+            </p>
+          )}
           <button
             onClick={handleFlip}
             className="w-full py-4 rounded-2xl bg-blue-600 border-clay border-blue-400 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-clay-lg active:scale-[0.97] active:shadow-clay-inset transition-all flex items-center justify-center gap-2"
@@ -469,6 +481,11 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           <div className="text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
             Bạn nhớ từ này thế nào?
             {hasManyMeanings && ` (áp dụng cho cả ${meanings.length} nghĩa)`}
+            {isCoached && (
+              <span className="block mt-0.5 font-medium text-blue-700 dark:text-blue-300">
+                Chọn thật lòng: từ bạn quên sẽ được nhắc lại sớm hơn.
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-2">
             {FLASHCARD_RATINGS.map(({ quality, label, className }, index) => (

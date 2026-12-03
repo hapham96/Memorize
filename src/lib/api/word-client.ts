@@ -457,6 +457,17 @@ export function pickRepresentativeDefinition(
   }, undefined);
 }
 
+/** The earliest of some timestamps, or null when none is readable. */
+function earliestOf(values: Array<string | null | undefined>): string | null {
+  let earliest: string | null = null;
+  for (const value of values) {
+    const text = trimmed(value);
+    if (!text || Number.isNaN(Date.parse(text))) continue;
+    if (earliest === null || Date.parse(text) < Date.parse(earliest)) earliest = text;
+  }
+  return earliest;
+}
+
 /** The earliest due time among the meanings that come back as a review. */
 function earliestReviewDueAt(definitions: BackendWordDefinition[]): string | null {
   const graduated = definitions.filter((d) => {
@@ -478,7 +489,8 @@ function mapListRow(
     word: mapBackendWordToWord(row, row.definitions, vocabularySets, local),
     // The word-level response reports no `createdAt` of its own; the earliest
     // definition's is the closest stand-in.
-    addedAt: trimmed(representative?.createdAt),
+    addedAt: earliestOf(row.definitions.map((d) => d.createdAt)) ?? undefined,
+    graduatedAt: earliestOf(row.definitions.map((d) => d.graduatedAt)),
     state: normalizeSRSState(representative?.status),
     dueAt: trimmed(representative?.dueAt),
     reviewDueAt: earliestReviewDueAt(row.definitions),
@@ -662,6 +674,12 @@ export function patchCachedUserWord(
         : state === "review" || state === "mastered"
           ? (trimmed(dueAt) ?? item.reviewDueAt)
           : null,
+      // A review that first takes the word past the learning steps graduates it
+      // now — the growth chart's "Đã học" counts it from this moment.
+      graduatedAt:
+        !item.graduatedAt && (state === "review" || state === "mastered")
+          ? new Date().toISOString()
+          : item.graduatedAt,
     };
   });
 }

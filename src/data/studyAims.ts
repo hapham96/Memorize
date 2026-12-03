@@ -22,3 +22,14 @@ export const LEVEL_BANDS: { value: CEFRLevel; covers: CEFRLevel[]; label: string
   { value: 'B1', covers: ['B1'], label: 'Trung bình', hint: 'B1' },
   { value: 'B2', covers: ['B2', 'C1', 'C2'], label: 'Khá', hint: 'B2 trở lên' },
 ];
+
+/**
+ * The daily word goals a learner picks from — the same four Settings offers —
+ * with roughly how long each takes, so a new learner can pick by time.
+ */
+export const DAILY_GOALS: { words: number; hint: string }[] = [
+  { words: 5, hint: '~3 phút' },
+  { words: 10, hint: '~5 phút' },
+  { words: 20, hint: '~10 phút' },
+  { words: 30, hint: '~15 phút' },
+];
