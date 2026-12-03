@@ -106,8 +106,13 @@ export type SRSState = 'new' | 'learning' | 'review' | 'mastered';
  */
 export interface UserWordListItem {
   word: Word;
-  /** When the account added it, from the row's `createdAt`. */
+  /** When the account added it: the earliest `createdAt` of its meanings. */
   addedAt?: string;
+  /**
+   * When it first got past the learning steps: the earliest `graduatedAt` of its
+   * meanings. `null` while none has; absent on a row that did not report it.
+   */
+  graduatedAt?: string | null;
   /** SRS status, only when the row reported the account's progress. */
   state?: SRSState;
   /** When the word is next due, when the row reported it. */

@@ -28,6 +28,8 @@ const STORAGE_KEYS = {
   LEARNING: 'memorize_learning_progress',
   FAVORITES_UPLOADED: 'memorize_favorites_uploaded',
   CELEBRATED: 'memorize_celebrated',
+  LIBRARY_COMPACT: 'memorize_library_compact',
+  GROWTH: 'memorize_growth_snapshots',
 };
 
 /** Keys holding per-account data — scoped by user id, unlike AUTH and SETTINGS. */
@@ -43,6 +45,7 @@ const SCOPED_KEYS = [
   STORAGE_KEYS.CATEGORIES,
   STORAGE_KEYS.WORD_LIBRARY,
   STORAGE_KEYS.CELEBRATED,
+  STORAGE_KEYS.GROWTH,
 ];
 
 /**
@@ -375,7 +378,8 @@ export function saveCategories(categories: VocabularySet[]): void {
  *
  * v4: rows gained `vocabularySetId`, which the set filter reads.
  */
-const WORD_LIBRARY_CACHE_VERSION = 4;
+// 5: rows carry `graduatedAt`, and `addedAt` is the earliest meaning's.
+const WORD_LIBRARY_CACHE_VERSION = 5;
 
 export interface WordLibraryCache {
   version: number;
@@ -584,4 +588,70 @@ export function hasCelebrated(kind: CelebrationKind, day: string): boolean {
 
 export function markCelebrated(kind: CelebrationKind, day: string): void {
   writeScoped(STORAGE_KEYS.CELEBRATED, JSON.stringify({ ...readCelebrated(), [kind]: day }));
+}
+
+/** The word library's compact list, a device preference (not per account). */
+export function loadLibraryCompact(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(STORAGE_KEYS.LIBRARY_COMPACT) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveLibraryCompact(isCompact: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.LIBRARY_COMPACT, isCompact ? '1' : '0');
+  } catch {
+    // A full or blocked storage only costs the preference.
+  }
+}
+
+/**
+ * One day's mastered and due counts, as the library stood the last time the
+ * app looked that day. The server keeps no history of either, so the growth
+ * chart can only draw them from these.
+ */
+export interface GrowthSnapshot {
+  mastered: number;
+  due: number;
+}
+
+/** Keyed by Vietnam day, `YYYY-MM-DD`. */
+export type GrowthSnapshots = Record<string, GrowthSnapshot>;
+
+/** How many days of snapshots are kept — the chart's longest range. */
+const GROWTH_KEEP_DAYS = 90;
+
+export function loadGrowthSnapshots(): GrowthSnapshots {
+  if (typeof window === 'undefined') return {};
+  try {
+    const data = readScoped(STORAGE_KEYS.GROWTH);
+    const parsed = data ? JSON.parse(data) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Records today's counts, overwriting an earlier reading of the same day. */
+export function saveGrowthSnapshot(day: string, snapshot: GrowthSnapshot): GrowthSnapshots {
+  const all = { ...loadGrowthSnapshots(), [day]: snapshot };
+  const kept = Object.keys(all)
+    .sort()
+    .slice(-GROWTH_KEEP_DAYS)
+    .reduce<GrowthSnapshots>((acc, key) => {
+      acc[key] = all[key];
+      return acc;
+    }, {});
+  if (typeof window !== 'undefined') {
+    try {
+      writeScoped(STORAGE_KEYS.GROWTH, JSON.stringify(kept));
+    } catch (e) {
+      console.error('Failed to save growth snapshot', e);
+    }
+  }
+  return kept;
 }

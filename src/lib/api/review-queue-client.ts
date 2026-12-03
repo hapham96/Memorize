@@ -2,8 +2,10 @@ import { CEFRLevel } from "@/types";
 import { BackendDueReview } from "@/types/word";
 import { normalizeSRSState } from "@/lib/srs";
 import { getAsync, postAsync } from "./client";
-import { invalidateUserWordLibrary } from "./word-client";
+import { addWordsBulk, invalidateUserWordLibrary } from "./word-client";
+import { createVocabularySet } from "./category-client";
 import type { StudyAim } from "@/data/studyAims";
+import type { StarterTopic } from "@/data/starterTopics";
 
 /** The most words one run from the home button holds. */
 export const RUN_SIZE = 20;
@@ -90,4 +92,33 @@ export async function giveStarterWords(
   );
   invalidateUserWordLibrary();
   return result;
+}
+
+/**
+ * Adds a Topic Set's words to the account, filed under a vocabulary set named
+ * after the topic so it can be practised on its own later. A set that cannot be
+ * made (the name already taken, say) is not worth failing over: the words then
+ * land in the default set. Returns how many words the backend took; a word the
+ * account already has fails on its own row and is simply not counted.
+ */
+export async function addStarterTopic(topic: StarterTopic): Promise<number> {
+  let vocabularySetId: number | undefined;
+  try {
+    vocabularySetId = (await createVocabularySet(topic.label)).id;
+  } catch (err) {
+    console.warn("Could not create the topic's vocabulary set:", err);
+  }
+
+  const results = await addWordsBulk({
+    words: topic.words.map((word) => ({
+      headword: word.headword,
+      ...(vocabularySetId !== undefined ? { vocabularySetId } : {}),
+      ipaPronunciation: word.ipa,
+      cefrLevel: word.cefrLevel,
+      definitions: [
+        { definition: word.definition, partOfSpeech: word.partOfSpeech, example: word.example },
+      ],
+    })),
+  });
+  return results.filter((result) => result.success).length;
 }

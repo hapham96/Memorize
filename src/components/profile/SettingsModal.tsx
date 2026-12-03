@@ -7,17 +7,20 @@ import {
   Moon,
   Volume2,
   Bell,
-  Target,
   Trash2,
   AlertCircle,
-  GraduationCap,
   HelpCircle,
   Sparkles,
   Check,
-  HandHelping,
+  ChevronRight,
+  ExternalLink,
+  Globe,
+  KeyRound,
+  ShieldCheck,
+  Info,
 } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT } from '@/lib/accent';
-import { LEVEL_BANDS, STUDY_AIMS } from '@/data/studyAims';
+import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
 import { AppSettings } from '@/lib/storage';
 import { NotificationPermissionState } from '@/lib/notifications';
 import { PushSubscriptionStatus } from '@/hooks/usePushSubscription';
@@ -35,7 +38,47 @@ interface SettingsModalProps {
   onRequestNotificationPermission?: () => void;
   /** Drives the push-subscribe status hint below the toggle; owned by usePushSubscription. */
   pushStatus?: PushSubscriptionStatus;
+  /** Opens the account editor, where the password is changed. */
+  onOpenAccount?: () => void;
 }
+
+/** A group heading, so the sections read as a list of topics. */
+const SectionTitle: React.FC<{ children: React.ReactNode; id?: string }> = ({ children, id }) => (
+  <h4 id={id} className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+    {children}
+  </h4>
+);
+
+/** A tappable row that leads somewhere — a page, a modal or another app. */
+const LinkRow: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+}> = ({ icon, label, href, onClick }) => {
+  const className =
+    'w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800 text-left hover:border-blue-400 transition-colors';
+  const body = (
+    <>
+      <span className="shrink-0 text-slate-500 dark:text-slate-400">{icon}</span>
+      <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 dark:text-slate-200">{label}</span>
+      {href ? (
+        <ExternalLink className="w-4 h-4 shrink-0 text-slate-400" />
+      ) : (
+        <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" />
+      )}
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {body}
+    </button>
+  );
+};
 
 interface ToggleRowProps {
   icon: React.ReactNode;
@@ -83,6 +126,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   notificationPermission = 'unsupported',
   onRequestNotificationPermission,
   pushStatus = 'idle',
+  onOpenAccount,
 }) => {
   const handleToggleNotifications = () => {
     const next = !settings.notifications;
@@ -100,21 +144,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              Settings
+              Cài đặt
             </h3>
             <button
               onClick={onClose}
+              aria-label="Đóng"
               className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Appearance Mode */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Appearance
-            </label>
+          {/* Appearance: light/dark, accent, and how lively the app feels. */}
+          <div className="space-y-3">
+            <SectionTitle>Giao diện</SectionTitle>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => onUpdateSettings({ theme: "light" })}
@@ -125,7 +168,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <Sun className="w-4 h-4" />
-                <span>Light</span>
+                <span>Sáng</span>
               </button>
 
               <button
@@ -137,19 +180,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <Moon className="w-4 h-4" />
-                <span>Dark</span>
+                <span>Tối</span>
               </button>
             </div>
-          </div>
 
-          {/* Theme colour: every swatch previews live, since the change is instant. */}
-          <div className="space-y-2">
-            <label
-              id="accent-label"
-              className="text-xs font-bold text-slate-400 uppercase tracking-wider"
-            >
-              Theme Color
-            </label>
+            {/* Theme colour: every swatch previews live, since the change is instant. */}
+            <p id="accent-label" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Màu chủ đề
+            </p>
             <div
               role="radiogroup"
               aria-labelledby="accent-label"
@@ -186,14 +224,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 );
               })}
             </div>
-          </div>
 
-          {/* Toggles: one grouped list, so every row sits the same distance apart. */}
-          <div className="space-y-2">
             <ToggleRow
               icon={<Volume2 className="w-5 h-5 text-blue-500" />}
-              title="Sound Effects"
-              hint="Play correct/incorrect audio feedback"
+              title="Hiệu ứng âm thanh"
+              hint="Âm báo đúng/sai và khi hoàn thành"
               checked={settings.soundEnabled}
               onToggle={() =>
                 onUpdateSettings({ soundEnabled: !settings.soundEnabled })
@@ -210,6 +245,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 })
               }
             />
+          </div>
+
+          {/* Reminders: the server sends them; these say whether and when. */}
+          <div className="space-y-2">
+            <SectionTitle>Thông báo</SectionTitle>
             <ToggleRow
               icon={<Bell className="w-5 h-5 text-amber-500" />}
               title="Nhắc ôn tập"
@@ -297,94 +337,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
           </div>
 
-          {/* The two answers to the question asked after sign-up. */}
+          {/* Language: the app is in Vietnamese only, so this states it rather than offering a choice. */}
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-              <GraduationCap className="w-4 h-4 text-blue-500" />
-              <span>Mục tiêu học của bạn là gì?</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {STUDY_AIMS.map((aim) => (
-                <button
-                  key={aim.id}
-                  type="button"
-                  aria-pressed={settings.studyAim === aim.id}
-                  onClick={() => onUpdateSettings({ studyAim: aim.id })}
-                  className={`py-2.5 rounded-button text-xs font-bold border transition-all ${
-                    settings.studyAim === aim.id
-                      ? "bg-blue-600 text-white border-blue-600 shadow-clay-sm"
-                      : "bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200"
-                  }`}
-                >
-                  {aim.emoji} {aim.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-              <HandHelping className="w-4 h-4 text-blue-500" />
-              <span>Trình độ hiện tại ?</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {LEVEL_BANDS.map((band) => {
-                const selected =
-                  !!settings.cefrLevel &&
-                  band.covers.includes(settings.cefrLevel);
-                return (
-                  <button
-                    key={band.value}
-                    type="button"
-                    aria-pressed={selected}
-                    title={band.hint}
-                    onClick={() => onUpdateSettings({ cefrLevel: band.value })}
-                    className={`py-2.5 rounded-button text-xs font-bold border transition-all ${
-                      selected
-                        ? "bg-blue-600 text-white border-blue-600 shadow-clay-sm"
-                        : "bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200"
-                    }`}
-                  >
-                    {band.label}
-                  </button>
-                );
-              })}
+            <SectionTitle>Ngôn ngữ</SectionTitle>
+            <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
+              <Globe className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
+              <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 dark:text-slate-200">
+                Ngôn ngữ ứng dụng
+              </span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Tiếng Việt</span>
             </div>
           </div>
 
-          {/* Daily Word Goal */}
+          {/* Privacy & security */}
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-              <Target className="w-4 h-4 text-emerald-500" />
-              <span>Daily Word Goal</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {[5, 10, 20, 30].map((goal) => (
-                <button
-                  key={goal}
-                  onClick={() => onUpdateSettings({ dailyGoal: goal })}
-                  className={`py-2.5 rounded-button text-xs font-bold border transition-all ${
-                    settings.dailyGoal === goal
-                      ? "bg-emerald-600 text-white border-emerald-600"
-                      : "bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200"
-                  }`}
-                >
-                  {goal} words
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* App tour */}
-          {onOpenGuide && (
-            <button
-              onClick={onOpenGuide}
-              className="w-full py-3 rounded-button bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold border-2 border-blue-200 dark:border-slate-700 flex items-center justify-center gap-2 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-all"
-            >
-              <HelpCircle className="w-4 h-4" />
-              <span>Hướng dẫn sử dụng</span>
-            </button>
-          )}
-
-          {/* Reset Data Option */}
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+            <SectionTitle>Quyền riêng tư &amp; bảo mật</SectionTitle>
+            {onOpenAccount && (
+              <LinkRow
+                icon={<KeyRound className="w-5 h-5" />}
+                label="Đổi tên, mật khẩu"
+                onClick={onOpenAccount}
+              />
+            )}
+            <LinkRow
+              icon={<ShieldCheck className="w-5 h-5" />}
+              label="Chính sách bảo mật"
+              href="/privacy"
+            />
             <button
               onClick={() => {
                 if (
@@ -395,11 +374,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onResetProgress();
                 }
               }}
-              className="w-full py-3 rounded-button bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold border border-red-200/50 flex items-center justify-center gap-2 hover:bg-red-100 transition-all"
+              className="w-full p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold border border-red-200/50 flex items-center gap-3 hover:bg-red-100 transition-all"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-5 h-5 shrink-0" />
               <span>Xoá dữ liệu trên máy này</span>
             </button>
+          </div>
+
+          {/* About & support */}
+          <div className="space-y-2">
+            <SectionTitle>Giới thiệu &amp; hỗ trợ</SectionTitle>
+            {onOpenGuide && (
+              <LinkRow
+                icon={<HelpCircle className="w-5 h-5" />}
+                label="Hướng dẫn sử dụng"
+                onClick={onOpenGuide}
+              />
+            )}
+            <LinkRow icon={<Info className="w-5 h-5" />} label="Giới thiệu Memoraise" href="/gioi-thieu" />
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800 space-y-3">
+              <div>
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Liên hệ hỗ trợ</p>
+                <p className="text-[11px] text-slate-400">Gặp lỗi hay cần giúp? Gửi mail hoặc gọi cho tụi mình.</p>
+              </div>
+              <SupportContacts />
+              <SocialLinks />
+            </div>
           </div>
         </div>
       </div>
