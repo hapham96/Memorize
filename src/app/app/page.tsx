@@ -8,9 +8,10 @@ import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { ResetPasswordScreen } from '@/components/auth/PasswordReset';
+import { ResetPasswordScreen, UnsubscribeScreen } from '@/components/auth/PasswordReset';
 import { SetPasswordModal } from '@/components/auth/SetPasswordModal';
 import { clearResetToken, loadResetToken } from '@/lib/password-reset';
+import { clearUnsubscribeToken, loadUnsubscribeToken } from '@/lib/unsubscribe';
 import { VerifyEmailBanner, VerifyEmailGate } from '@/components/auth/EmailVerification';
 import { StudyAimModal } from '@/components/auth/StudyAimModal';
 import type { StudyAim } from '@/data/studyAims';
@@ -153,6 +154,7 @@ type AuthView = 'onboarding' | 'login' | 'register';
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
+  const [unsubscribeToken, setUnsubscribeToken] = useState<string | null>(null);
   /** The invitation to set a password after a Google sign-in. */
   const [passwordOffer, setPasswordOffer] = useState<'signup' | 'removed' | null>(null);
   const [authView, setAuthView] = useState<AuthView>('onboarding');
@@ -717,6 +719,7 @@ export default function Home() {
     const existingSession = getCurrentSession();
     const settingsReady = loadAccountState(existingSession);
     setResetToken(loadResetToken());
+    setUnsubscribeToken(loadUnsubscribeToken());
     setIsMounted(true);
 
     if (existingSession) {
@@ -1309,6 +1312,20 @@ export default function Home() {
             signOut('login');
           }}
           onCancel={closeReset}
+        />
+      </MobileContainer>
+    );
+  }
+
+  if (unsubscribeToken) {
+    return (
+      <MobileContainer>
+        <UnsubscribeScreen
+          token={unsubscribeToken}
+          onClose={() => {
+            clearUnsubscribeToken();
+            setUnsubscribeToken(null);
+          }}
         />
       </MobileContainer>
     );

@@ -208,6 +208,11 @@ export async function resetPassword(token: string, password: string): Promise<vo
   await postAsync<unknown>('/auth/reset-password', { token, password });
 }
 
+/** `POST /comeback-mail/unsubscribe` — needs no session, the token names the account. */
+export async function unsubscribeComebackMail(token: string): Promise<void> {
+  await postAsync<unknown>('/comeback-mail/unsubscribe', { token });
+}
+
 export function logout(): void {
   clearAuthSession();
 }

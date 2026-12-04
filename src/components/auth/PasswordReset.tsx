@@ -2,7 +2,12 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, Loader2, Lock, Mail } from 'lucide-react';
-import { forgotPassword, resetPassword, MIN_PASSWORD_LENGTH } from '@/lib/api/auth-client';
+import {
+  forgotPassword,
+  resetPassword,
+  unsubscribeComebackMail,
+  MIN_PASSWORD_LENGTH,
+} from '@/lib/api/auth-client';
 import { ApiError } from '@/lib/api/client';
 
 const inputClass =
@@ -193,6 +198,56 @@ export const ResetPasswordScreen: React.FC<{
       </form>
       <button type="button" onClick={onCancel} className={linkClass}>
         Bỏ qua
+      </button>
+    </Shell>
+  );
+};
+
+/** Opened by a Comeback Mail, signed in or not. A button, so opening the link alone changes nothing. */
+export const UnsubscribeScreen: React.FC<{ token: string; onClose: () => void }> = ({
+  token,
+  onClose,
+}) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDone, setIsDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleUnsubscribe = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await unsubscribeComebackMail(token);
+      setIsDone(true);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Shell
+      title={isDone ? 'Đã huỷ nhận' : 'Huỷ nhận thư nhắc'}
+      hint={
+        isDone
+          ? 'Memo sẽ không gửi thư nhắc quay lại ôn nữa.'
+          : 'Không nhận thư nhắc quay lại ôn qua email nữa?'
+      }
+    >
+      {error && <ErrorNote message={error} />}
+      {!isDone && (
+        <button
+          type="button"
+          onClick={handleUnsubscribe}
+          disabled={isSubmitting}
+          className={buttonClass}
+        >
+          {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+          <span>Huỷ nhận</span>
+        </button>
+      )}
+      <button type="button" onClick={onClose} className={linkClass}>
+        Vào MemoRaise
       </button>
     </Shell>
   );
