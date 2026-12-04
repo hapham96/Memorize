@@ -8,14 +8,10 @@ import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { ResetPasswordScreen, VerifyEmailScreen } from '@/components/auth/PasswordReset';
+import { ResetPasswordScreen } from '@/components/auth/PasswordReset';
 import { SetPasswordModal } from '@/components/auth/SetPasswordModal';
-import {
-  clearResetToken,
-  clearVerifyToken,
-  loadResetToken,
-  loadVerifyToken,
-} from '@/lib/password-reset';
+import { clearResetToken, loadResetToken } from '@/lib/password-reset';
+import { VerifyEmailBanner, VerifyEmailGate } from '@/components/auth/EmailVerification';
 import { StudyAimModal } from '@/components/auth/StudyAimModal';
 import type { StudyAim } from '@/data/studyAims';
 import { HomeDashboard } from '@/components/dashboard/HomeDashboard';
@@ -157,7 +153,6 @@ type AuthView = 'onboarding' | 'login' | 'register';
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
-  const [verifyToken, setVerifyToken] = useState<string | null>(null);
   /** The invitation to set a password after a Google sign-in. */
   const [passwordOffer, setPasswordOffer] = useState<'signup' | 'removed' | null>(null);
   const [authView, setAuthView] = useState<AuthView>('onboarding');
@@ -722,7 +717,6 @@ export default function Home() {
     const existingSession = getCurrentSession();
     const settingsReady = loadAccountState(existingSession);
     setResetToken(loadResetToken());
-    setVerifyToken(loadVerifyToken());
     setIsMounted(true);
 
     if (existingSession) {
@@ -1320,20 +1314,6 @@ export default function Home() {
     );
   }
 
-  if (verifyToken) {
-    return (
-      <MobileContainer>
-        <VerifyEmailScreen
-          token={verifyToken}
-          onClose={() => {
-            clearVerifyToken();
-            setVerifyToken(null);
-          }}
-        />
-      </MobileContainer>
-    );
-  }
-
   // Auth gate: without a session there is no app, only onboarding and the
   // sign-in form. Every feature below reads account-scoped data.
   if (!session) {
@@ -1373,6 +1353,29 @@ export default function Home() {
             }
           }}
           onBack={() => setAuthView('onboarding')}
+        />
+      </MobileContainer>
+    );
+  }
+
+  const verifyDeadline = session.emailVerifyDeadline;
+  /** The email is confirmed: drop the reminder, or reload a locked account. */
+  const onEmailVerified = () => {
+    const updated = { ...session, emailVerifyDeadline: null };
+    if (verifyDeadline && Date.parse(verifyDeadline) <= Date.now()) {
+      void loadAccountState(updated, undefined, true);
+    } else {
+      applySession(updated);
+    }
+  };
+
+  if (verifyDeadline && Date.parse(verifyDeadline) <= Date.now()) {
+    return (
+      <MobileContainer>
+        <VerifyEmailGate
+          email={session.email}
+          onVerified={onEmailVerified}
+          onSignOut={() => signOut()}
         />
       </MobileContainer>
     );
@@ -1470,6 +1473,14 @@ export default function Home() {
         xuBalance={wallet?.enabled ? wallet.balance : null}
         onOpenWallet={() => setIsWalletOpen(true)}
       />
+
+      {verifyDeadline && (
+        <VerifyEmailBanner
+          email={session.email}
+          deadline={verifyDeadline}
+          onVerified={onEmailVerified}
+        />
+      )}
 
       {activeTab === 'home' && (
         <HomeDashboard

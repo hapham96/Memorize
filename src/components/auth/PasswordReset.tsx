@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, Loader2, Lock, Mail } from 'lucide-react';
-import { forgotPassword, resetPassword, verifyEmail, MIN_PASSWORD_LENGTH } from '@/lib/api/auth-client';
+import { forgotPassword, resetPassword, MIN_PASSWORD_LENGTH } from '@/lib/api/auth-client';
 import { ApiError } from '@/lib/api/client';
 
 const inputClass =
@@ -192,58 +192,6 @@ export const ResetPasswordScreen: React.FC<{
         </button>
       </form>
       <button type="button" onClick={onCancel} className={linkClass}>
-        Bỏ qua
-      </button>
-    </Shell>
-  );
-};
-
-/**
- * Opened by the mailed confirmation link. A button, not on load: the address
- * counts as theirs only when a person says so.
- */
-export const VerifyEmailScreen: React.FC<{ token: string; onClose: () => void }> = ({
-  token,
-  onClose,
-}) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isDone, setIsDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleConfirm = async () => {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      await verifyEmail(token);
-      setIsDone(true);
-    } catch (err) {
-      setError(describeError(err));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  if (isDone) {
-    return (
-      <Shell title="Đã xác nhận email" hint="Cảm ơn bạn!">
-        <button type="button" onClick={onClose} className={buttonClass}>
-          Vào MemoRaise
-        </button>
-      </Shell>
-    );
-  }
-
-  return (
-    <Shell
-      title="Xác nhận email"
-      hint="Chỉ bấm xác nhận nếu chính bạn vừa đăng ký tài khoản MemoRaise."
-    >
-      {error && <ErrorNote message={error} />}
-      <button type="button" onClick={handleConfirm} disabled={isSubmitting} className={buttonClass}>
-        {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-        <span>Xác nhận email</span>
-      </button>
-      <button type="button" onClick={onClose} className={linkClass}>
         Bỏ qua
       </button>
     </Shell>

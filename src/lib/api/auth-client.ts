@@ -74,6 +74,7 @@ async function withProfile(session: AuthSession): Promise<AuthSession> {
       email: profile.email?.trim() || session.email,
       name: profile.name?.trim() || session.name,
       hasPassword: profile.hasPassword,
+      emailVerifyDeadline: profile.emailVerifyDeadline,
     };
     saveAuthSession(enriched);
     return enriched;
@@ -187,9 +188,15 @@ export async function updatePassword(
   return updated;
 }
 
-/** `POST /auth/verify-email` — the token of a mailed confirmation link. */
-export async function verifyEmail(token: string): Promise<void> {
-  await postAsync<unknown>('/auth/verify-email', { token });
+/** `POST /auth/verify-email` — the six-digit code mailed to this account. */
+export async function verifyEmailCode(code: string): Promise<void> {
+  await postAsync<unknown>('/auth/verify-email', { code }, { auth: true });
+  const session = loadAuthSession();
+  if (session) saveAuthSession({ ...session, emailVerifyDeadline: null });
+}
+
+export async function resendVerifyCode(): Promise<void> {
+  await postAsync<unknown>('/auth/verify-email/resend', {}, { auth: true });
 }
 
 /** `POST /auth/forgot-password` — answers the same whether the email exists. */

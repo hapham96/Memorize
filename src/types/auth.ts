@@ -48,6 +48,8 @@ export type ProfileResponse = {
   name: string;
   email: string;
   hasPassword?: boolean;
+  /** When the account locks unless its email is confirmed; null if never. */
+  emailVerifyDeadline?: string | null;
 };
 
 /** PATCH /users/name — the only endpoint that writes the display name back. */
@@ -71,6 +73,7 @@ export type AuthSession = {
   name: string | null;
   /** False only when the server says the account has no password yet. */
   hasPassword?: boolean;
+  emailVerifyDeadline?: string | null;
   /** Epoch ms from the JWT `exp` claim, or null when the token carries none. */
   expiresAt: number | null;
 };
