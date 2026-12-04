@@ -132,7 +132,7 @@ import { patchCachedFavorite } from '@/lib/api/word-client';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { getNotificationPermission } from '@/lib/notifications';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
-import { unsubscribeFromPush } from '@/lib/push';
+import { dropBrowserSubscription, unsubscribeFromPush } from '@/lib/push';
 
 /**
  * How long sign-out holds the auth token open so the push endpoint can be
@@ -713,6 +713,9 @@ export default function Home() {
     if (existingSession) {
       void syncProfile(existingSession);
       void askOnHomeScreenOpen(settingsReady);
+    } else {
+      // An expired session never went through sign-out: stop its reminders.
+      void dropBrowserSubscription().catch((e) => console.warn('Push cleanup failed:', e));
     }
 
     // A Battle invite link (`/app?battle=CODE`; the landing page forwards the

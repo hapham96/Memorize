@@ -55,16 +55,32 @@ export async function subscribeToPush(): Promise<void> {
   await subscribePush(subscription.toJSON());
 }
 
-export async function unsubscribeFromPush(): Promise<void> {
-  if (!isPushSupported()) return;
-
+async function getBrowserSubscription(): Promise<PushSubscription | null> {
+  if (!isPushSupported()) return null;
   const registration = await navigator.serviceWorker.getRegistration(SW_URL);
-  const subscription = await registration?.pushManager.getSubscription();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+}
+
+export async function unsubscribeFromPush(): Promise<void> {
+  const subscription = await getBrowserSubscription();
   if (!subscription) return;
 
-  // Server first: dropping the browser subscription is irreversible, so doing it
-  // before the backend knows would strand an endpoint that nothing can ever
-  // unregister — the server would keep pushing into it forever.
-  await unsubscribePush(subscription.endpoint);
-  await subscription.unsubscribe();
+  try {
+    // Server first, while the token may still work.
+    await unsubscribePush(subscription.endpoint);
+  } finally {
+    // Even if the server refused (dead token, offline): the endpoint then stops
+    // working, and the server deletes it the next time a push to it fails.
+    await subscription.unsubscribe();
+  }
+}
+
+/** For a device with nobody signed in, which can't ask the server anything. */
+export async function dropBrowserSubscription(): Promise<void> {
+  await (await getBrowserSubscription())?.unsubscribe();
+}
+
+/** Registers an existing subscription again, after the server forgot it. */
+export async function restorePushSubscription(): Promise<void> {
+  if (await getBrowserSubscription()) await subscribeToPush();
 }

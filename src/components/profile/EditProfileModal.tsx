@@ -18,6 +18,7 @@ import {
   updatePassword,
 } from '@/lib/api/auth-client';
 import { ApiError } from '@/lib/api/client';
+import { restorePushSubscription } from '@/lib/push';
 import { AuthSession } from '@/types/auth';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 
@@ -129,6 +130,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     setIsSavingPassword(true);
     try {
       await updatePassword({ currentPassword: current, newPassword: next });
+      // The change removed every device's reminders; put this one's back.
+      void restorePushSubscription().catch((e) => console.warn('Push re-register failed:', e));
       // Nothing may stay in the fields — the modal remains open behind them.
       setCurrentPassword('');
       setNewPassword('');
