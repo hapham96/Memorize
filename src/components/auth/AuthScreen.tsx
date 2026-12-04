@@ -21,7 +21,12 @@ interface AuthScreenProps {
    * session instead. `isNewAccount` is true only for `/auth/register`, which is
    * what triggers the one-time CEFR level question.
    */
-  onLoginSuccess: (session: AuthSession, displayName: string, isNewAccount: boolean) => void;
+  onLoginSuccess: (
+    session: AuthSession,
+    displayName: string,
+    isNewAccount: boolean,
+    passwordRemoved?: boolean,
+  ) => void;
   onBack: () => void;
   initialMode?: 'login' | 'register';
 }
@@ -163,11 +168,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setError(null);
     setIsSubmitting(true);
     try {
-      const { session, isNewAccount } = await loginWithGoogle(idToken);
+      const { session, isNewAccount, passwordRemoved } = await loginWithGoogle(idToken);
       setAnalyticsUser(session.userId);
       trackEvent(isNewAccount ? 'sign_up' : 'login', { method: 'google' });
       // No typed name: the account's name comes from Google via `/users/profile`.
-      onLoginSuccess(session, '', isNewAccount);
+      onLoginSuccess(session, '', isNewAccount, passwordRemoved);
     } catch (err) {
       showAuthError(err);
     } finally {

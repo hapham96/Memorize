@@ -27,6 +27,9 @@ interface EditProfileModalProps {
   currentName: string;
   /** Shown read-only: there is no endpoint to change the account's email. */
   email: string;
+  /** False for an account that has none yet: it sets one, with no current one. */
+  hasPassword: boolean;
+  onPasswordSaved: (session: AuthSession) => void;
   onClose: () => void;
   /** Called with the session `PATCH /users/name` produced, never with a guess. */
   onNameUpdated: (session: AuthSession) => void;
@@ -51,6 +54,8 @@ const describeError = (err: unknown, fallback: string): string => {
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   currentName,
   email,
+  hasPassword,
+  onPasswordSaved,
   onClose,
   onNameUpdated,
 }) => {
@@ -110,7 +115,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const current = currentPassword.trim();
     const next = newPassword.trim();
 
-    if (!current) {
+    if (hasPassword && !current) {
       setPasswordError('Vui lòng nhập mật khẩu hiện tại.');
       return;
     }
@@ -118,7 +123,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setPasswordError(`Mật khẩu mới phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`);
       return;
     }
-    if (next === current) {
+    if (hasPassword && next === current) {
       setPasswordError('Mật khẩu mới phải khác mật khẩu hiện tại.');
       return;
     }
@@ -129,9 +134,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
     setIsSavingPassword(true);
     try {
-      await updatePassword({ currentPassword: current, newPassword: next });
-      // The change removed every device's reminders; put this one's back.
+      const session = await updatePassword({
+        currentPassword: hasPassword ? current : undefined,
+        newPassword: next,
+      });
+      // A change removed every device's reminders; put this one's back.
       void restorePushSubscription().catch((e) => console.warn('Push re-register failed:', e));
+      if (session) onPasswordSaved(session);
       // Nothing may stay in the fields — the modal remains open behind them.
       setCurrentPassword('');
       setNewPassword('');
@@ -237,32 +246,34 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           {/* Password */}
           <form onSubmit={handleSubmitPassword} className="space-y-2">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Đổi mật khẩu
+              {hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}
             </label>
 
-            <div className="relative">
-              <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
-              <input
-                type={showCurrent ? 'text' : 'password'}
-                placeholder="Mật khẩu hiện tại"
-                value={currentPassword}
-                onChange={(e) => {
-                  setCurrentPassword(e.target.value);
-                  setPasswordError(null);
-                  setPasswordSaved(false);
-                }}
-                autoComplete="current-password"
-                className={passwordInputClass}
-              />
-              <button
-                type="button"
-                onClick={() => setShowCurrent((prev) => !prev)}
-                aria-label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {showCurrent ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
+            {hasPassword && (
+              <div className="relative">
+                <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
+                <input
+                  type={showCurrent ? 'text' : 'password'}
+                  placeholder="Mật khẩu hiện tại"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    setPasswordError(null);
+                    setPasswordSaved(false);
+                  }}
+                  autoComplete="current-password"
+                  className={passwordInputClass}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrent((prev) => !prev)}
+                  aria-label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {showCurrent ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            )}
 
             <div className="relative">
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
@@ -315,7 +326,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {passwordSaved && !passwordError && (
               <div className="flex items-center gap-2 p-3 rounded-input bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
                 <Check className="w-4 h-4 shrink-0" />
-                <p className="text-xs font-medium">Đã đổi mật khẩu.</p>
+                <p className="text-xs font-medium">Đã lưu mật khẩu.</p>
               </div>
             )}
 
@@ -327,10 +338,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               {isSavingPassword ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang đổi mật khẩu…</span>
+                  <span>Đang lưu…</span>
                 </>
               ) : (
-                <span>Đổi mật khẩu</span>
+                <span>{hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</span>
               )}
             </button>
           </form>

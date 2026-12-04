@@ -73,6 +73,7 @@ async function withProfile(session: AuthSession): Promise<AuthSession> {
       userId: typeof profile.userId === 'number' ? profile.userId : session.userId,
       email: profile.email?.trim() || session.email,
       name: profile.name?.trim() || session.name,
+      hasPassword: profile.hasPassword,
     };
     saveAuthSession(enriched);
     return enriched;
@@ -107,13 +108,17 @@ export async function login(payload: LoginRequest): Promise<AuthSession> {
  */
 export async function loginWithGoogle(
   idToken: string,
-): Promise<{ session: AuthSession; isNewAccount: boolean }> {
+): Promise<{ session: AuthSession; isNewAccount: boolean; passwordRemoved: boolean }> {
   const payload: GoogleLoginRequest = { idToken, src: loadSignupSource() };
   const response = await postAsync<GoogleAuthResponse>('/auth/google', payload);
   const email = decodeJwt<{ email?: string }>(idToken)?.email ?? '';
   const session = toAuthSession(response.accessToken, email);
   saveAuthSession(session);
-  return { session: await withProfile(session), isNewAccount: response.isNewUser === true };
+  return {
+    session: await withProfile(session),
+    isNewAccount: response.isNewUser === true,
+    passwordRemoved: response.passwordRemoved === true,
+  };
 }
 
 /**
@@ -159,18 +164,32 @@ export async function updateName(name: string): Promise<AuthSession | null> {
 
 /**
  * `PATCH /users/password`. The current password is verified server-side, so a
- * wrong one comes back as a failure envelope (401/422) and is shown as-is.
- * The change kills every token of the account, so the one in the answer has to
- * replace this device's.
+ * wrong one comes back as a failure envelope (400) and is shown as-is.
+ * A change kills every token of the account, so the one in the answer has to
+ * replace this device's. Returns the updated session.
  */
-export async function updatePassword(payload: UpdatePasswordRequest): Promise<void> {
+export async function updatePassword(
+  payload: UpdatePasswordRequest,
+): Promise<AuthSession | null> {
   const response = await patchAsync<Partial<AuthResponse>>('/users/password', payload, {
     auth: true,
   });
   const session = loadAuthSession();
-  if (!session || !response?.accessToken) return;
+  if (!session || !response?.accessToken) return null;
   const { expiresAt } = toAuthSession(response.accessToken, session.email);
-  saveAuthSession({ ...session, accessToken: response.accessToken, expiresAt });
+  const updated: AuthSession = {
+    ...session,
+    accessToken: response.accessToken,
+    expiresAt,
+    hasPassword: true,
+  };
+  saveAuthSession(updated);
+  return updated;
+}
+
+/** `POST /auth/verify-email` — the token of a mailed confirmation link. */
+export async function verifyEmail(token: string): Promise<void> {
+  await postAsync<unknown>('/auth/verify-email', { token });
 }
 
 /** `POST /auth/forgot-password` — answers the same whether the email exists. */

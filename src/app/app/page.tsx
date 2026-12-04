@@ -8,8 +8,14 @@ import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { ResetPasswordScreen } from '@/components/auth/PasswordReset';
-import { clearResetToken, loadResetToken } from '@/lib/password-reset';
+import { ResetPasswordScreen, VerifyEmailScreen } from '@/components/auth/PasswordReset';
+import { SetPasswordModal } from '@/components/auth/SetPasswordModal';
+import {
+  clearResetToken,
+  clearVerifyToken,
+  loadResetToken,
+  loadVerifyToken,
+} from '@/lib/password-reset';
 import { StudyAimModal } from '@/components/auth/StudyAimModal';
 import type { StudyAim } from '@/data/studyAims';
 import { HomeDashboard } from '@/components/dashboard/HomeDashboard';
@@ -132,7 +138,11 @@ import { patchCachedFavorite } from '@/lib/api/word-client';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { getNotificationPermission } from '@/lib/notifications';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
-import { dropBrowserSubscription, unsubscribeFromPush } from '@/lib/push';
+import {
+  dropBrowserSubscription,
+  restorePushSubscription,
+  unsubscribeFromPush,
+} from '@/lib/push';
 
 /**
  * How long sign-out holds the auth token open so the push endpoint can be
@@ -147,6 +157,9 @@ type AuthView = 'onboarding' | 'login' | 'register';
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  /** The invitation to set a password after a Google sign-in. */
+  const [passwordOffer, setPasswordOffer] = useState<'signup' | 'removed' | null>(null);
   const [authView, setAuthView] = useState<AuthView>('onboarding');
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   /** The home button's flashcard run is on screen. */
@@ -539,6 +552,7 @@ export default function Home() {
     setIsSettingsOpen(false);
     setIsAddWordOpen(false);
     setAimPicker(null);
+    setPasswordOffer(null);
     isFirstRunRef.current = false;
     setIsGuideOpen(false);
     setIsAskingNotifications(false);
@@ -708,6 +722,7 @@ export default function Home() {
     const existingSession = getCurrentSession();
     const settingsReady = loadAccountState(existingSession);
     setResetToken(loadResetToken());
+    setVerifyToken(loadVerifyToken());
     setIsMounted(true);
 
     if (existingSession) {
@@ -1305,6 +1320,20 @@ export default function Home() {
     );
   }
 
+  if (verifyToken) {
+    return (
+      <MobileContainer>
+        <VerifyEmailScreen
+          token={verifyToken}
+          onClose={() => {
+            clearVerifyToken();
+            setVerifyToken(null);
+          }}
+        />
+      </MobileContainer>
+    );
+  }
+
   // Auth gate: without a session there is no app, only onboarding and the
   // sign-in form. Every feature below reads account-scoped data.
   if (!session) {
@@ -1323,7 +1352,7 @@ export default function Home() {
       <MobileContainer>
         <AuthScreen
           initialMode={authView}
-          onLoginSuccess={(newSession, displayName, isNewAccount) => {
+          onLoginSuccess={(newSession, displayName, isNewAccount, passwordRemoved) => {
             // Swap to the account's own scoped state before rendering anything.
             const settingsReady = loadAccountState(newSession, displayName, true);
             if (!isNewAccount) void askOnHomeScreenOpen(settingsReady);
@@ -1332,6 +1361,16 @@ export default function Home() {
             // A brand-new account is asked what it is learning for once, on top
             // of the home screen it just landed on.
             setAimPicker(isNewAccount ? 'signup' : null);
+            // Only a Google sign-in can land on an account with no password.
+            if (newSession.hasPassword === false && (isNewAccount || passwordRemoved)) {
+              setPasswordOffer(passwordRemoved ? 'removed' : 'signup');
+            }
+            // Removing the password also removed every device's reminders.
+            if (passwordRemoved) {
+              void restorePushSubscription().catch((e) =>
+                console.warn('Push re-register failed:', e),
+              );
+            }
           }}
           onBack={() => setAuthView('onboarding')}
         />
@@ -1549,12 +1588,25 @@ export default function Home() {
         <EditProfileModal
           currentName={derivedProgress.name}
           email={session.email}
+          hasPassword={session.hasPassword !== false}
+          onPasswordSaved={applySession}
           onClose={() => setIsEditProfileOpen(false)}
           onNameUpdated={applySession}
         />
       )}
 
-      {aimPicker && (
+      {passwordOffer && (
+        <SetPasswordModal
+          wasRemoved={passwordOffer === 'removed'}
+          onSaved={(updated) => {
+            applySession(updated);
+            setPasswordOffer(null);
+          }}
+          onLater={() => setPasswordOffer(null)}
+        />
+      )}
+
+      {aimPicker && !passwordOffer && (
         <StudyAimModal
           isWelcome={aimPicker === 'signup'}
           initialDailyGoal={settings.dailyGoal}

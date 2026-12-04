@@ -31,6 +31,8 @@ export type GoogleLoginRequest = {
  */
 export type GoogleAuthResponse = AuthResponse & {
   isNewUser?: boolean;
+  /** Linking removed a password set before the email was verified. */
+  passwordRemoved?: boolean;
 };
 
 /** Claims the backend puts in the JWT — `sub` is the numeric user id. */
@@ -45,6 +47,7 @@ export type ProfileResponse = {
   userId: number;
   name: string;
   email: string;
+  hasPassword?: boolean;
 };
 
 /** PATCH /users/name — the only endpoint that writes the display name back. */
@@ -54,7 +57,8 @@ export type UpdateNameRequest = {
 
 /** PATCH /users/password — the current password is verified server-side. */
 export type UpdatePasswordRequest = {
-  currentPassword: string;
+  /** Left out by an account that has no password yet. */
+  currentPassword?: string;
   newPassword: string;
 };
 
@@ -65,6 +69,8 @@ export type AuthSession = {
   email: string;
   /** From `GET /users/profile`; null until that call answers (or if it failed). */
   name: string | null;
+  /** False only when the server says the account has no password yet. */
+  hasPassword?: boolean;
   /** Epoch ms from the JWT `exp` claim, or null when the token carries none. */
   expiresAt: number | null;
 };
