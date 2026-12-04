@@ -160,10 +160,26 @@ export async function updateName(name: string): Promise<AuthSession | null> {
 /**
  * `PATCH /users/password`. The current password is verified server-side, so a
  * wrong one comes back as a failure envelope (401/422) and is shown as-is.
- * The token is unchanged by a password change — there is nothing to re-store.
+ * The change kills every token of the account, so the one in the answer has to
+ * replace this device's.
  */
 export async function updatePassword(payload: UpdatePasswordRequest): Promise<void> {
-  await patchAsync<unknown>('/users/password', payload, { auth: true });
+  const response = await patchAsync<Partial<AuthResponse>>('/users/password', payload, {
+    auth: true,
+  });
+  const session = loadAuthSession();
+  if (!session || !response?.accessToken) return;
+  const { expiresAt } = toAuthSession(response.accessToken, session.email);
+  saveAuthSession({ ...session, accessToken: response.accessToken, expiresAt });
+}
+
+/** `POST /auth/forgot-password` — answers the same whether the email exists. */
+export async function forgotPassword(email: string): Promise<void> {
+  await postAsync<unknown>('/auth/forgot-password', { email });
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await postAsync<unknown>('/auth/reset-password', { token, password });
 }
 
 export function logout(): void {

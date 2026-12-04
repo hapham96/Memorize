@@ -8,6 +8,7 @@ import { setAnalyticsUser, trackEvent } from '@/lib/analytics';
 import { AuthSession } from '@/types/auth';
 import { Mascot } from '@/components/mascot/Mascot';
 import { GOOGLE_CLIENT_ID, GoogleSignInButton } from './GoogleSignInButton';
+import { ForgotPasswordScreen } from './PasswordReset';
 import { AuthMascot, AuthMascotPose } from '@/components/mascot/AuthMascot';
 import { useMascotMotion } from '@/lib/mascot-motion';
 import { useMascotLine } from '@/components/mascot/mascotLines';
@@ -37,6 +38,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [name, setName] = useState('');
+  const [isForgot, setIsForgot] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const greeting = useMascotLine(isRegister ? 'authRegister' : 'authLogin');
@@ -173,6 +175,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
+  if (isForgot) {
+    return <ForgotPasswordScreen initialEmail={email} onBack={() => setIsForgot(false)} />;
+  }
+
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between p-6 bg-slate-50 dark:bg-slate-900">
       {/* Top Bar */}
@@ -275,6 +281,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+          )}
+
+          {!isRegister && (
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setIsForgot(true);
+                }}
+                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+              >
+                Quên mật khẩu?
               </button>
             </div>
           )}

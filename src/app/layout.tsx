@@ -6,6 +6,7 @@ import { GA_BOOTSTRAP_SCRIPT, isAnalyticsEnabled } from '@/lib/analytics';
 import { Analytics } from '@/components/analytics/Analytics';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/accent';
 import { SIGNUP_SOURCE_BOOTSTRAP_SCRIPT } from '@/lib/signup-source';
+import { PASSWORD_RESET_BOOTSTRAP_SCRIPT } from '@/lib/password-reset';
 
 // Open Sans is engdaily.study's body face; Be Vietnam Pro is an SF-like
 // display face for headings, in keeping with the iOS glass look.
@@ -71,6 +72,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         {/* Remembers which link brought the visitor. */}
         <script dangerouslySetInnerHTML={{ __html: SIGNUP_SOURCE_BOOTSTRAP_SCRIPT }} />
+        {/* Takes a reset token out of the URL before analytics sees it. */}
+        <script dangerouslySetInnerHTML={{ __html: PASSWORD_RESET_BOOTSTRAP_SCRIPT }} />
         {/* Runs before hydration so events fired on mount queue behind `config`. */}
         {isAnalyticsEnabled && <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP_SCRIPT }} />}
       </head>

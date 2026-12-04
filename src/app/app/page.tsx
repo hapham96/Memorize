@@ -8,6 +8,8 @@ import { applyAccent } from '@/lib/accent';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { ResetPasswordScreen } from '@/components/auth/PasswordReset';
+import { clearResetToken, loadResetToken } from '@/lib/password-reset';
 import { StudyAimModal } from '@/components/auth/StudyAimModal';
 import type { StudyAim } from '@/data/studyAims';
 import { HomeDashboard } from '@/components/dashboard/HomeDashboard';
@@ -144,6 +146,7 @@ type AuthView = 'onboarding' | 'login' | 'register';
 
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [authView, setAuthView] = useState<AuthView>('onboarding');
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   /** The home button's flashcard run is on screen. */
@@ -660,6 +663,12 @@ export default function Home() {
    */
   const syncProfile = async (restored: AuthSession) => {
     const updated = await refreshProfile();
+    // The token was rejected (say the password changed on another device): the
+    // client has dropped it, so leave the account screens too.
+    if (!getCurrentSession()) {
+      signOut();
+      return;
+    }
     if (!updated) return;
 
     if (updated.userId !== restored.userId) {
@@ -698,6 +707,7 @@ export default function Home() {
   useEffect(() => {
     const existingSession = getCurrentSession();
     const settingsReady = loadAccountState(existingSession);
+    setResetToken(loadResetToken());
     setIsMounted(true);
 
     if (existingSession) {
@@ -1270,6 +1280,26 @@ export default function Home() {
   // sees a flash of the onboarding screen.
   if (!isMounted) {
     return <MobileContainer><div className="flex-1 bg-slate-50 dark:bg-slate-900" /></MobileContainer>;
+  }
+
+  // A mailed reset link comes first, whoever is signed in on this device.
+  if (resetToken) {
+    const closeReset = () => {
+      clearResetToken();
+      setResetToken(null);
+    };
+    return (
+      <MobileContainer>
+        <ResetPasswordScreen
+          token={resetToken}
+          onDone={() => {
+            closeReset();
+            signOut('login');
+          }}
+          onCancel={closeReset}
+        />
+      </MobileContainer>
+    );
   }
 
   // Auth gate: without a session there is no app, only onboarding and the

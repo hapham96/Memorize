@@ -215,6 +215,8 @@ There is no demo mode, no guest mode and no bundled vocabulary. A user must log 
 - `getCurrentUserId()` returns `number | null` — **never invent an id**. `getDueReviews()` returns `[]` and `AddWordModal` skips the POST when it is null, because a fabricated id writes into someone else's account.
 - A new account legitimately has zero words. Guard anything that assumes a non-empty library (the practice tab shows an empty-library state).
 
+A password change or reset revokes every token of the account: `PATCH /users/password` answers with a new `accessToken` that must be stored. A mailed reset link is `/app#reset=TOKEN`; [password-reset.ts](src/lib/password-reset.ts) moves it out of the URL before analytics runs.
+
 ### Known incomplete integration points
 
 These are stubs, not bugs to "fix" incidentally — check before changing:
