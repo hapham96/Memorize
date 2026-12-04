@@ -565,7 +565,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     level: LevelDifficulty;
   }) => {
     setDefinitionOptions(result.options);
-    setIpa(result.ipa || `/${result.headword}/`);
+    setIpa(result.ipa);
     setAudioUrl(result.audioUrl || "");
     setPos(result.pos);
     setMeanings((prev) => [
@@ -1017,7 +1017,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     const newWordItem: Word = {
       id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       word: word.trim().toLowerCase(),
-      ipa: ipa.trim() || `/${word.trim().toLowerCase()}/`,
+      ipa: ipa.trim(),
       pos: pos || "n.",
       definition: firstDefinition,
       example: firstExample || "",
@@ -1057,7 +1057,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       const request: AddWordRequest = {
         headword: newWordItem.word,
         ...(vocabularySetId !== undefined ? { vocabularySetId } : {}),
-        ipaPronunciation: newWordItem.ipa,
+        ipaPronunciation: newWordItem.ipa || undefined,
         audioUrl,
         cefrLevel: level,
         definitions,
@@ -1210,7 +1210,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           raw: row,
           word: wordVal.toLowerCase(),
           definition: defVal,
-          ipa: ipaVal || `/${wordVal.toLowerCase()}/`,
+          ipa: ipaVal,
           pos: posVal || "n.",
           example: exVal || "",
           // As the sheet wrote it; matched to a set when previewed and sent.
@@ -1292,7 +1292,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
         return {
           headword: newWordsList[index].word,
           ...(vocabularySetId !== undefined ? { vocabularySetId } : {}),
-          ipaPronunciation: newWordsList[index].ipa,
+          ipaPronunciation: newWordsList[index].ipa || undefined,
           audioUrl: "",
           cefrLevel: r.level,
           definitions: [

@@ -263,7 +263,7 @@ export function mapBackendWordToWord(
     id: String(backendWord.id),
     word: headword,
     ipa:
-      trimmed(backendWord.ipaPronunciation) ?? fallback?.ipa ?? `/${headword}/`,
+      trimmed(backendWord.ipaPronunciation) ?? fallback?.ipa ?? "",
     pos: normalizePos(primary?.partOfSpeech) ?? fallback?.pos ?? "n.",
     // The meaning shown on the back of the card. The app writes what the user
     // typed into the backend's `definition`, so it round-trips.
@@ -372,7 +372,7 @@ export function createPlaceholderWord(wordId: string | number): Word {
   return {
     id: targetId,
     word: `Word #${targetId}`,
-    ipa: `/#${targetId}/`,
+    ipa: "",
     pos: "n.",
     definition: `Từ vựng #${targetId}`,
     example: `Example sentence for word #${targetId}.`,
@@ -405,7 +405,7 @@ export function resolveWordForUserWord(
   return {
     id: String(dueRow.userWordId),
     word: dueRow.headword,
-    ipa: trimmed(dueRow.ipaPronunciation) ?? local?.ipa ?? `/${dueRow.headword}/`,
+    ipa: trimmed(dueRow.ipaPronunciation) ?? local?.ipa ?? "",
     pos: normalizePos(primary?.partOfSpeech) ?? local?.pos ?? "n.",
     definition: trimmed(primary?.definition) ?? local?.definition,
     example: trimmed(primary?.example) ?? local?.example ?? "",
