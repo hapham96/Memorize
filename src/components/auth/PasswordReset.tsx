@@ -9,6 +9,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '@/lib/api/auth-client';
 import { ApiError } from '@/lib/api/client';
+import { tNow, useT } from '@/i18n';
 
 const inputClass =
   'w-full pl-11 pr-4 py-3 rounded-input bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-inset text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
@@ -19,13 +20,13 @@ const linkClass =
 
 const describeError = (err: unknown): string => {
   if (err instanceof ApiError && err.isNetworkError) {
-    return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+    return tNow().auth.account.networkError;
   }
   // 400 (dead link) and 429 already come worded for the user.
   if (err instanceof ApiError && (err.status === 400 || err.status === 429)) {
     return err.message;
   }
-  return 'Chưa làm được lúc này. Vui lòng thử lại sau.';
+  return tNow().auth.account.genericErrorLater;
 };
 
 const Shell: React.FC<{ title: string; hint: string; children: React.ReactNode }> = ({
@@ -59,6 +60,7 @@ export const ForgotPasswordScreen: React.FC<{ initialEmail: string; onBack: () =
   initialEmail,
   onBack,
 }) => {
+  const m = useT().auth.account;
   const [email, setEmail] = useState(initialEmail);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);
@@ -81,16 +83,14 @@ export const ForgotPasswordScreen: React.FC<{ initialEmail: string; onBack: () =
 
   return (
     <Shell
-      title="Quên mật khẩu"
-      hint={
-        isSent
-          ? `Nếu ${email.trim()} có tài khoản, thư đặt lại mật khẩu đang trên đường tới.`
-          : 'Nhập email của bạn, Memo gửi link đặt mật khẩu mới.'
-      }
+      title={m.forgot.title}
+      hint={isSent ? m.forgot.sentHint(email.trim()) : m.forgot.hint}
     >
       {isSent ? (
         <p className="text-sm text-center text-slate-600 dark:text-slate-300">
-          Không thấy thư? Hãy kiểm tra mục <strong>Thư rác</strong>. Link dùng được trong 30 phút.
+          {m.forgot.spamBefore}
+          <strong>{m.forgot.spam}</strong>
+          {m.forgot.spamAfter}
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -98,8 +98,8 @@ export const ForgotPasswordScreen: React.FC<{ initialEmail: string; onBack: () =
             <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
             <input
               type="email"
-              placeholder="Địa chỉ email"
-              aria-label="Địa chỉ email"
+              placeholder={m.forgot.email}
+              aria-label={m.forgot.email}
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -110,12 +110,12 @@ export const ForgotPasswordScreen: React.FC<{ initialEmail: string; onBack: () =
           {error && <ErrorNote message={error} />}
           <button type="submit" disabled={isSubmitting} className={buttonClass}>
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Gửi link</span>
+            <span>{m.forgot.send}</span>
           </button>
         </form>
       )}
       <button type="button" onClick={onBack} className={linkClass}>
-        Quay lại đăng nhập
+        {m.forgot.back}
       </button>
     </Shell>
   );
@@ -128,6 +128,7 @@ export const ResetPasswordScreen: React.FC<{
   onDone: () => void;
   onCancel: () => void;
 }> = ({ token, onDone, onCancel }) => {
+  const m = useT().auth.account;
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -141,11 +142,11 @@ export const ResetPasswordScreen: React.FC<{
     // Trimmed like the sign-in form, so what is saved is what can be retyped.
     const next = password.trim();
     if (next.length < MIN_PASSWORD_LENGTH) {
-      setError(`Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`);
+      setError(m.passwordTooShort(MIN_PASSWORD_LENGTH));
       return;
     }
     if (next !== confirm.trim()) {
-      setError('Mật khẩu xác nhận không khớp.');
+      setError(m.passwordMismatch);
       return;
     }
     setIsSubmitting(true);
@@ -161,9 +162,9 @@ export const ResetPasswordScreen: React.FC<{
 
   if (isDone) {
     return (
-      <Shell title="Đã đổi mật khẩu" hint="Các thiết bị đang đăng nhập đã được đăng xuất.">
+      <Shell title={m.reset.doneTitle} hint={m.reset.doneHint}>
         <button type="button" onClick={onDone} className={buttonClass}>
-          Đăng nhập
+          {m.signIn}
         </button>
       </Shell>
     );
@@ -186,18 +187,18 @@ export const ResetPasswordScreen: React.FC<{
   );
 
   return (
-    <Shell title="Đặt mật khẩu mới" hint={`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`}>
+    <Shell title={m.reset.title} hint={m.reset.hint(MIN_PASSWORD_LENGTH)}>
       <form onSubmit={handleSubmit} className="space-y-3">
-        {field(password, setPassword, 'Mật khẩu mới')}
-        {field(confirm, setConfirm, 'Nhập lại mật khẩu mới')}
+        {field(password, setPassword, m.reset.newPassword)}
+        {field(confirm, setConfirm, m.reset.confirmPassword)}
         {error && <ErrorNote message={error} />}
         <button type="submit" disabled={isSubmitting} className={buttonClass}>
           {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>Lưu mật khẩu</span>
+          <span>{m.savePassword}</span>
         </button>
       </form>
       <button type="button" onClick={onCancel} className={linkClass}>
-        Bỏ qua
+        {m.reset.skip}
       </button>
     </Shell>
   );
@@ -208,6 +209,7 @@ export const UnsubscribeScreen: React.FC<{ token: string; onClose: () => void }>
   token,
   onClose,
 }) => {
+  const m = useT().auth.account;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -227,12 +229,8 @@ export const UnsubscribeScreen: React.FC<{ token: string; onClose: () => void }>
 
   return (
     <Shell
-      title={isDone ? 'Đã huỷ nhận' : 'Huỷ nhận thư nhắc'}
-      hint={
-        isDone
-          ? 'Memo sẽ không gửi thư nhắc quay lại ôn nữa.'
-          : 'Không nhận thư nhắc quay lại ôn qua email nữa?'
-      }
+      title={isDone ? m.unsubscribe.doneTitle : m.unsubscribe.title}
+      hint={isDone ? m.unsubscribe.doneHint : m.unsubscribe.hint}
     >
       {error && <ErrorNote message={error} />}
       {!isDone && (
@@ -243,11 +241,11 @@ export const UnsubscribeScreen: React.FC<{ token: string; onClose: () => void }>
           className={buttonClass}
         >
           {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>Huỷ nhận</span>
+          <span>{m.unsubscribe.confirm}</span>
         </button>
       )}
       <button type="button" onClick={onClose} className={linkClass}>
-        Vào MemoRaise
+        {m.unsubscribe.openApp}
       </button>
     </Shell>
   );

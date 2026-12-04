@@ -27,15 +27,11 @@ import { SavedChains } from '@/components/chain/SavedChains';
 import { MAX_CHAIN_WORDS, chainErrorText, suggestChainWords } from '@/lib/api/chain-client';
 import { XuPrices } from '@/lib/api/wallet-client';
 import { ChainStart } from '@/types/chain';
+import { useT } from '@/i18n';
 import { EMPTY_SELECTION, WordPicker, WordSelection, isWordChosen } from './WordPicker';
 
 /** 'menu' is the list of the three activities; the rest are the screens behind it. */
 export type PracticeSection = 'menu' | 'words' | 'chains';
-
-const SECTION_TITLES: Record<Exclude<PracticeSection, 'menu'>, string> = {
-  words: 'Luyện bộ từ',
-  chains: 'Chuỗi nhớ',
-};
 
 interface PracticeTabProps {
   /** Held by the page, so closing a chain comes back to the same section. */
@@ -58,43 +54,15 @@ interface PracticeTabProps {
   whenSaved: () => Promise<unknown>;
 }
 
-const MODES: { id: PracticeMode; label: string; hint: string; needsChoices?: boolean }[] = [
-  {
-    id: 'flashcard',
-    label: 'Flashcard',
-    hint: 'Thẻ lật truyền thống: nhìn từ, nhẩm nghĩa trong đầu rồi lật thẻ xem đáp án và tự chấm mình nhớ đến đâu.',
-  },
-  {
-    id: 'multiple_choice',
-    label: 'Trắc nghiệm nghĩa',
-    hint: 'Nhìn từ tiếng Anh, chọn nghĩa đúng trong vài đáp án. Nhẹ nhàng, hợp với từ mới học.',
-    needsChoices: true,
-  },
-  {
-    id: 'match',
-    label: 'Nối cặp',
-    hint: 'Nối nhiều từ với nghĩa của chúng cùng lúc: chọn một từ, rồi chọn nghĩa đi kèm.',
-    needsChoices: true,
-  },
-  {
-    id: 'listening',
-    label: 'Nghe',
-    hint: 'Nghe phát âm rồi gõ lại đúng từ vừa nghe. Luyện tai và chính tả.',
-  },
-  {
-    id: 'fill_in_blank',
-    label: 'Điền chỗ trống',
-    hint: 'Đọc một câu ví dụ bị khuyết một từ và gõ từ còn thiếu, để nhớ từ trong ngữ cảnh.',
-  },
-  {
-    id: 'typing',
-    label: 'Gõ từ theo nghĩa',
-    hint: 'Nhìn nghĩa, tự gõ ra từ tiếng Anh (từ dài có gợi ý vài chữ đầu). Khó nhất, nhớ lâu nhất.',
-  },
+/** Easy to hard; labels and hints live in the `practice` messages. */
+const MODES: { id: PracticeMode; needsChoices?: boolean }[] = [
+  { id: 'flashcard' },
+  { id: 'multiple_choice', needsChoices: true },
+  { id: 'match', needsChoices: true },
+  { id: 'listening' },
+  { id: 'fill_in_blank' },
+  { id: 'typing' },
 ];
-
-const AUTO_MODE_HINT =
-  'Không cần chọn: ứng dụng tự trộn các kiểu luyện bên dưới và xếp từ dễ đến khó cho bạn.';
 
 /** Fewer than this is too few to make choices from. */
 const MIN_WORDS_TO_PRACTISE = 4;
@@ -130,6 +98,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   onOpenChain,
   prices,
 }) => {
+  const tp = useT().practice;
   const [items, setItems] = useState<UserWordListItem[] | null>(null);
   const [choices, setChoices] = useState<PracticeChoices | null>(null);
   const [areChoicesSettled, setChoicesSettled] = useState(false);
@@ -165,7 +134,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       })
       .catch((err) => {
         console.warn('Could not load words for practice:', err);
-        if (isCurrent) setError('Không tải được kho từ, kiểm tra kết nối rồi mở lại tab này.');
+        if (isCurrent) setError(tp.errors.loadLibrary);
       });
     // Waits, so a run just closed is not still counted as waiting for review.
     whenSavedRef
@@ -179,7 +148,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       .catch((err) => {
         console.warn('Could not restore the practice sitting:', err);
         if (isCurrent) {
-          setError('Không khôi phục được buổi luyện tập trước. Bạn có thể bắt đầu buổi mới.');
+          setError(tp.errors.restoreSitting);
         }
       });
 
@@ -254,8 +223,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       console.error('API startPractice error:', err);
       setError(
         err instanceof ApiError && err.status === 422
-          ? 'Không từ nào đã chọn luyện được với các chế độ này. Chọn thêm từ hoặc chế độ khác nhé.'
-          : 'Không bắt đầu được, kiểm tra kết nối rồi thử lại nhé.',
+          ? tp.errors.noPractisable
+          : tp.errors.cannotStart,
       );
       setIsStarting(false);
     }
@@ -320,9 +289,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
   const emptyLibrary = (
     <div className={`${sectionClass} flex flex-col items-center`}>
-      <p className={titleClass}>Chưa có từ nào để luyện</p>
+      <p className={titleClass}>{tp.emptyLibrary}</p>
       <button type="button" onClick={onOpenAddWord} className={chipClass(true)}>
-        <Plus className="w-3.5 h-3.5" /> Thêm từ mới
+        <Plus className="w-3.5 h-3.5" /> {tp.addNewWord}
       </button>
     </div>
   );
@@ -337,17 +306,17 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     <div className={`${sectionClass} flex flex-col items-center text-center`}>
       <p className={titleClass}>
         {hasNoWords
-          ? `Cần ít nhất ${MIN_WORDS_TO_PRACTISE} từ để luyện`
-          : `Thêm ${MIN_WORDS_TO_PRACTISE - (items?.length ?? 0)} từ nữa để luyện`}
+          ? tp.needAtLeast(MIN_WORDS_TO_PRACTISE)
+          : tp.addMore(MIN_WORDS_TO_PRACTISE - (items?.length ?? 0))}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {hasNoWords && (
           <button type="button" onClick={onGetStarterWords} className={chipClass(true)}>
-            <Sparkles className="w-3.5 h-3.5" /> Lấy từ khởi đầu
+            <Sparkles className="w-3.5 h-3.5" /> {tp.getStarterWords}
           </button>
         )}
         <button type="button" onClick={onOpenAddWord} className={chipClass(!hasNoWords)}>
-          <Plus className="w-3.5 h-3.5" /> Thêm từ
+          <Plus className="w-3.5 h-3.5" /> {tp.addWord}
         </button>
       </div>
     </div>
@@ -372,7 +341,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           }}
           className={chipClass(selection.favorites)}
         >
-          <Heart className="w-3.5 h-3.5" /> Yêu thích
+          <Heart className="w-3.5 h-3.5" /> {tp.favorites}
           {choices && <span className="opacity-70">{choices.favoriteCount}</span>}
         </button>
         <button
@@ -388,13 +357,13 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           }}
           className={chipClass(selection.oftenMissed)}
         >
-          Từ hay sai
+          {tp.oftenMissed}
           {choices && <span className="opacity-70">{choices.oftenMissedCount}</span>}
         </button>
         {Boolean(choices?.oftenMissedCount) && (
           <button
             type="button"
-            aria-label="Từ hay sai là gì?"
+            aria-label={tp.oftenMissedWhat}
             aria-expanded={showMissedHelp}
             onClick={() => setShowMissedHelp(!showMissedHelp)}
             className={chipClass(false)}
@@ -406,8 +375,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       {/* Said out loud: a right answer does not take a word off the list. */}
       {showMissedHelp && (
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Từ hay sai là từ bạn quên từ 2 lần trở lên trong 30 ngày qua. Trả lời đúng chưa làm
-          nó mất ngay: nó tự rời danh sách khi 30 ngày gần nhất còn dưới 2 lần quên.
+          {tp.oftenMissedHelp}
         </p>
       )}
       {items === null || !areChoicesSettled ? (
@@ -434,9 +402,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         >
           <RotateCcw className="w-6 h-6 shrink-0" />
           <span>
-            <span className="block font-extrabold">Làm tiếp buổi đang dở</span>
+            <span className="block font-extrabold">{tp.resumeTitle}</span>
             <span className="block text-xs text-emerald-100">
-              {unfinished.wordCount} từ · vòng {unfinished.round.number}
+              {tp.resumeDetail(unfinished.wordCount, unfinished.round.number)}
             </span>
           </span>
         </button>
@@ -449,8 +417,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           disabled={isStarting}
           className="w-full flex items-center justify-between gap-2 p-4 rounded-card bg-amber-50 dark:bg-amber-500/10 border-clay border-amber-300 text-left text-sm font-extrabold text-amber-800 dark:text-amber-300 active:scale-[0.98] transition-all"
         >
-          <span>{reviewDue.size} từ đang chờ ôn</span>
-          <span>Ôn ngay →</span>
+          <span>{tp.reviewWaiting(reviewDue.size)}</span>
+          <span>{tp.reviewNow}</span>
         </button>
       )}
 
@@ -458,7 +426,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         tooFewWords
       ) : (
         <>
-          {wordCard('Chọn từ muốn luyện', selection, setSelection)}
+          {wordCard(tp.chooseWords, selection, setSelection)}
 
           <section className={sectionClass}>
             <button
@@ -467,9 +435,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
               onClick={() => setShowModes(!showModes)}
               className="w-full flex items-center gap-2 text-left"
             >
-              <span className={titleClass}>Cách luyện</span>
+              <span className={titleClass}>{tp.howToPractise}</span>
               <span className="ml-auto text-xs font-bold text-slate-500 dark:text-slate-400">
-                {modes ? `${modes.length} kiểu` : 'Tự động (dễ → khó)'}
+                {modes ? tp.modeCount(modes.length) : tp.autoChip}
               </span>
               {showModes ? (
                 <ChevronDown className="w-4 h-4 text-slate-500" />
@@ -489,7 +457,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                   }}
                   className={chipClass(modes === null)}
                 >
-                  Tự động (dễ → khó)
+                  {tp.autoChip}
                 </button>
                 {MODES.map((mode) => (
                   <button
@@ -501,10 +469,10 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                       toggleMode(mode.id);
                       setDescribedMode(mode.id);
                     }}
-                    title={mode.hint}
+                    title={tp.modes[mode.id].hint}
                     className={chipClass(modes?.includes(mode.id) ?? false)}
                   >
-                    {mode.label}
+                    {tp.modes[mode.id].label}
                   </button>
                 ))}
               </div>
@@ -515,19 +483,19 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                 {describedMode ? (
                   <>
                     <span className="font-extrabold text-slate-800 dark:text-slate-100">
-                      {MODES.find((m) => m.id === describedMode)?.label}:
+                      {tp.modes[describedMode].label}:
                     </span>{' '}
-                    {MODES.find((m) => m.id === describedMode)?.hint}
+                    {tp.modes[describedMode].hint}
                   </>
                 ) : (
                   <>
-                    <span className="font-extrabold text-slate-800 dark:text-slate-100">Tự động:</span>{' '}
-                    {AUTO_MODE_HINT}
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100">{tp.autoLabel}</span>{' '}
+                    {tp.autoModeHint}
                   </>
                 )}
               </p>
               {choices && !choices.canChoose && (
-                <p className="text-xs text-slate-400">Trắc nghiệm và nối cặp cần ít nhất 4 từ khác nhau.</p>
+                <p className="text-xs text-slate-400">{tp.needsFourWords}</p>
               )}
               </>
             )}
@@ -538,7 +506,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   );
 
   const chainPicker = wordCard(
-    `Chọn từ cho chuỗi nhớ (tối đa ${MAX_CHAIN_WORDS})`,
+    tp.chooseChainWords(MAX_CHAIN_WORDS),
     chainSelection,
     setChainSelection,
   );
@@ -560,15 +528,15 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         ) : (
           <Sparkles className="w-5 h-5" />
         )}
-        {isSuggesting ? 'Đang tìm từ hợp…' : 'Gợi ý chuỗi cho tôi'}
-        {!isSuggesting && prices?.chainWords ? ` (${prices.chainWords} xu)` : ''}
+        {isSuggesting ? tp.findingWords : tp.suggestChain}
+        {!isSuggesting && prices?.chainWords ? tp.xuPrice(prices.chainWords) : ''}
       </button>
       <button
         type="button"
         onClick={() => setPickingChain(true)}
         className={secondButtonClass}
       >
-        Tự chọn từ
+        {tp.pickWordsMyself}
       </button>
       <SavedChains onOpen={(chainId) => onOpenChain({ kind: 'saved', chainId })} />
     </>
@@ -623,9 +591,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         >
           <RotateCcw className="w-6 h-6 shrink-0" />
           <span>
-            <span className="block font-extrabold">Làm tiếp buổi đang dở</span>
+            <span className="block font-extrabold">{tp.resumeTitle}</span>
             <span className="block text-xs text-emerald-100">
-              {unfinished.wordCount} từ · vòng {unfinished.round.number}
+              {tp.resumeDetail(unfinished.wordCount, unfinished.round.number)}
             </span>
           </span>
         </button>
@@ -634,26 +602,26 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
       {menuRow(
         <BookOpen className="w-6 h-6" />,
         'bg-blue-600',
-        'Luyện bộ từ',
+        tp.sections.words,
         items === null
-          ? 'Chọn từ và cách luyện'
+          ? tp.menu.wordsLoading
           : needsMoreWords
-            ? `Cần ít nhất ${MIN_WORDS_TO_PRACTISE} từ để luyện`
-            : `${practisable.length} từ sẵn sàng · chọn từ và cách luyện`,
+            ? tp.needAtLeast(MIN_WORDS_TO_PRACTISE)
+            : tp.menu.wordsReady(practisable.length),
         () => openSection('words'),
       )}
       {menuRow(
         <Link2 className="w-6 h-6" />,
         'bg-violet-500',
-        'Chuỗi nhớ',
-        'Nối vài từ thành câu chuyện nguyên nhân → kết quả',
+        tp.sections.chains,
+        tp.menu.chainsSubtitle,
         () => openSection('chains'),
       )}
       {menuRow(
         <Swords className="w-6 h-6" />,
         'bg-rose-500',
-        'Battle',
-        'Đấu từ vựng trực tiếp với 1–3 bạn bè',
+        tp.menu.battle,
+        tp.menu.battleSubtitle,
         () => {
           soundFX.playPop();
           onOpenBattle();
@@ -666,7 +634,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     <div className="flex-1 min-h-0 flex flex-col animate-fadeIn">
       <div className="shrink-0 px-4 md:px-8 pt-4">
         {section === 'menu' ? (
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">Luyện tập</h2>
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{tp.title}</h2>
         ) : (
           <button
             type="button"
@@ -674,7 +642,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100"
           >
             <ArrowLeft className="w-5 h-5" />
-            {isChainPicker ? 'Chọn từ cho chuỗi' : SECTION_TITLES[section]}
+            {isChainPicker ? tp.chainPickerTitle : tp.sections[section]}
           </button>
         )}
       </div>
@@ -696,15 +664,14 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
             <>
               {chainWords.length > MAX_CHAIN_WORDS && (
                 <p className="text-xs font-bold text-amber-600 dark:text-amber-400 text-center">
-                  Đang chọn {chainWords.length} từ, chuỗi nhớ dùng tối đa {MAX_CHAIN_WORDS}. Mở bộ từ
-                  rồi tick từng từ.
+                  {tp.chainTooMany(chainWords.length, MAX_CHAIN_WORDS)}
                 </p>
               )}
               <button type="button" onClick={makeChain} disabled={!canChain} className={mainButtonClass}>
                 <Link2 className="w-5 h-5" />
                 {chainWords.length
-                  ? `Tạo chuỗi nhớ · ${chainWords.length} từ`
-                  : 'Chọn từ để tạo chuỗi'}
+                  ? tp.makeChain(chainWords.length)
+                  : tp.pickToMakeChain}
               </button>
               {chainWords.length > MAX_CHAIN_WORDS && (
                 <button
@@ -712,16 +679,16 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                   onClick={() => setChainSelection(EMPTY_SELECTION)}
                   className={secondButtonClass}
                 >
-                  Bỏ chọn hết
+                  {tp.clearAll}
                 </button>
               )}
             </>
           ) : isAsking ? (
             <div className={`${sectionClass} flex flex-col items-center text-center`}>
-              <p className={titleClass}>Bạn còn một buổi đang dở. Làm tiếp hay bắt đầu buổi mới?</p>
+              <p className={titleClass}>{tp.unfinishedAsk}</p>
               <div className="flex gap-2">
                 <button type="button" onClick={resume} className={chipClass(true)}>
-                  Làm tiếp
+                  {tp.continue}
                 </button>
                 <button
                   type="button"
@@ -731,13 +698,13 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                   }}
                   className={chipClass(false)}
                 >
-                  Buổi mới
+                  {tp.newSitting}
                 </button>
               </div>
             </div>
           ) : chosenCount === 0 ? (
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-              Chọn ít nhất 1 từ hoặc 1 bộ để bắt đầu
+              {tp.pickAtLeastOne}
             </p>
           ) : (
             <button
@@ -751,7 +718,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
               ) : (
                 <Play className="w-5 h-5 fill-white" />
               )}
-              Luyện ngay · {chosenCount} từ
+              {tp.practiseNow(chosenCount)}
             </button>
           )}
         </div>

@@ -4,12 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { ChainSummary } from '@/types/chain';
 import { fetchChains } from '@/lib/api/chain-client';
+import { useT } from '@/i18n';
 import { cardClass } from './ChainViews';
 
 const SHOWN = 5;
 
 /** The saved chains, newest first. Shows nothing until there is one. */
 export const SavedChains: React.FC<{ onOpen: (chainId: number) => void }> = ({ onOpen }) => {
+  const tc = useT().chain;
   const [chains, setChains] = useState<ChainSummary[]>([]);
   const [showAll, setShowAll] = useState(false);
 
@@ -28,7 +30,7 @@ export const SavedChains: React.FC<{ onOpen: (chainId: number) => void }> = ({ o
   return (
     <section className={`${cardClass} space-y-1.5`}>
       <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-        Chuỗi nhớ đã lưu
+        {tc.saved}
       </h3>
       {(showAll ? chains : chains.slice(0, SHOWN)).map((chain) => (
         <button
@@ -49,7 +51,7 @@ export const SavedChains: React.FC<{ onOpen: (chainId: number) => void }> = ({ o
           onClick={() => setShowAll(!showAll)}
           className="text-xs font-bold text-blue-600 dark:text-blue-400"
         >
-          {showAll ? 'Thu gọn' : `Xem tất cả (${chains.length})`}
+          {showAll ? tc.collapse : tc.showAll(chains.length)}
         </button>
       )}
     </section>

@@ -5,6 +5,7 @@ import { MobileContainer } from '@/components/layout/MobileContainer';
 import { HeaderBar } from '@/components/layout/HeaderBar';
 import { BottomNav, SideNav } from '@/components/layout/BottomNav';
 import { applyAccent } from '@/lib/accent';
+import { resolveLocale, setLocale, tNow, useLocale } from '@/i18n';
 import { OnboardingScreen } from '@/components/auth/OnboardingScreen';
 import { AppGuideModal } from '@/components/layout/AppGuideModal';
 import { AuthScreen } from '@/components/auth/AuthScreen';
@@ -240,6 +241,8 @@ export default function Home() {
   const [userProgress, setUserProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
   const [srsMap, setSrsMap] = useState<Record<string, SRSData>>({});
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  // The UI language actually in force (the setting, or the browser's when unset).
+  const locale = useLocale();
   const [vocabularySets, setVocabularySets] = useState<VocabularySet[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   /**
@@ -310,6 +313,7 @@ export default function Home() {
       document.documentElement.classList.remove('dark');
     }
     applyAccent(active.accent);
+    setLocale(resolveLocale(active.language));
 
     soundFX.setEnabled(active.soundEnabled);
     mascotMotion.setEnabled(active.mascotAnimations);
@@ -332,6 +336,10 @@ export default function Home() {
       setSettings(merged);
       saveSettings(merged);
       applySettingsEffects(merged);
+      // A language picked on this device before signing in (or before the field
+      // existed) is unknown to the account; hand it over so its mail and pushes
+      // follow it. Defined below; only ever called after render.
+      if (local.language && !remote.language) void pushSettingsToApi(merged);
       return merged;
     } catch (err) {
       console.warn('Could not load settings from API, using local copy:', err);
@@ -860,7 +868,7 @@ export default function Home() {
       const queue = await getReviewQueue();
       setReviewQueue(queue);
       const words = reviewOnly ? queue.filter(needsReview) : queue;
-      if (words.length === 0) return reviewOnly ? 'Không còn từ nào chờ ôn.' : null;
+      if (words.length === 0) return reviewOnly ? tNow().app.errors.nothingToReview : null;
       const run = nextRun(words);
 
       setQuizSessionWords(run.map((row) => resolveWordForUserWord(row, allWords)));
@@ -880,7 +888,7 @@ export default function Home() {
       }
     } catch (err) {
       console.error('API getReviewQueue error:', err);
-      const message = 'Không thể tải danh sách ôn. Vui lòng thử lại sau.';
+      const message = tNow().app.errors.queueFailed;
       if (!reviewOnly) setReviewError(message);
       return message;
     } finally {
@@ -1007,13 +1015,13 @@ export default function Home() {
       } else {
         setMoreWordCount(0);
         setActiveTab('home');
-        setReviewError('Bạn đã có hết từ trong danh sách này.');
+        setReviewError(tNow().app.errors.haveAllStarterWords);
       }
     } catch (err) {
       console.error('API fetchStarterWords error:', err);
       if (isMore) {
         setActiveTab('home');
-        setReviewError('Không thể lấy thêm từ. Vui lòng thử lại sau.');
+        setReviewError(tNow().app.errors.moreWordsFailed);
       } else {
         setIsGuideOpen(true);
       }
@@ -1056,7 +1064,7 @@ export default function Home() {
       setIsStartingReview(false);
       if (isMore) {
         setActiveTab('home');
-        setReviewError('Không thể lấy thêm từ. Vui lòng thử lại sau.');
+        setReviewError(tNow().app.errors.moreWordsFailed);
       } else {
         setIsGuideOpen(true);
       }
@@ -1338,6 +1346,8 @@ export default function Home() {
       return (
         <MobileContainer>
           <OnboardingScreen
+            language={locale}
+            onChangeLanguage={(language) => handleUpdateSettings({ language })}
             onGetStarted={() => setAuthView('register')}
             onSignIn={() => setAuthView('login')}
           />
@@ -1349,6 +1359,8 @@ export default function Home() {
       <MobileContainer>
         <AuthScreen
           initialMode={authView}
+          language={locale}
+          onChangeLanguage={(language) => handleUpdateSettings({ language })}
           onLoginSuccess={(newSession, displayName, isNewAccount, passwordRemoved) => {
             // Swap to the account's own scoped state before rendering anything.
             const settingsReady = loadAccountState(newSession, displayName, true);

@@ -9,6 +9,7 @@ import {
   SUPPORT_PHONE,
   SUPPORT_PHONE_TEL,
 } from '@/lib/site';
+import { useT } from '@/i18n';
 
 /* Brand marks are drawn inline: lucide ships no TikTok glyph and is retiring
    its brand icons. */
@@ -25,68 +26,85 @@ const TikTokIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 const SOCIALS = [
-  { href: SOCIAL_LINKS.facebook, label: `${SITE_NAME} trên Facebook`, Icon: FacebookIcon },
-  { href: SOCIAL_LINKS.tiktok, label: `${SITE_NAME} trên TikTok`, Icon: TikTokIcon },
+  { href: SOCIAL_LINKS.facebook, network: 'Facebook', Icon: FacebookIcon },
+  { href: SOCIAL_LINKS.tiktok, network: 'TikTok', Icon: TikTokIcon },
 ];
 
+/** The social links with their accessible names in the active language. */
+function useSocials() {
+  const t = useT();
+  return SOCIALS.map((social) => ({
+    ...social,
+    label: t.common.contact.onSocial(SITE_NAME, social.network),
+  }));
+}
+
 /** Round icon buttons linking to the brand's social pages. */
-export const SocialLinks: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`flex items-center gap-2.5 ${className}`}>
-    {SOCIALS.map(({ href, label, Icon }) => (
-      <a
-        key={href}
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={label}
-        title={label}
-        className="w-10 h-10 rounded-full flex items-center justify-center bg-white/70 dark:bg-white/10 border border-white/70 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white dark:hover:bg-white/20 shadow-clay-sm transition-colors"
-      >
-        <Icon className="w-[18px] h-[18px]" />
-      </a>
-    ))}
-  </div>
-);
+export const SocialLinks: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const socials = useSocials();
+  return (
+    <div className={`flex items-center gap-2.5 ${className}`}>
+      {socials.map(({ href, label, Icon }) => (
+        <a
+          key={href}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label}
+          title={label}
+          className="w-10 h-10 rounded-full flex items-center justify-center bg-white/70 dark:bg-white/10 border border-white/70 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white dark:hover:bg-white/20 shadow-clay-sm transition-colors"
+        >
+          <Icon className="w-[18px] h-[18px]" />
+        </a>
+      ))}
+    </div>
+  );
+};
 
 /** Email and phone links for reaching support. */
-export const SupportContacts: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold ${className}`}>
-    <a
-      href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Hỗ trợ ${SITE_NAME}`)}`}
-      className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 break-all"
-    >
-      <Mail className="w-4 h-4 shrink-0" />
-      {SUPPORT_EMAIL}
-    </a>
-    <a
-      href={`tel:${SUPPORT_PHONE_TEL}`}
-      className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300"
-    >
-      <Phone className="w-4 h-4 shrink-0" />
-      {SUPPORT_PHONE}
-    </a>
-  </div>
-);
+export const SupportContacts: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const t = useT();
+  return (
+    <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold ${className}`}>
+      <a
+        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t.common.contact.supportSubject(SITE_NAME))}`}
+        className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 break-all"
+      >
+        <Mail className="w-4 h-4 shrink-0" />
+        {SUPPORT_EMAIL}
+      </a>
+      <a
+        href={`tel:${SUPPORT_PHONE_TEL}`}
+        className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300"
+      >
+        <Phone className="w-4 h-4 shrink-0" />
+        {SUPPORT_PHONE}
+      </a>
+    </div>
+  );
+};
 
 /**
  * Every contact as one row of small round icons — for tight spots like the
  * desktop side rail. The full address and number sit in each tooltip.
  */
 export const ContactIconRow: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const t = useT();
+  const socials = useSocials();
   const items = [
     {
-      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Hỗ trợ ${SITE_NAME}`)}`,
-      label: `Email hỗ trợ: ${SUPPORT_EMAIL}`,
+      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t.common.contact.supportSubject(SITE_NAME))}`,
+      label: t.common.contact.supportEmail(SUPPORT_EMAIL),
       icon: <Mail className="w-4 h-4" />,
       external: false,
     },
     {
       href: `tel:${SUPPORT_PHONE_TEL}`,
-      label: `Gọi hỗ trợ: ${SUPPORT_PHONE}`,
+      label: t.common.contact.supportCall(SUPPORT_PHONE),
       icon: <Phone className="w-4 h-4" />,
       external: false,
     },
-    ...SOCIALS.map(({ href, label, Icon }) => ({
+    ...socials.map(({ href, label, Icon }) => ({
       href,
       label,
       icon: <Icon className="w-4 h-4" />,

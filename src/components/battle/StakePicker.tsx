@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { Check, Dices, Gem, ListFilter, Loader2, Lock, Search, X } from 'lucide-react';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 import { BattleRequestError } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import { getUserWordLibrary } from '@/lib/api/word-client';
 import { getWordMeanings } from '@/lib/word';
 import type { StakePick } from '@/types/battle';
@@ -36,8 +37,9 @@ interface StakePickerProps {
  * with no backend id, has nothing the backend could look up, so it is left out.
  */
 export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePickerProps) {
+  const t = useT();
   const [words, setWords] = useState<StakeableWord[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   // userWordId -> the chosen userWordDefinitionId.
   const [picked, setPicked] = useState<Map<number, number>>(
     () => new Map(initial.map((p) => [p.userWordId, p.userWordDefinitionId])),
@@ -66,7 +68,7 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
         });
         setWords(stakeable.sort((a, b) => a.headword.localeCompare(b.headword)));
       })
-      .catch(() => !cancelled && setLoadError('Không tải được thư viện từ của bạn.'));
+      .catch(() => !cancelled && setLoadError(true));
     return () => {
       cancelled = true;
     };
@@ -118,7 +120,7 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
       await onLock([...picked].map(([userWordId, userWordDefinitionId]) => ({ userWordId, userWordDefinitionId })));
       onClose();
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không khoá được từ cược.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.stakes.lockFailed);
     } finally {
       setLocking(false);
     }
@@ -132,14 +134,14 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
             <div className="flex items-center justify-between gap-3">
               <h3 className="flex items-center gap-2 font-display text-xl font-extrabold text-slate-900 dark:text-slate-100">
                 <Gem className="w-5 h-5 text-blue-600" aria-hidden />
-                Chọn từ cược
+                {t.battle.stakes.title}
               </h3>
-              <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500">
+              <button type="button" onClick={onClose} aria-label={t.battle.stakes.close} className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Chọn {stakeCount} từ trong thư viện, mỗi từ một nghĩa. Mọi người trong phòng sẽ thấy chúng ở giai đoạn ôn tập.
+              {t.battle.stakes.intro(stakeCount)}
             </p>
             <div className="flex items-center gap-3">
               <div className="flex-1">
@@ -160,8 +162,8 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm từ của bạn"
-                aria-label="Tìm từ của bạn"
+                placeholder={t.battle.stakes.search}
+                aria-label={t.battle.stakes.search}
                 className={`${INPUT} pl-9 py-2 text-sm`}
               />
             </div>
@@ -169,10 +171,10 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                aria-label="Bộ từ vựng"
+                aria-label={t.battle.stakes.set}
                 className={`${INPUT} w-auto py-2 text-sm`}
               >
-                <option value="all">Tất cả bộ từ</option>
+                <option value="all">{t.battle.stakes.allSets}</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -182,14 +184,14 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
             )}
             <button type="button" className={`${BTN_SECONDARY} px-3 py-2`} onClick={fillRandomly} disabled={full || shown.length === 0}>
               <Dices className="w-4 h-4" aria-hidden />
-              Chọn ngẫu nhiên
+              {t.battle.stakes.random}
             </button>
           </div>
 
           {chosenWords.length > 0 && (
             <div className="space-y-2 px-5 py-3 border-b-2 border-blue-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="mr-auto text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Đã chọn</p>
+                <p className="mr-auto text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{t.battle.stakes.chosen}</p>
                 <button
                   type="button"
                   aria-pressed={onlyPicked}
@@ -202,19 +204,19 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
                   )}
                 >
                   <ListFilter className="w-3.5 h-3.5" aria-hidden />
-                  Chỉ hiện các từ này
+                  {t.battle.stakes.onlyThese}
                 </button>
                 <button type="button" onClick={() => setPicked(new Map())} className="h-8 px-2.5 text-xs font-bold text-slate-400 hover:text-red-500">
-                  Bỏ chọn hết
+                  {t.battle.stakes.clearAll}
                 </button>
               </div>
-              <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-label="Từ cược đã chọn">
+              <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-label={t.battle.stakes.chosenLabel}>
                 {chosenWords.map((word) => (
                   <li key={word.userWordId}>
                     <button
                       type="button"
                       onClick={() => toggle(word)}
-                      aria-label={`Bỏ ${word.headword}`}
+                      aria-label={t.battle.stakes.removeAria(word.headword)}
                       className="group inline-flex max-w-full items-center gap-1 rounded-full border-2 border-blue-400 bg-blue-50 dark:bg-blue-950/40 py-1 pl-3 pr-2 text-sm font-bold text-slate-800 dark:text-slate-100 hover:border-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
                     >
                       <span className="truncate">{word.headword}</span>
@@ -228,19 +230,18 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
 
           <div className="min-h-40 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
             {loadError ? (
-              <ErrorLine className="py-6">{loadError}</ErrorLine>
+              <ErrorLine className="py-6">{t.battle.stakes.loadFailed}</ErrorLine>
             ) : words === null ? (
               <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400">
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-                Đang tải thư viện từ…
+                {t.battle.stakes.loading}
               </p>
             ) : tooFew ? (
               <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Thư viện của bạn có {words.length} từ đã đồng bộ. Word Heist cần ít nhất {stakeCount} — hãy thêm từ, hoặc nhờ chủ
-                phòng đổi chế độ khác.
+                {t.battle.stakes.tooFew(words.length, stakeCount)}
               </p>
             ) : shown.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-400">Không có từ nào khớp.</p>
+              <p className="py-8 text-center text-sm text-slate-400">{t.battle.stakes.noMatch}</p>
             ) : (
               <ul className="space-y-2">
                 {shown.map((word) => {
@@ -279,7 +280,7 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
                             {word.ipa && <span className="text-xs font-mono text-slate-400">{word.ipa}</span>}
                             {word.meanings.length > 1 && (
                               <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-300">
-                                {word.meanings.length} nghĩa
+                                {t.battle.stakes.meanings(word.meanings.length)}
                               </span>
                             )}
                           </span>
@@ -290,7 +291,7 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
                       </button>
                       {on && word.meanings.length > 1 && (
                         <fieldset className="space-y-1.5 px-3 pb-3 pl-12">
-                          <legend className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Chọn nghĩa nào?</legend>
+                          <legend className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{t.battle.stakes.whichMeaning}</legend>
                           {word.meanings.map((m) => (
                             <label
                               key={m.definitionId}
@@ -326,11 +327,11 @@ export function StakePicker({ stakeCount, initial, onClose, onLock }: StakePicke
           <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-3 border-t-2 border-blue-100 dark:border-slate-700">
             {error && <ErrorLine className="mr-auto">{error}</ErrorLine>}
             <button type="button" className={BTN_GHOST} onClick={onClose}>
-              Huỷ
+              {t.battle.stakes.cancel}
             </button>
             <button type="button" className={`${BTN_PRIMARY} px-5 py-2.5`} disabled={count !== stakeCount || locking} onClick={() => void lock()}>
               {locking ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Lock className="w-4 h-4" aria-hidden />}
-              {count === stakeCount ? 'Khoá từ cược' : `Chọn thêm ${stakeCount - count} từ`}
+              {count === stakeCount ? t.battle.stakes.lock : t.battle.stakes.pickMore(stakeCount - count)}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { AccentId, DEFAULT_ACCENT } from './accent';
 import type { StudyAim } from '@/data/studyAims';
+import type { Locale } from '@/i18n/locale';
 import {
   VocabularySet,
   CEFRLevel,
@@ -96,6 +97,11 @@ export interface AppSettings {
    */
   accent: AccentId;
   /**
+   * UI language. `null` follows the browser (see src/i18n/locale.ts). Synced as
+   * `/settings` `language`, but only once the learner has picked one.
+   */
+  language: Locale | null;
+  /**
    * The learner's self-declared CEFR level, asked right after sign-up and
    * changeable in settings. `null` means the question has not been answered —
    * the app never guesses a level on the user's behalf.
@@ -118,6 +124,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   mascotAnimations: true,
   accent: DEFAULT_ACCENT,
+  language: null,
   cefrLevel: null,
   studyAim: null,
   dailyGoal: 20,

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMascotMotion } from '@/lib/mascot-motion';
 import { MemoriPose, MemoriSvg } from './MemoriSvg';
+import { useT } from '@/i18n';
 
 export type MascotMood =
   | 'idle'
@@ -43,20 +44,6 @@ const SIZE_MAP: Record<string, number> = {
 /** Below this the body is noise; show just the head. */
 const HEAD_ONLY_BELOW = 44;
 
-const LABELS: Record<MascotMood, string> = {
-  idle: 'Memo đứng chờ',
-  wave: 'Memo vẫy tay chào',
-  happy: 'Memo vui vẻ',
-  sad: 'Memo buồn',
-  cheer: 'Memo ăn mừng',
-  encourage: 'Memo động viên',
-  worried: 'Memo lo lắng',
-  sleep: 'Memo đang ngủ',
-  think: 'Memo đang học',
-  fight: 'Memo sẵn sàng chiến đấu',
-  icon: 'Biểu tượng Memo',
-};
-
 const IDLE: MemoriPose = { eyes: 'open', brows: 'calm', mouth: 'smile', arms: ['rest', 'rest'], motion: 'bob' };
 
 const MOOD_POSES: Record<MascotMood, MemoriPose> = {
@@ -91,6 +78,7 @@ export const Mascot: React.FC<MascotProps> = ({
   onClick,
   alt,
 }) => {
+  const t = useT();
   const motionEnabled = useMascotMotion();
   const animate = animated && motionEnabled;
 
@@ -145,7 +133,7 @@ export const Mascot: React.FC<MascotProps> = ({
           size={pixelSize}
           animated={animate}
           headOnly={mood === 'icon' || pixelSize < HEAD_ONLY_BELOW}
-          label={alt || LABELS[mood]}
+          label={alt || t.mascot.moods[mood]}
           className="drop-shadow-clay-sm"
         />
       </motion.div>

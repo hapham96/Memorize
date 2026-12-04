@@ -21,6 +21,7 @@ import { ApiError } from '@/lib/api/client';
 import { restorePushSubscription } from '@/lib/push';
 import { AuthSession } from '@/types/auth';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { tNow, useT } from '@/i18n';
 
 interface EditProfileModalProps {
   /** The name currently on screen — what the field starts from. */
@@ -45,7 +46,7 @@ const passwordInputClass = `${baseInputClass} pr-12`;
 /** Both forms report failures the same way; only the fallback copy differs. */
 const describeError = (err: unknown, fallback: string): string => {
   if (err instanceof ApiError && err.isNetworkError) {
-    return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+    return tNow().profile.edit.networkError;
   }
   if (err instanceof ApiError) return err.message;
   return fallback;
@@ -59,6 +60,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   onClose,
   onNameUpdated,
 }) => {
+  const t = useT();
+  const m = t.profile.edit;
   const [name, setName] = useState(currentName);
   const [isSavingName, setIsSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -82,11 +85,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
     const trimmed = name.trim();
     if (!trimmed) {
-      setNameError('Vui lòng nhập tên hiển thị.');
+      setNameError(m.nameRequired);
       return;
     }
     if (trimmed === currentName.trim()) {
-      setNameError('Tên hiển thị chưa thay đổi.');
+      setNameError(m.nameUnchanged);
       return;
     }
 
@@ -97,7 +100,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setName(trimmed);
       setNameSaved(true);
     } catch (err) {
-      setNameError(describeError(err, 'Không cập nhật được tên. Vui lòng thử lại.'));
+      setNameError(describeError(err, m.nameFailed));
     } finally {
       setIsSavingName(false);
     }
@@ -116,19 +119,19 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const next = newPassword.trim();
 
     if (hasPassword && !current) {
-      setPasswordError('Vui lòng nhập mật khẩu hiện tại.');
+      setPasswordError(m.currentRequired);
       return;
     }
     if (next.length < MIN_PASSWORD_LENGTH) {
-      setPasswordError(`Mật khẩu mới phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`);
+      setPasswordError(m.tooShort(MIN_PASSWORD_LENGTH));
       return;
     }
     if (hasPassword && next === current) {
-      setPasswordError('Mật khẩu mới phải khác mật khẩu hiện tại.');
+      setPasswordError(m.sameAsCurrent);
       return;
     }
     if (next !== confirmPassword.trim()) {
-      setPasswordError('Mật khẩu xác nhận không khớp.');
+      setPasswordError(m.mismatch);
       return;
     }
 
@@ -148,7 +151,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setPasswordSaved(true);
     } catch (err) {
       setPasswordError(
-        describeError(err, 'Không đổi được mật khẩu. Vui lòng thử lại.')
+        describeError(err, m.passwordFailed)
       );
     } finally {
       setIsSavingPassword(false);
@@ -162,11 +165,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              Chỉnh sửa tài khoản
+              {m.title}
             </h3>
             <button
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t.profile.close}
               className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"
             >
               <X className="w-5 h-5" />
@@ -176,7 +179,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           {/* Email — read-only, there is no endpoint to change it */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Email
+              {m.email}
             </label>
             <div className="relative">
               <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
@@ -193,13 +196,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           {/* Display name */}
           <form onSubmit={handleSubmitName} className="space-y-2">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Tên hiển thị
+              {m.displayName}
             </label>
             <div className="relative">
               <User className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Họ và tên"
+                placeholder={m.namePlaceholder}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -221,7 +224,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {nameSaved && !nameError && (
               <div className="flex items-center gap-2 p-3 rounded-input bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
                 <Check className="w-4 h-4 shrink-0" />
-                <p className="text-xs font-medium">Đã cập nhật tên hiển thị.</p>
+                <p className="text-xs font-medium">{m.nameSaved}</p>
               </div>
             )}
 
@@ -233,10 +236,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               {isSavingName ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang lưu…</span>
+                  <span>{m.saving}</span>
                 </>
               ) : (
-                <span>Lưu tên hiển thị</span>
+                <span>{m.saveName}</span>
               )}
             </button>
           </form>
@@ -246,7 +249,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           {/* Password */}
           <form onSubmit={handleSubmitPassword} className="space-y-2">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              {hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}
+              {hasPassword ? m.changePassword : m.setPassword}
             </label>
 
             {hasPassword && (
@@ -254,7 +257,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
                 <input
                   type={showCurrent ? 'text' : 'password'}
-                  placeholder="Mật khẩu hiện tại"
+                  placeholder={m.currentPassword}
                   value={currentPassword}
                   onChange={(e) => {
                     setCurrentPassword(e.target.value);
@@ -267,7 +270,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCurrent((prev) => !prev)}
-                  aria-label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showCurrent ? m.hidePassword : m.showPassword}
                   className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {showCurrent ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -279,7 +282,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type={showNew ? 'text' : 'password'}
-                placeholder={`Mật khẩu mới (tối thiểu ${MIN_PASSWORD_LENGTH} ký tự)`}
+                placeholder={m.newPassword(MIN_PASSWORD_LENGTH)}
                 value={newPassword}
                 onChange={(e) => {
                   setNewPassword(e.target.value);
@@ -293,7 +296,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNew((prev) => !prev)}
-                aria-label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={showNew ? m.hidePassword : m.showPassword}
                 className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {showNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -304,7 +307,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type={showNew ? 'text' : 'password'}
-                placeholder="Nhập lại mật khẩu mới"
+                placeholder={m.confirmPassword}
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
@@ -326,7 +329,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {passwordSaved && !passwordError && (
               <div className="flex items-center gap-2 p-3 rounded-input bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
                 <Check className="w-4 h-4 shrink-0" />
-                <p className="text-xs font-medium">Đã lưu mật khẩu.</p>
+                <p className="text-xs font-medium">{m.passwordSaved}</p>
               </div>
             )}
 
@@ -338,10 +341,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               {isSavingPassword ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang lưu…</span>
+                  <span>{m.changingPassword}</span>
                 </>
               ) : (
-                <span>{hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</span>
+                <span>{hasPassword ? m.changePassword : m.setPassword}</span>
               )}
             </button>
           </form>

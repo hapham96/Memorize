@@ -24,12 +24,14 @@ export const LEVEL_BANDS: { value: CEFRLevel; covers: CEFRLevel[]; label: string
 ];
 
 /**
+ * `hint` is kept for older readers; UI shows `t.data.dailyGoalHint(minutes)`.
+ *
  * The daily word goals a learner picks from — the same four Settings offers —
  * with roughly how long each takes, so a new learner can pick by time.
  */
-export const DAILY_GOALS: { words: number; hint: string }[] = [
-  { words: 5, hint: '~3 phút' },
-  { words: 10, hint: '~5 phút' },
-  { words: 20, hint: '~10 phút' },
-  { words: 30, hint: '~15 phút' },
+export const DAILY_GOALS: { words: number; minutes: number; hint: string }[] = [
+  { words: 5, minutes: 3, hint: '~3 phút' },
+  { words: 10, minutes: 5, hint: '~5 phút' },
+  { words: 20, minutes: 10, hint: '~10 phút' },
+  { words: 30, minutes: 15, hint: '~15 phút' },
 ];

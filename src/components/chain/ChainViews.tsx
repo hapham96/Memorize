@@ -5,6 +5,7 @@ import { ArrowDown, Volume2 } from 'lucide-react';
 import { ArgumentChain, ChainRole, ChainStep } from '@/types/chain';
 import { speakWord, soundFX } from '@/lib/audio';
 import { normalizePos } from '@/lib/api/word-client';
+import { useT } from '@/i18n';
 
 export const cardClass =
   'rounded-card p-4 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm';
@@ -13,19 +14,17 @@ const buttonClass =
 export const primaryClass = `${buttonClass} bg-blue-600 border-blue-400 text-white`;
 export const secondaryClass = `${buttonClass} bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200`;
 
-const ROLES: Record<ChainRole, { label: string; tone: string; text: string }> = {
+/** Role colours; their labels live in the `chain` messages. */
+const ROLES: Record<ChainRole, { tone: string; text: string }> = {
   cause: {
-    label: 'Nguyên nhân',
     tone: 'bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/40',
     text: 'text-amber-700 dark:text-amber-300',
   },
   middle: {
-    label: 'Diễn biến',
     tone: 'bg-blue-50 dark:bg-blue-500/10 border-blue-300 dark:border-blue-500/40',
     text: 'text-blue-700 dark:text-blue-300',
   },
   result: {
-    label: 'Kết quả',
     tone: 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/40',
     text: 'text-emerald-700 dark:text-emerald-300',
   },
@@ -61,6 +60,7 @@ const Step: React.FC<{ step: ChainStep; isOpen: boolean; onToggle: () => void }>
   isOpen,
   onToggle,
 }) => {
+  const tc = useT().chain;
   const role = ROLES[step.role];
   return (
     // The headword button is the keyboard's way in; its click lands here too.
@@ -69,7 +69,7 @@ const Step: React.FC<{ step: ChainStep; isOpen: boolean; onToggle: () => void }>
       className={`rounded-2xl border-2 p-3 cursor-pointer ${role.tone}`}
     >
       <span className="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
-        {role.label}
+        {tc.roles[step.role]}
       </span>
       <div className="flex items-center gap-1">
         <button
@@ -81,7 +81,7 @@ const Step: React.FC<{ step: ChainStep; isOpen: boolean; onToggle: () => void }>
         </button>
         <button
           type="button"
-          aria-label={`Nghe ${step.headword}`}
+          aria-label={tc.listenTo(step.headword)}
           onClick={(e) => {
             e.stopPropagation();
             play(step);
@@ -149,6 +149,7 @@ const Passage: React.FC<{ text: string; steps: ChainStep[] }> = ({ text, steps }
 
 /** The passage and summary, then the whole chain from top to bottom. */
 export const ChainDiagram: React.FC<{ chain: ArgumentChain }> = ({ chain }) => {
+  const tc = useT().chain;
   const stepProps = useOpenStep();
   return (
     <div className="space-y-4">
@@ -159,7 +160,7 @@ export const ChainDiagram: React.FC<{ chain: ArgumentChain }> = ({ chain }) => {
         <p className="text-xs text-slate-600 dark:text-slate-300">{chain.summaryVi}</p>
       </div>
       <p className="text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-        Bấm vào từ để xem nghĩa, bấm loa để nghe
+        {tc.tapHint}
       </p>
       <div>
         {chain.steps.map((step, i) => (
@@ -176,7 +177,7 @@ export const ChainDiagram: React.FC<{ chain: ArgumentChain }> = ({ chain }) => {
       </div>
       {chain.leftOut.length > 0 && (
         <div className={`${cardClass} space-y-1`}>
-          <p className="text-xs font-extrabold text-slate-500">Từ không đưa vào chuỗi</p>
+          <p className="text-xs font-extrabold text-slate-500">{tc.leftOut}</p>
           {chain.leftOut.map((word) => (
             <p key={word.userWordId} className="text-sm text-slate-700 dark:text-slate-300">
               <b>{word.headword}</b>: {word.reason}
@@ -203,13 +204,14 @@ export const OrderGuess: React.FC<{
   chain: ArgumentChain;
   onDone: (rightPlaces: number) => void;
 }> = ({ chain, onDone }) => {
+  const tc = useT().chain;
   const shown = useMemo(() => scramble(chain.steps.length), [chain]);
   const [picked, setPicked] = useState<number[]>([]);
 
   return (
     <div className="space-y-3">
       <p className="text-center text-sm font-bold text-slate-700 dark:text-slate-200">
-        Theo bạn, từ nào dẫn tới từ nào? Bấm lần lượt từ nguyên nhân đến kết quả.
+        {tc.orderPrompt}
       </p>
       <div className="space-y-2">
         {shown.map((index) => {
@@ -244,7 +246,7 @@ export const OrderGuess: React.FC<{
         onClick={() => onDone(picked.filter((step, place) => step === place).length)}
         className={primaryClass}
       >
-        Xem chuỗi gợi ý
+        {tc.showSuggested}
       </button>
     </div>
   );
@@ -257,6 +259,7 @@ export const LinkFill: React.FC<{
   onComplete: () => void;
   onClose: () => void;
 }> = ({ chain, onComplete, onClose }) => {
+  const tc = useT().chain;
   const total = chain.steps.length - 1;
   const stepProps = useOpenStep();
   const bank = useMemo(() => scramble(total), [total]);
@@ -307,7 +310,7 @@ export const LinkFill: React.FC<{
       {filled < total ? (
         <div className="space-y-2">
           <p className="text-xs font-bold text-slate-500 text-center">
-            Chọn liên kết cho ô đang sáng
+            {tc.pickLink}
           </p>
           {bank
             .filter((index) => index >= filled)
@@ -329,10 +332,10 @@ export const LinkFill: React.FC<{
       ) : (
         <div className="space-y-3 text-center">
           <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
-            Đúng ngay lần đầu {total - misses.size}/{total} liên kết
+            {tc.firstTry(total - misses.size, total)}
           </p>
           <button type="button" onClick={onClose} className={primaryClass}>
-            Xem lại chuỗi
+            {tc.reviewChain}
           </button>
         </div>
       )}

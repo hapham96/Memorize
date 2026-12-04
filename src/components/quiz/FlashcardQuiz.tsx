@@ -10,6 +10,7 @@ import { vibrate } from '@/lib/celebrate';
 import { getWordMeanings } from '@/lib/word';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
+import { tNow, useT } from '@/i18n';
 
 interface FlashcardQuizProps {
   words: Word[];
@@ -26,21 +27,41 @@ interface FlashcardQuizProps {
 /** How many cards of a first run carry the how-to lines. */
 const COACHED_CARDS = 3;
 
-/** Three choices on the screen, three of SM2's Quality values underneath. */
-export const FLASHCARD_RATINGS: { quality: ReviewQuality; label: string; className: string }[] = [
+export type FlashcardRatingId = 'forgot' | 'unsure' | 'remembered';
+
+/**
+ * Three choices on the screen, three of SM2's Quality values underneath.
+ * `id` keys the label in `t.quiz.ratings`; `label` reads it in the active
+ * locale at access time, for callers that have no `t` at hand.
+ */
+export const FLASHCARD_RATINGS: {
+  quality: ReviewQuality;
+  id: FlashcardRatingId;
+  readonly label: string;
+  className: string;
+}[] = [
   {
     quality: 1,
-    label: 'Quên',
+    id: 'forgot',
+    get label() {
+      return tNow().quiz.ratings.forgot;
+    },
     className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30',
   },
   {
     quality: 3,
-    label: 'Hơi nhớ',
+    id: 'unsure',
+    get label() {
+      return tNow().quiz.ratings.unsure;
+    },
     className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
   },
   {
     quality: 5,
-    label: 'Nhớ rõ',
+    id: 'remembered',
+    get label() {
+      return tNow().quiz.ratings.remembered;
+    },
     className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
   },
 ];
@@ -75,6 +96,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   onFinish,
   isFirstRun = false,
 }) => {
+  const t = useT();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   // The self-rating just given, for Memori's reaction. Rating moves straight on
@@ -244,7 +266,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           </button>
 
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-            Từ {currentIndex + 1} / {words.length}
+            {t.quiz.progress(currentIndex + 1, words.length)}
           </span>
 
           <button
@@ -303,7 +325,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                 Flashcard • {currentWord.category}
               </span>
               <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                <RotateCw className="w-3.5 h-3.5" /> Chạm thẻ để lật
+                <RotateCw className="w-3.5 h-3.5" /> {t.quiz.tapToFlip}
               </span>
             </div>
 
@@ -319,20 +341,20 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                 onClick={handleAudio}
                 className="mt-4 px-4 py-2.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 inline-flex items-center gap-2 text-xs font-bold transition-colors"
               >
-                <Volume2 className="w-4 h-4" /> Nghe
+                <Volume2 className="w-4 h-4" /> {t.quiz.listen}
               </button>
             </div>
 
             <div className="text-center my-auto py-6">
               {hasManyMeanings && (
                 <span className="inline-block mt-3 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 border-2 border-purple-200 dark:border-purple-900">
-                  {meanings.length} nghĩa cần ôn tập
+                  {t.quiz.meaningsToReview(meanings.length)}
                 </span>
               )}
             </div>
 
             <div className="text-center text-xs text-slate-400 font-medium">
-              💡 Hãy nhẩm nghĩa trước khi xem đáp án
+              {t.quiz.recallFirst}
             </div>
           </div>
 
@@ -344,12 +366,12 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           >
             <div className="flex justify-between items-center gap-2">
               <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-clay border-blue-300 dark:border-blue-800">
-                Nghĩa và ví dụ
+                {t.quiz.meaningAndExample}
               </span>
               <div className="flex items-center gap-1">
                 {hasManyMeanings && (
                   <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                    Nghĩa {safeMeaningIndex + 1}/{meanings.length}
+                    {t.quiz.meaningOf(safeMeaningIndex + 1, meanings.length)}
                   </span>
                 )}
                 <button
@@ -393,7 +415,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                     </h3>
                     {currentMeaning?.example && (
                       <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border-blue-100">
-                        <span className="font-bold">Ví dụ:</span>{" "}
+                        <span className="font-bold">{t.quiz.example}</span>{" "}
                         <span className="italic">
                           "{currentMeaning.example}"
                         </span>
@@ -411,7 +433,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                       goToMeaning(safeMeaningIndex - 1, -1);
                     }}
                     disabled={safeMeaningIndex === 0}
-                    aria-label="Nghĩa trước"
+                    aria-label={t.quiz.previousMeaning}
                     className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                   >
                     <ChevronLeft className="w-4 h-4 stroke-[3]" />
@@ -425,7 +447,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                           e.stopPropagation();
                           goToMeaning(index, index > safeMeaningIndex ? 1 : -1);
                         }}
-                        aria-label={`Nghĩa ${index + 1}`}
+                        aria-label={t.quiz.meaningN(index + 1)}
                         className={`h-2 rounded-full transition-all ${
                           index === safeMeaningIndex
                             ? "w-5 bg-emerald-500"
@@ -441,7 +463,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                       goToMeaning(safeMeaningIndex + 1, 1);
                     }}
                     disabled={safeMeaningIndex === meanings.length - 1}
-                    aria-label="Nghĩa tiếp theo"
+                    aria-label={t.quiz.nextMeaning}
                     className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                   >
                     <ChevronRight className="w-4 h-4 stroke-[3]" />
@@ -451,7 +473,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
 
               {currentWord.mnemonic && (
                 <p className="text-xs text-center text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2 mt-3 rounded-lg border-clay border-amber-300">
-                  💡 Mẹo nhớ: {currentWord.mnemonic}
+                  {t.quiz.mnemonic(currentWord.mnemonic)}
                 </p>
               )}
             </div>
@@ -464,7 +486,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
         <div className="space-y-2 pt-2">
           {isCoached && (
             <p className="text-center text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-              Đọc từ, thử tự nhớ nghĩa trong đầu, rồi lật thẻ để kiểm tra.
+              {t.quiz.coachFront}
             </p>
           )}
           <button
@@ -472,30 +494,30 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
             className="w-full py-4 rounded-2xl bg-blue-600 border-clay border-blue-400 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-clay-lg active:scale-[0.97] active:shadow-clay-inset transition-all flex items-center justify-center gap-2"
           >
             <RotateCw className="w-4 h-4" />
-            <span>Xem đáp án</span>
+            <span>{t.quiz.showAnswer}</span>
             <KeyHint>Space</KeyHint>
           </button>
         </div>
       ) : (
         <div className="space-y-2 pt-2">
           <div className="text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-            Bạn nhớ từ này thế nào?
-            {hasManyMeanings && ` (áp dụng cho cả ${meanings.length} nghĩa)`}
+            {t.quiz.howWell}
+            {hasManyMeanings && t.quiz.appliesToAll(meanings.length)}
             {isCoached && (
               <span className="block mt-0.5 font-medium text-blue-700 dark:text-blue-300">
-                Chọn thật lòng: từ bạn quên sẽ được nhắc lại sớm hơn.
+                {t.quiz.coachRate}
               </span>
             )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {FLASHCARD_RATINGS.map(({ quality, label, className }, index) => (
+            {FLASHCARD_RATINGS.map(({ quality, id, className }, index) => (
               <button
                 key={quality}
                 type="button"
                 onClick={() => handleRating(quality)}
                 className={`py-4 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition-all flex items-center justify-center gap-2 ${className}`}
               >
-                {label}
+                {t.quiz.ratings[id]}
                 <KeyHint>{RATING_KEYS[index]}</KeyHint>
               </button>
             ))}

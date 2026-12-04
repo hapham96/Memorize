@@ -6,6 +6,7 @@ import { PracticeAnswer, PracticeQuestion, PracticeQuestionWord } from '@/types/
 import { speakWord, soundFX } from '@/lib/audio';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
+import { useT } from '@/i18n';
 
 /** What the server said about one word of the question on screen. */
 export interface PracticeResult {
@@ -47,40 +48,49 @@ function playWord(word: PracticeQuestionWord) {
 const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = ({
   word,
   large,
-}) => (
-  <button
-    type="button"
-    onClick={() => playWord(word)}
-    aria-label="Nghe phát âm"
-    className={`rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center ${large ? 'p-6' : 'p-2.5'}`}
-  >
-    <Volume2 className={large ? 'w-9 h-9' : 'w-4 h-4'} />
-  </button>
-);
+}) => {
+  const tq = useT().practice.question;
+  return (
+    <button
+      type="button"
+      onClick={() => playWord(word)}
+      aria-label={tq.listen}
+      className={`rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center ${large ? 'p-6' : 'p-2.5'}`}
+    >
+      <Volume2 className={large ? 'w-9 h-9' : 'w-4 h-4'} />
+    </button>
+  );
+};
 
 const DropButton: React.FC<{
   onClick: () => void;
   disabled: boolean;
   label?: string;
   keyHint?: string;
-}> = ({ onClick, disabled, label = 'Từ này oke rồi', keyHint }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className="mx-auto flex items-center gap-1.5 px-3 py-2 rounded-button text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40"
-  >
-    <Check className="w-3.5 h-3.5" />
-    {label}
-    {keyHint && <KeyHint>{keyHint}</KeyHint>}
-  </button>
-);
+}> = ({ onClick, disabled, label, keyHint }) => {
+  const tq = useT().practice.question;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="mx-auto flex items-center gap-1.5 px-3 py-2 rounded-button text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40"
+    >
+      <Check className="w-3.5 h-3.5" />
+      {label ?? tq.dropWord}
+      {keyHint && <KeyHint>{keyHint}</KeyHint>}
+    </button>
+  );
+};
 
-const ContinueButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button type="button" autoFocus onClick={onClick} className={primaryClass}>
-    Tiếp tục <ArrowRight className="w-4 h-4" />
-  </button>
-);
+const ContinueButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const tq = useT().practice.question;
+  return (
+    <button type="button" autoFocus onClick={onClick} className={primaryClass}>
+      {tq.continue} <ArrowRight className="w-4 h-4" />
+    </button>
+  );
+};
 
 const Flashcard: React.FC<PracticeQuestionViewProps> = ({
   question,
@@ -88,6 +98,7 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
   onAnswer,
   onDrop,
 }) => {
+  const tq = useT().practice.question;
   const [isFlipped, setIsFlipped] = useState(false);
   const word = question.words[0];
 
@@ -169,7 +180,7 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
         </div>
       ) : (
         <button type="button" onClick={flip} className={primaryClass}>
-          <RotateCw className="w-4 h-4" /> Xem đáp án <KeyHint>Space</KeyHint>
+          <RotateCw className="w-4 h-4" /> {tq.showAnswer} <KeyHint>Space</KeyHint>
         </button>
       )}
       <DropButton onClick={() => onDrop(word.userWordId)} disabled={isBusy} keyHint="→" />
@@ -185,6 +196,7 @@ const MultipleChoice: React.FC<PracticeQuestionViewProps> = ({
   onDrop,
   onContinue,
 }) => {
+  const tq = useT().practice.question;
   const word = question.words[0];
   const result = results[word.userWordId];
   const correctId = word.definitions[0].userWordDefinitionId;
@@ -192,7 +204,7 @@ const MultipleChoice: React.FC<PracticeQuestionViewProps> = ({
   return (
     <div className="space-y-3">
       <div className={`${cardClass} text-center space-y-2`}>
-        <p className="text-[11px] font-bold uppercase text-slate-400">Chọn nghĩa đúng</p>
+        <p className="text-[11px] font-bold uppercase text-slate-400">{tq.pickMeaning}</p>
         <h2 className="text-3xl font-black text-slate-900 dark:text-slate-100 break-words">
           {word.headword}
         </h2>
@@ -234,6 +246,7 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
   onDrop,
   onContinue,
 }) => {
+  const tq = useT().practice.question;
   const [picked, setPicked] = useState<number | null>(null);
   const isDone = question.words.every((w) => results[w.userWordId]);
   const active = picked !== null && !results[picked] ? picked : null;
@@ -241,7 +254,7 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
   return (
     <div className="space-y-3">
       <p className="text-center text-xs font-bold text-slate-500">
-        Nối từ với nghĩa: chọn từ trước, rồi chọn nghĩa
+        {tq.matchHint}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-2">
@@ -309,7 +322,7 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
         <DropButton
           onClick={() => onDrop(active)}
           disabled={isBusy}
-          label="Từ đang chọn oke rồi"
+          label={tq.dropPicked}
         />
       )}
     </div>
@@ -340,6 +353,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
   onDrop,
   onContinue,
 }) => {
+  const tq = useT().practice.question;
   const [value, setValue] = useState('');
   const word = question.words[0];
   const meaning = word.definitions[0];
@@ -364,20 +378,20 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
       <div className={`${cardClass} text-center space-y-3`}>
         {question.mode === 'listening' && (
           <>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Nghe rồi gõ lại từ</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{tq.listenAndType}</p>
             <SpeakButton word={word} large />
           </>
         )}
         {question.mode === 'fill_in_blank' && (
           <>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Điền vào chỗ trống</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{tq.fillBlank}</p>
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{word.sentence}</p>
             <p className="text-xs text-slate-500 dark:text-slate-300">{meaning.definition}</p>
           </>
         )}
         {question.mode === 'typing' && (
           <>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Gõ từ có nghĩa này</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{tq.typeWord}</p>
             <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
               {meaning.definition}
             </p>
@@ -386,7 +400,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
             )}
             {hint && (
               <p className="text-sm font-mono font-bold whitespace-pre-wrap break-all text-blue-600 dark:text-blue-400">
-                Gợi ý: {hint}
+                {tq.hint(hint)}
               </p>
             )}
           </>
@@ -402,15 +416,15 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-label="Câu trả lời"
-          placeholder="Gõ câu trả lời…"
+          aria-label={tq.answerLabel}
+          placeholder={tq.answerPlaceholder}
           className={`w-full text-center px-4 py-3 rounded-2xl border-clay text-base font-bold shadow-clay-inset focus:outline-none focus:ring-2 focus:ring-blue-500 ${
             result ? (result.isCorrect ? rightChoice : wrongChoice) : idleChoice
           }`}
         />
         {!result && (
           <button type="submit" disabled={!value.trim() || isBusy} className={primaryClass}>
-            Trả lời
+            {tq.submit}
           </button>
         )}
       </form>
@@ -419,7 +433,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
         <>
           {!result.isCorrect && (
             <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-red-500">
-              <X className="w-4 h-4" /> Đáp án: {word.correctAnswer}
+              <X className="w-4 h-4" /> {tq.correctAnswer(word.correctAnswer ?? '')}
             </p>
           )}
           <ContinueButton onClick={onContinue} />
@@ -432,7 +446,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
           onClick={() => onAnswer({ userWordId: word.userWordId, answer: '' })}
           className="w-full text-xs font-bold text-slate-500 dark:text-slate-400 disabled:opacity-40"
         >
-          Chưa nhớ ra, xem đáp án
+          {tq.giveUp}
         </button>
       )}
       <DropButton onClick={() => onDrop(word.userWordId)} disabled={isBusy} />

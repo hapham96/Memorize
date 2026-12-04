@@ -14,13 +14,14 @@ import {
 import { ActivityDay, LearningProgress, UserProgress } from '@/types';
 import { StatsSummary } from '@/types/stats';
 import { QueueCounts, RUN_SIZE } from '@/lib/api/review-queue-client';
-import { totalReviewsIn, WEEKDAY_LABELS, weekdayColumn } from '@/lib/activity';
+import { totalReviewsIn, weekdayColumn } from '@/lib/activity';
 import { Mascot, MascotMood } from '@/components/mascot/Mascot';
 import { MascotMoment, greetingMoment, useMascotLine } from '@/components/mascot/mascotLines';
 import { AnimatedLine } from '@/components/mascot/AnimatedLine';
 import { soundFX } from '@/lib/audio';
 import { burstConfetti, vietnamDay } from '@/lib/celebrate';
 import { hasCelebrated, markCelebrated } from '@/lib/storage';
+import { useT } from '@/i18n';
 
 /** A soft wash of colour behind the today card, by the hour on this device. */
 const DAYLIGHT_GLOW: Record<string, string> = {
@@ -78,6 +79,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onDismissNotificationRow,
   justFinishedRun = false,
 }) => {
+  const t = useT();
   const reduceMotion = useReducedMotion();
   const learnedToday = summary?.learnedToday ?? 0;
   const wordsLearned = summary
@@ -93,7 +95,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const weeklyActivity = (activity ?? []).slice(-7).map((day, i, week) => ({
     date: day.date,
     count: day.count,
-    dayLabel: WEEKDAY_LABELS[weekdayColumn(day.date)],
+    dayLabel: t.home.weekdays[weekdayColumn(day.date)],
     isToday: i === week.length - 1,
   }));
   const weeklyTotal = totalReviewsIn(weeklyActivity);
@@ -139,16 +141,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     ? {
         label:
           dueCount === null
-            ? 'Học hôm nay'
+            ? t.home.studyToday
             : dueCount > RUN_SIZE
-            ? `Học ${RUN_SIZE} từ`
-            : `Học ${dueCount} từ hôm nay`,
+            ? t.home.studyRun(RUN_SIZE)
+            : t.home.studyDueToday(dueCount),
         Icon: Brain,
         onClick: onStartReview,
       }
     : hasNoWords
-    ? { label: 'Thêm từ mới', Icon: Plus, onClick: onOpenAddWord }
-    : { label: 'Luyện thêm', Icon: BookOpen, onClick: onOpenPractice };
+    ? { label: t.home.addWords, Icon: Plus, onClick: onOpenAddWord }
+    : { label: t.home.practiceMore, Icon: BookOpen, onClick: onOpenPractice };
 
   // A soft pop on the main action (silent when sounds are off in Settings).
   const handleMain = () => {
@@ -159,14 +161,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   // One line under Memo's: what the button holds.
   const detail = !isAllDone
     ? [
-        queue?.fresh ? `${queue.fresh} từ mới` : null,
-        queue?.again ? `${queue.again} từ ôn lại` : null,
+        queue?.fresh ? t.home.freshCount(queue.fresh) : null,
+        queue?.again ? t.home.againCount(queue.again) : null,
       ]
         .filter(Boolean)
         .join(' · ')
     : hasNoWords
-    ? 'Thêm vài từ để bắt đầu'
-    : 'Xong phần hôm nay rồi. Đến ngày, app sẽ nhắc bạn ôn lại.';
+    ? t.home.addSomeToStart
+    : t.home.allDone;
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 pb-28 lg:pb-8 animate-fadeIn">
@@ -199,7 +201,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
               <main.Icon className="w-5 h-5" />
             </span>
-            <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
+            <span>{isStartingReview ? t.home.loading : main.label}</span>
             <ChevronRight className="cta-nudge w-5 h-5 stroke-[2.6px]" />
           </button>
         ) : null}
@@ -215,7 +217,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             className="w-full py-2.5 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-200"
           >
             <Sparkles className="cta-twinkle w-4 h-4 text-amber-500" />
-            Lấy thêm {moreWordCount} từ
+            {t.home.getMore(moreWordCount)}
           </button>
         )}
         {isAllDone && (
@@ -229,7 +231,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="cta-primary cta-shine py-3 px-4 rounded-button border border-white/25 text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <main.Icon className="w-4 h-4" />
-              <span>{isStartingReview ? 'Đang tải…' : main.label}</span>
+              <span>{isStartingReview ? t.home.loading : main.label}</span>
               <ChevronRight className="cta-nudge w-4 h-4 stroke-[2.6px]" />
             </button>
             {!!moreWordCount && (
@@ -243,14 +245,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="py-3 px-4 rounded-button bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-clay border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60 transition-all duration-200"
               >
                 <Sparkles className="cta-twinkle w-4 h-4 text-amber-500" />
-                {hasNoWords ? `Lấy ${moreWordCount} từ gợi ý` : `Lấy thêm ${moreWordCount} từ`}
+                {hasNoWords ? t.home.getSuggested(moreWordCount) : t.home.getMore(moreWordCount)}
               </button>
             )}
           </div>
         )}
         {!isAllDone && learning?.totalReviews === 0 && (
           <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-            Học hôm nay, mai app nhắc lại đúng từ bạn sắp quên.
+            {t.home.firstDayHint}
           </p>
         )}
         {reviewError && (
@@ -261,9 +263,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         <div className="space-y-1.5 pt-1">
           <div className="flex items-baseline justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
-            <span>Mục tiêu hôm nay</span>
+            <span>{t.home.dailyGoal}</span>
             <span className="text-slate-900 dark:text-slate-100">
-              {learnedToday}/{progress.dailyGoal} từ
+              {t.home.goalProgress(learnedToday, progress.dailyGoal)}
               {goalPercentage >= 100 && (
                 <motion.span
                   className="inline-block ml-1"
@@ -278,7 +280,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
           <div
             role="progressbar"
-            aria-label="Mục tiêu hôm nay"
+            aria-label={t.home.dailyGoal}
             aria-valuenow={goalPercentage}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -299,19 +301,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex items-center gap-3 py-2 pl-4 pr-2 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm">
           <Bell className="w-5 h-5 shrink-0 text-amber-500" />
           <span className="min-w-0 text-xs font-bold text-slate-600 dark:text-slate-300">
-            Để Memo nhắc bạn ôn từ
+            {t.home.notifyRow}
           </span>
           <button
             type="button"
             onClick={onEnableNotifications}
             className="ml-auto shrink-0 px-3 py-2 rounded-button bg-blue-600 border-clay border-blue-400 text-white font-extrabold text-xs active:scale-95 transition-all"
           >
-            Bật nhắc
+            {t.home.notifyEnable}
           </button>
           <button
             type="button"
             onClick={onDismissNotificationRow}
-            aria-label="Ẩn dòng bật nhắc"
+            aria-label={t.home.notifyDismiss}
             className="shrink-0 p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             <X className="w-4 h-4" />
@@ -334,9 +336,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <Plus className="w-5 h-5 stroke-[2.8px] transition-transform duration-300 group-hover:rotate-90" />
           </span>
           <span className="min-w-0">
-            <span className="block font-extrabold text-sm text-slate-900 dark:text-slate-100">Thêm từ mới</span>
+            <span className="block font-extrabold text-sm text-slate-900 dark:text-slate-100">{t.home.addWords}</span>
             <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Gõ từ, app tự điền phiên âm và ví dụ
+              {t.home.addWordHint}
             </span>
           </span>
           <span className="ml-auto w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center shrink-0 transition-colors group-hover:bg-blue-600">
@@ -349,11 +351,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <div className="bg-white dark:bg-slate-800 rounded-[24px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm">
         <div className="flex justify-between items-center mb-3">
           <div>
-            <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">Hoạt động tuần</h4>
-            <p className="text-[11px] text-slate-400">Số lượt ôn theo ngày</p>
+            <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{t.home.weeklyTitle}</h4>
+            <p className="text-[11px] text-slate-400">{t.home.weeklySubtitle}</p>
           </div>
           <span className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-full">
-            {weeklyTotal} lượt
+            {t.home.reviews(weeklyTotal)}
           </span>
         </div>
 
@@ -386,7 +388,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     initial={reduceMotion ? false : { scaleY: 0 }}
                     animate={{ scaleY: 1 }}
                     transition={{ type: 'spring', stiffness: 140, damping: 18, delay: 0.1 + idx * 0.07 }}
-                    title={`${item.count} lượt`}
+                    title={t.home.reviews(item.count)}
                     className={`w-full rounded-lg transition-colors duration-500 ${
                       item.count === 0
                         ? 'bg-slate-200 dark:bg-slate-700'

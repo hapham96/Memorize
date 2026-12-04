@@ -4,6 +4,7 @@ import { normalizeSRSState } from "@/lib/srs";
 import { getAsync, postAsync } from "./client";
 import { addWordsBulk, invalidateUserWordLibrary } from "./word-client";
 import { createVocabularySet } from "./category-client";
+import { tNow } from "@/i18n";
 import type { StudyAim } from "@/data/studyAims";
 import type { StarterTopic } from "@/data/starterTopics";
 
@@ -104,7 +105,7 @@ export async function giveStarterWords(
 export async function addStarterTopic(topic: StarterTopic): Promise<number> {
   let vocabularySetId: number | undefined;
   try {
-    vocabularySetId = (await createVocabularySet(topic.label)).id;
+    vocabularySetId = (await createVocabularySet(tNow().data.topics[topic.id]?.label ?? topic.label)).id;
   } catch (err) {
     console.warn("Could not create the topic's vocabulary set:", err);
   }

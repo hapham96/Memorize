@@ -6,6 +6,7 @@ import {
 import { AppSettings } from "@/lib/storage";
 import { CEFR_LEVELS } from "@/data/cefrLevels";
 import { isStudyAim } from "@/data/studyAims";
+import { isLocale, Locale } from "@/i18n/locale";
 import { FALLBACK_CATEGORY } from "./category-client";
 import { getAsync, patchAsync } from "./client";
 
@@ -94,6 +95,12 @@ function parseTheme(raw: unknown): AppSettings["theme"] | undefined {
   return theme === "light" || theme === "dark" || theme === "system" ? theme : undefined;
 }
 
+/** `vi` / `en`, tolerating case and a region (`en-US`); anything else is unknown. */
+function parseLanguage(raw: unknown): Locale | undefined {
+  const language = typeof raw === "string" ? raw.trim().toLowerCase().slice(0, 2) : "";
+  return isLocale(language) ? language : undefined;
+}
+
 /**
  * Maps a `/settings` response onto the app's own shape. Only fields the response
  * actually carried are returned, so the caller merges them over the local copy
@@ -122,6 +129,11 @@ export function mapBackendSettings(
   if (backend.studyAim !== undefined) {
     settings.studyAim = isStudyAim(backend.studyAim) ? backend.studyAim : null;
   }
+
+  // Only an actual choice is adopted: an account that never picked a language
+  // (null / missing) leaves this device following its browser or its own pick.
+  const language = parseLanguage(backend.language);
+  if (language) settings.language = language;
 
   const notification = backend.notification;
   if (notification && typeof notification === "object") {
@@ -179,6 +191,9 @@ export function mapSettingsToRequest(settings: AppSettings): UpdateSettingsReque
     // Left out entirely while the CEFR question is unanswered — see the type.
     ...(cefrLevel === undefined ? {} : { cefrLevel }),
     ...(settings.studyAim ? { studyAim: settings.studyAim } : {}),
+    // Left out while the learner has not picked one, so "follow the browser"
+    // is not pinned to whatever this device's browser happened to say.
+    ...(settings.language ? { language: settings.language } : {}),
   };
 }
 

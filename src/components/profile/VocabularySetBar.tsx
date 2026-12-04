@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/category-client';
 import { ApiError } from '@/lib/api/client';
 import { soundFX } from '@/lib/audio';
+import { useT } from '@/i18n';
 
 /** What the word list is narrowed to: one set, the Favorites, or nothing (null). */
 export type SetFilter = number | 'favorites' | null;
@@ -40,6 +41,7 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
   onSelect,
   onChanged,
 }) => {
+  const t = useT();
   // 'new' while naming a new set, 'rename' while renaming the selected one.
   const [editing, setEditing] = useState<'new' | 'rename' | null>(null);
   const [name, setName] = useState('');
@@ -67,7 +69,7 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
       setError(
         err instanceof ApiError && !err.isNetworkError && err.message
           ? err.message
-          : 'Không lưu được, kiểm tra kết nối rồi thử lại nhé.',
+          : t.library.sets.saveFailed,
       );
     } finally {
       setIsBusy(false);
@@ -98,8 +100,8 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
 
   const remove = () => {
     if (!selected) return;
-    const fallback = sets.find((set) => set.isDefault)?.name ?? 'bộ mặc định';
-    if (!confirm(`Xoá bộ "${selected.name}"? Các từ trong bộ được chuyển sang "${fallback}", không mất từ nào.`)) {
+    const fallback = sets.find((set) => set.isDefault)?.name ?? t.library.sets.defaultSet;
+    if (!confirm(t.library.sets.deleteConfirm(selected.name, fallback))) {
       return;
     }
     void run(async () => {
@@ -113,11 +115,11 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
     <div className="mb-2.5 space-y-1.5">
       <div className="flex items-center gap-1 overflow-x-auto pb-1 -mx-1 px-1">
         <button type="button" onClick={() => choose(null)} aria-pressed={filter === null} className={chipClass(filter === null)}>
-          Tất cả bộ
+          {t.library.sets.allSets}
         </button>
         <button type="button" onClick={() => choose(favoritesOnly ? null : 'favorites')} aria-pressed={favoritesOnly} className={chipClass(favoritesOnly)}>
           <Heart className={`w-3 h-3 ${favoritesOnly ? 'fill-white' : ''}`} />
-          Yêu thích
+          {t.library.favorites}
         </button>
         {sets.map((set) => (
           <button
@@ -132,7 +134,7 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
         ))}
         <button type="button" onClick={() => startEditing('new')} className={chipClass(false)}>
           <Plus className="w-3 h-3" />
-          Bộ mới
+          {t.library.sets.newSet}
         </button>
       </div>
 
@@ -142,8 +144,8 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Tên bộ từ"
-            aria-label="Tên bộ từ"
+            placeholder={t.library.sets.namePlaceholder}
+            aria-label={t.library.sets.namePlaceholder}
             className="min-w-0 flex-1 px-3 py-1.5 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
@@ -152,9 +154,9 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
             className="px-3 py-1.5 rounded-button bg-blue-600 text-white font-bold text-[11px] disabled:opacity-40 flex items-center gap-1"
           >
             {isBusy && <Loader2 className="w-3 h-3 animate-spin" />}
-            Lưu
+            {t.library.sets.save}
           </button>
-          <button type="button" onClick={() => setEditing(null)} aria-label="Huỷ" className={actionClass}>
+          <button type="button" onClick={() => setEditing(null)} aria-label={t.library.sets.cancel} className={actionClass}>
             <X className="w-3.5 h-3.5" />
           </button>
         </form>
@@ -163,13 +165,13 @@ export const VocabularySetBar: React.FC<VocabularySetBarProps> = ({
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => startEditing('rename')} disabled={isBusy} className={actionClass}>
               <Pencil className="w-3 h-3" />
-              Đổi tên
+              {t.library.sets.rename}
             </button>
             {/* The default set is where orphaned words go, so it stays. */}
             {!selected.isDefault && (
               <button type="button" onClick={remove} disabled={isBusy} className={actionClass}>
                 <Trash2 className="w-3 h-3" />
-                Xoá bộ
+                {t.library.sets.deleteSet}
               </button>
             )}
           </div>

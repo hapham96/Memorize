@@ -6,12 +6,14 @@ import { ActiveTab } from '@/types';
 import { SITE_NAME } from '@/lib/site';
 import { Mascot } from '@/components/mascot/Mascot';
 import { ContactIconRow } from '@/components/common/ContactLinks';
+import { useT } from '@/i18n';
 
-export const NAV_TABS: { id: ActiveTab; label: string; icon: LucideIcon }[] = [
-  { id: 'home', label: 'Trang chủ', icon: Home },
-  { id: 'learn', label: 'Luyện tập', icon: BookOpen },
-  { id: 'stats', label: 'Thống kê', icon: BarChart3 },
-  { id: 'profile', label: 'Cá nhân', icon: User },
+/** Tab order and icons; labels come from `nav.tabs`, keyed by the tab id. */
+export const NAV_TABS: { id: ActiveTab; icon: LucideIcon }[] = [
+  { id: 'home', icon: Home },
+  { id: 'learn', icon: BookOpen },
+  { id: 'stats', icon: BarChart3 },
+  { id: 'profile', icon: User },
 ];
 
 interface BottomNavProps {
@@ -24,9 +26,10 @@ interface BottomNavProps {
  * from `lg` up, where `SideNav` takes over.
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) => {
+  const t = useT();
   return (
     <nav
-      aria-label="Điều hướng chính"
+      aria-label={t.nav.mainNav}
       className="lg:hidden absolute bottom-[max(0.875rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-sm sm:max-w-md z-40"
     >
       <div className="clay-nav p-1.5 flex items-center justify-between gap-1">
@@ -46,7 +49,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) 
               }`}
             >
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4px]' : 'stroke-2'}`} />
-              <span className="text-[10px] mt-0.5 font-semibold tracking-tight">{tab.label}</span>
+              <span className="text-[10px] mt-0.5 font-semibold tracking-tight">{t.nav.tabs[tab.id]}</span>
             </button>
           );
         })}
@@ -67,9 +70,10 @@ export const SideNav: React.FC<SideNavProps> = ({
   onOpenAddWord,
   onOpenSettings,
 }) => {
+  const t = useT();
   return (
     <nav
-      aria-label="Điều hướng chính"
+      aria-label={t.nav.mainNav}
       className="w-60 xl:w-64 h-full flex flex-col gap-1 p-4 border-r border-white/50 dark:border-white/10 bg-white/25 dark:bg-black/10"
     >
       <div className="flex items-center gap-2.5 px-2 pt-1 pb-5">
@@ -94,7 +98,7 @@ export const SideNav: React.FC<SideNavProps> = ({
             }`}
           >
             <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4px]' : 'stroke-2'}`} />
-            {tab.label}
+            {t.nav.tabs[tab.id]}
           </button>
         );
       })}
@@ -107,7 +111,7 @@ export const SideNav: React.FC<SideNavProps> = ({
             className="clay-btn flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-3"
           >
             <Plus className="w-4 h-4" />
-            Thêm từ mới
+            {t.nav.addWord}
           </button>
         )}
         {onOpenSettings && (
@@ -117,12 +121,12 @@ export const SideNav: React.FC<SideNavProps> = ({
             className="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/5 cursor-pointer transition-colors"
           >
             <Settings className="w-5 h-5" />
-            Cài đặt
+            {t.nav.settings}
           </button>
         )}
         {/* Support and social links, always one click away on desktop. */}
         <div className="pt-3 mt-1 border-t border-white/50 dark:border-white/10">
-          <p className="px-3 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">Liên hệ hỗ trợ</p>
+          <p className="px-3 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">{t.nav.support}</p>
           <ContactIconRow className="px-1.5" />
         </div>
       </div>

@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Brain, Check, Gem, Link2, Puzzle, type LucideIcon } from 'lucide-react';
 import { BattleRequestError } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import {
   DEFAULT_STAKE_COUNT,
   type BattleConfig,
@@ -15,11 +16,12 @@ import {
 } from '@/types/battle';
 import { Chip, ErrorLine, SectionLabel } from './BattleChrome';
 
-const MODES: { mode: BattleMode; label: string; hint: string; icon: LucideIcon }[] = [
-  { mode: 'recall', label: 'Battle Recall', hint: 'Đọc định nghĩa, chọn đúng từ trong 4 đáp án.', icon: Brain },
-  { mode: 'match', label: 'Battle Match', hint: 'Đua nhau ghép 4 từ với định nghĩa của chúng.', icon: Puzzle },
-  { mode: 'chain', label: 'Word Chain', hint: 'Lần lượt nối từ bắt đầu bằng chữ cái cuối. 3 mạng.', icon: Link2 },
-  { mode: 'heist', label: 'Word Heist', hint: 'Cược từ của bạn, ôn từ của mọi người, rồi cướp chúng.', icon: Gem },
+// Mode names are product names and stay English; the hints come from `t.battle.config.modeHints`.
+const MODES: { mode: BattleMode; label: string; icon: LucideIcon }[] = [
+  { mode: 'recall', label: 'Battle Recall', icon: Brain },
+  { mode: 'match', label: 'Battle Match', icon: Puzzle },
+  { mode: 'chain', label: 'Word Chain', icon: Link2 },
+  { mode: 'heist', label: 'Word Heist', icon: Gem },
 ];
 const DURATIONS: BattleDuration[] = [60, 120, 180];
 const STAKE_COUNTS: StakeCount[] = [10, 12, 15];
@@ -46,6 +48,7 @@ interface BattleConfigPanelProps {
  * the backend rejects it.
  */
 export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }: BattleConfigPanelProps) {
+  const t = useT();
   // "By topic" with nothing ticked yet isn't a valid Word Pool, so that half-made choice stays local until a topic is picked.
   const [pickingTopics, setPickingTopics] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +69,7 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
       await onConfigure(next);
       setPickingTopics(false);
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không cập nhật được cài đặt.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.config.saveFailed);
     } finally {
       // Only the newest change decides what's shown; an older reply mustn't clobber a newer pick.
       if (request === latestRequest.current) setPending(null);
@@ -91,7 +94,7 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <SectionLabel>Chế độ</SectionLabel>
+        <SectionLabel>{t.battle.config.mode}</SectionLabel>
         <div className="grid gap-2 sm:grid-cols-2">
           {MODES.map((m) => {
             const active = config.mode === m.mode;
@@ -120,7 +123,7 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
                 </span>
                 <span className="min-w-0 pr-5">
                   <span className="block font-display text-sm font-extrabold text-slate-900 dark:text-slate-100">{m.label}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{m.hint}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t.battle.config.modeHints[m.mode]}</span>
                 </span>
                 {active && (
                   <span className="absolute right-2.5 top-2.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center">
@@ -135,12 +138,12 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
 
       {config.mode === 'chain' ? (
         <p className="clay-well p-3 text-sm text-slate-500 dark:text-slate-400">
-          Word Chain dùng bất kỳ từ tiếng Anh thật nào và kéo dài tới khi chỉ còn một người — không cần chọn bộ từ hay thời lượng.
+          {t.battle.config.chainNote}
         </p>
       ) : config.mode === 'heist' ? (
         <>
           <div className="space-y-2">
-            <SectionLabel>Số từ cược mỗi người</SectionLabel>
+            <SectionLabel>{t.battle.config.stakesPerPlayer}</SectionLabel>
             <div className="flex flex-wrap gap-2">
               {STAKE_COUNTS.map((n) => (
                 <Chip
@@ -149,49 +152,48 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
                   disabled={!isHost}
                   onClick={() => void send({ ...config, stakeCount: n })}
                 >
-                  <span className="tabular-nums">{n} từ</span>
+                  <span className="tabular-nums">{t.battle.wordCount(n)}</span>
                 </Chip>
               ))}
             </div>
           </div>
           <p className="clay-well p-3 text-sm text-slate-500 dark:text-slate-400">
-            Mọi người cược cùng số từ lấy từ thư viện của mình. Sau giai đoạn ôn tập, mỗi từ thuộc về người trả lời đúng
-            nhanh nhất. Đổi số từ sẽ mở khoá từ cược của tất cả.
+            {t.battle.config.heistNote}
           </p>
         </>
       ) : (
         <>
           <div className="space-y-2">
-            <SectionLabel>Bộ từ</SectionLabel>
+            <SectionLabel>{t.battle.config.wordPool}</SectionLabel>
             <div className="flex flex-wrap gap-2">
               <Chip active={poolKind === 'random'} disabled={!isHost} onClick={() => update({ kind: 'random' })}>
-                Ngẫu nhiên
+                {t.battle.config.random}
               </Chip>
               <Chip active={poolKind === 'topics'} disabled={!isHost} onClick={() => update({ kind: 'topics' })}>
-                Theo chủ đề
+                {t.battle.config.byTopic}
               </Chip>
             </div>
             {poolKind === 'topics' && (
               <div className="clay-well flex flex-wrap gap-2 p-2">
-                {topics === null && <p className="text-xs text-slate-400">Đang tải chủ đề…</p>}
-                {topics?.length === 0 && <p className="text-xs text-slate-400">Không tải được danh sách chủ đề.</p>}
-                {topics?.map((t) =>
-                  isHost || topicIds.includes(t.id) ? (
+                {topics === null && <p className="text-xs text-slate-400">{t.battle.config.loadingTopics}</p>}
+                {topics?.length === 0 && <p className="text-xs text-slate-400">{t.battle.config.topicsFailed}</p>}
+                {topics?.map((topic) =>
+                  isHost || topicIds.includes(topic.id) ? (
                     <Chip
-                      key={t.id}
-                      active={topicIds.includes(t.id)}
+                      key={topic.id}
+                      active={topicIds.includes(topic.id)}
                       disabled={!isHost}
-                      onClick={() => update({ kind: 'topics', topicIds: toggle(topicIds, t.id) })}
+                      onClick={() => update({ kind: 'topics', topicIds: toggle(topicIds, topic.id) })}
                     >
-                      {t.name}
+                      {topic.name}
                     </Chip>
                   ) : null,
                 )}
               </div>
             )}
-            {pickingTopics && <p className="text-xs text-slate-400">Chọn ít nhất một chủ đề.</p>}
+            {pickingTopics && <p className="text-xs text-slate-400">{t.battle.config.pickTopic}</p>}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-bold text-slate-400">Trình độ</span>
+              <span className="mr-1 text-xs font-bold text-slate-400">{t.battle.config.level}</span>
               {CEFR_LEVELS.map((level) => (
                 <Chip
                   key={level}
@@ -202,12 +204,12 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
                   {level}
                 </Chip>
               ))}
-              {cefr.length === 0 && <span className="text-xs text-slate-400">mọi trình độ</span>}
+              {cefr.length === 0 && <span className="text-xs text-slate-400">{t.battle.config.anyLevel}</span>}
             </div>
           </div>
 
           <div className="space-y-2">
-            <SectionLabel>Thời lượng</SectionLabel>
+            <SectionLabel>{t.battle.config.duration}</SectionLabel>
             <div className="flex flex-wrap gap-2">
               {DURATIONS.map((d) => (
                 <Chip
@@ -216,7 +218,7 @@ export function BattleConfigPanel({ config: saved, topics, isHost, onConfigure }
                   disabled={!isHost}
                   onClick={() => void send({ ...config, durationSeconds: d })}
                 >
-                  <span className="tabular-nums">{d / 60} phút</span>
+                  <span className="tabular-nums">{t.battle.config.minutes(d / 60)}</span>
                 </Chip>
               ))}
             </div>

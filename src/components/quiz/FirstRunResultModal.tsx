@@ -5,6 +5,7 @@ import { ArrowRight, CalendarClock } from 'lucide-react';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 import { Mascot } from '@/components/mascot/Mascot';
 import { describeDueDay } from '@/lib/dueDay';
+import { useT } from '@/i18n';
 
 export interface FirstRunResult {
   remembered: number;
@@ -27,10 +28,11 @@ interface FirstRunResultModalProps {
   onClose: () => void;
 }
 
-const TILES: { key: keyof Omit<FirstRunResult, 'nextReview'>; label: string; className: string }[] = [
-  { key: 'remembered', label: 'Nhớ rõ', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
-  { key: 'unsure', label: 'Hơi nhớ', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  { key: 'forgot', label: 'Quên', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
+/** `key` is both the tally field and the rating's label key in `t.quiz.ratings`. */
+const TILES: { key: keyof Omit<FirstRunResult, 'nextReview'>; className: string }[] = [
+  { key: 'remembered', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+  { key: 'unsure', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+  { key: 'forgot', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
 ];
 
 /**
@@ -39,6 +41,7 @@ const TILES: { key: keyof Omit<FirstRunResult, 'nextReview'>; label: string; cla
  * learner's own words, not in a tour before they have seen a card.
  */
 export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result, onClose }) => {
+  const t = useT();
   const total = result.remembered + result.unsure + result.forgot;
 
   return (
@@ -53,7 +56,7 @@ export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result
           <div className="text-center space-y-2">
             <Mascot mood="cheer" size={72} className="mx-auto" />
             <h3 id="first-run-title" className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              Bạn vừa học {total} từ đầu tiên!
+              {t.quiz.firstRun.title(total)}
             </h3>
           </div>
 
@@ -61,7 +64,7 @@ export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result
             {TILES.map((tile) => (
               <div key={tile.key} className={`rounded-2xl p-3 text-center ${tile.className}`}>
                 <span className="block text-2xl font-black">{result[tile.key]}</span>
-                <span className="block text-[11px] font-bold">{tile.label}</span>
+                <span className="block text-[11px] font-bold">{t.quiz.ratings[tile.key]}</span>
               </div>
             ))}
           </div>
@@ -69,12 +72,10 @@ export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result
           <div className="rounded-2xl bg-blue-50 dark:bg-blue-950/40 p-4 space-y-2">
             <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-slate-100">
               <CalendarClock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              {result.nextReview ? `Lần ôn tiếp theo: ${result.nextReview}` : 'Memo đã lên lịch ôn cho bạn'}
+              {result.nextReview ? t.quiz.firstRun.nextReview(result.nextReview) : t.quiz.firstRun.scheduled}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Mỗi lần bạn nhớ được, khoảng cách đến lần ôn sau sẽ dài ra: 1 ngày, rồi gần
-              1 tuần, rồi vài tuần. Từ bạn quên sẽ quay lại sớm hơn. Cứ mở app khi Memo
-              nhắc, phần còn lại để app lo.
+              {t.quiz.firstRun.explain}
             </p>
           </div>
 
@@ -83,7 +84,7 @@ export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result
             onClick={onClose}
             className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 active:scale-[0.97] text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
           >
-            <span>Tiếp tục</span>
+            <span>{t.quiz.firstRun.continue}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

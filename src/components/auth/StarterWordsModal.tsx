@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { StarterWord } from '@/lib/api/review-queue-client';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { useT } from '@/i18n';
 
 interface StarterWordsModalProps {
   words: StarterWord[];
@@ -25,6 +26,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
   onConfirm,
   onSkip,
 }) => {
+  const t = useT();
   const [picked, setPicked] = useState(() => new Set(words.map((w) => w.headword)));
 
   const toggle = (headword: string) => {
@@ -41,10 +43,10 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
         <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-[32px] p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 animate-scaleUp max-h-[90dvh] flex flex-col gap-4">
           <div className="text-center space-y-1">
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              {isMore ? 'Chọn từ mới' : 'Chọn từ để bắt đầu'}
+              {isMore ? t.onboarding.starterWords.titleMore : t.onboarding.starterWords.titleStart}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Bỏ chọn những từ bạn đã biết.
+              {t.onboarding.starterWords.subtitle}
             </p>
           </div>
 
@@ -98,7 +100,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
             }
             className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
           >
-            <span>{picked.size ? `Học ${picked.size} từ` : 'Đổi từ khác'}</span>
+            <span>{picked.size ? t.onboarding.starterWords.learn(picked.size) : t.onboarding.starterWords.swap}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button
@@ -106,7 +108,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
             onClick={onSkip}
             className="-mt-2 w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
-            {isMore ? 'Để sau' : 'Không lấy, tôi tự thêm từ'}
+            {isMore ? t.onboarding.starterWords.later : t.onboarding.starterWords.skipStart}
           </button>
         </div>
       </div>

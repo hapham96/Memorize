@@ -4,6 +4,7 @@ import React from 'react';
 import clsx from 'clsx';
 import { Brain, Check, Clock, Hash, Puzzle, Timer, Trophy } from 'lucide-react';
 import { useNow, type BattleApi } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import { formatClock, msLeft, rankByPoints } from '@/lib/battle';
 import { BandChip, BattleBand, CARD, ClockChip, SectionLabel, Standings, TimeBar, WaitingLine } from './BattleChrome';
 import { ChainArena } from './ChainArena';
@@ -15,13 +16,14 @@ const QUESTION_MS = 20_000;
 
 /** A Battle in progress — Word Chain, Word Heist, or a Battle Recall / Battle Match question round. */
 export function BattleArena({ battle, meId }: { battle: BattleApi; meId: number | null }) {
+  const t = useT();
   const { state } = battle;
   const info = state.room!.battle!;
   const me = info.participants.find((p) => p.userId === meId);
   const canPlay = !!me && !me.left && state.connection === 'connected';
 
   if (info.mode === 'heist') {
-    if (!state.heist) return <WaitingLine>Đang bày các từ cược…</WaitingLine>;
+    if (!state.heist) return <WaitingLine>{t.battle.arena.layingStakes}</WaitingLine>;
     return (
       <HeistArena
         heist={state.heist}
@@ -34,7 +36,7 @@ export function BattleArena({ battle, meId }: { battle: BattleApi; meId: number 
     );
   }
   if (info.mode === 'chain') {
-    if (!state.chain) return <WaitingLine>Đang chọn từ khởi đầu…</WaitingLine>;
+    if (!state.chain) return <WaitingLine>{t.battle.arena.pickingStarter}</WaitingLine>;
     return (
       <ChainArena
         chain={state.chain}
@@ -50,6 +52,7 @@ export function BattleArena({ battle, meId }: { battle: BattleApi; meId: number 
 
 /** Battle Recall / Battle Match: both countdowns, the live points table, and the current question. */
 function QuestionArena({ battle, meId, canAnswer }: { battle: BattleApi; meId: number | null; canAnswer: boolean }) {
+  const t = useT();
   const { state } = battle;
   const info = state.room!.battle!;
   const now = useNow(100);
@@ -78,12 +81,12 @@ function QuestionArena({ battle, meId, canAnswer }: { battle: BattleApi; meId: n
         {question && (
           <BandChip aria-live="polite">
             <Hash className="w-3.5 h-3.5" aria-hidden />
-            Câu {question.index}
+            {t.battle.arena.question(question.index)}
           </BandChip>
         )}
         <ClockChip low={battleLeft < 10_000}>
           <Timer aria-hidden />
-          <span className="sr-only">Thời gian trận còn lại </span>
+          <span className="sr-only">{t.battle.arena.battleTimeLeft}</span>
           {formatClock(battleLeft)}
         </ClockChip>
       </BattleBand>
@@ -102,7 +105,7 @@ function QuestionArena({ battle, meId, canAnswer }: { battle: BattleApi; meId: n
                     reveal ? 'text-slate-400' : questionLow ? 'animate-pulse text-red-500' : 'text-slate-800 dark:text-slate-100',
                   )}
                 >
-                  {reveal ? 'Câu tiếp theo…' : `${Math.ceil(questionLeft / 1000)} s`}
+                  {reveal ? t.battle.arena.nextQuestion : t.battle.seconds(Math.ceil(questionLeft / 1000))}
                 </p>
               </div>
               {question.mode === 'recall' ? (
@@ -126,21 +129,21 @@ function QuestionArena({ battle, meId, canAnswer }: { battle: BattleApi; meId: n
               )}
             </>
           ) : (
-            <WaitingLine>Chuẩn bị…</WaitingLine>
+            <WaitingLine>{t.battle.arena.getReady}</WaitingLine>
           )}
         </section>
 
         <section className={`${CARD} p-4 space-y-3 h-fit`}>
           <SectionLabel className="flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" aria-hidden />
-            Điểm Battle
+            {t.battle.arena.points}
           </SectionLabel>
           <div aria-live="polite">
             <Standings rows={rows} meId={meId} compact />
           </div>
           {question?.mode === 'recall' && !reveal && (
             <div className="space-y-1.5">
-              <p className="text-xs font-bold text-slate-400">Đã trả lời:</p>
+              <p className="text-xs font-bold text-slate-400">{t.battle.arena.answered}</p>
               <ul className="flex flex-wrap gap-1.5">
                 {info.participants
                   .filter((p) => !p.left)
@@ -158,7 +161,7 @@ function QuestionArena({ battle, meId, canAnswer }: { battle: BattleApi; meId: n
                       >
                         {done ? <Check className="w-3 h-3 text-emerald-500" aria-hidden /> : <Clock className="w-3 h-3" aria-hidden />}
                         {p.name}
-                        <span className="sr-only">{done ? ' (đã trả lời)' : ' (đang nghĩ)'}</span>
+                        <span className="sr-only">{done ? t.battle.arena.answeredSr : t.battle.arena.thinkingSr}</span>
                       </li>
                     );
                   })}

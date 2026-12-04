@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { Messages, useT } from '@/i18n';
 
 interface AppGuideModalProps {
   onClose: () => void;
@@ -63,19 +64,19 @@ const GuideRow: React.FC<{
 
 /** The core loop: what a word goes through from the day it is added. */
 const FLOW_STEPS = [
-  { icon: Plus, label: 'Thêm từ', tone: 'bg-blue-600 text-white' },
-  { icon: BookOpen, label: 'Luyện tập', tone: 'bg-amber-500 text-white' },
-  { icon: Brain, label: 'Ôn đúng hạn', tone: 'bg-emerald-500 text-white' },
-  { icon: Bell, label: 'Được nhắc', tone: 'bg-rose-500 text-white' },
-];
+  { icon: Plus, key: 'add', tone: 'bg-blue-600 text-white' },
+  { icon: BookOpen, key: 'practice', tone: 'bg-amber-500 text-white' },
+  { icon: Brain, key: 'review', tone: 'bg-emerald-500 text-white' },
+  { icon: Bell, key: 'remind', tone: 'bg-rose-500 text-white' },
+] as const;
 
 /** The four statuses a word shows in the library, in the order it earns them. */
 const STATE_STEPS = [
-  { label: 'Mới', tone: 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600' },
-  { label: 'Đang học', tone: 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30' },
-  { label: 'Đang ôn', tone: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30' },
-  { label: 'Thành thạo', tone: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30' },
-];
+  { key: 'new', tone: 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600' },
+  { key: 'learning', tone: 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30' },
+  { key: 'review', tone: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30' },
+  { key: 'mastered', tone: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30' },
+] as const;
 
 interface GuideSlide {
   icon: React.ElementType;
@@ -84,89 +85,89 @@ interface GuideSlide {
   body: React.ReactNode;
 }
 
-const SLIDES: GuideSlide[] = [
+/** The slides in the active language; built per render so a language switch applies at once. */
+const buildSlides = (t: Messages['guide']): GuideSlide[] => [
   {
     icon: Sparkles,
-    title: 'Chào mừng đến Memoraise!',
-    subtitle:
-      'Bạn học từ app gợi ý và từ bạn tự thêm. Đây là vòng lặp mỗi ngày:',
+    title: t.welcome.title,
+    subtitle: t.welcome.subtitle,
     body: (
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-2">
           {FLOW_STEPS.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <div key={step.label} className="flex flex-col items-center text-center gap-1.5">
+              <div key={step.key} className="flex flex-col items-center text-center gap-1.5">
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-clay-sm ${step.tone}`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-extrabold text-slate-400">{idx + 1}</span>
                 <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">
-                  {step.label}
+                  {t.flow[step.key]}
                 </span>
               </div>
             );
           })}
         </div>
         <p className="text-xs text-center text-slate-500 dark:text-slate-400 leading-relaxed px-2">
-          Chỉ cần <b className="text-slate-700 dark:text-slate-200">5–10 phút mỗi ngày</b>. App tự tính
-          khi nào bạn sắp quên một từ và đưa nó quay lại đúng lúc đó.
+          {t.welcome.noteBefore}
+          <b className="text-slate-700 dark:text-slate-200">{t.welcome.noteBold}</b>
+          {t.welcome.noteAfter}
         </p>
       </div>
     ),
   },
   {
     icon: Plus,
-    title: '1. Thêm từ vựng',
-    subtitle: 'Bấm nút + ở góc trên (hoặc trên Trang chủ) để mở form thêm từ.',
+    title: t.add.title,
+    subtitle: t.add.subtitle,
     body: (
       <div className="space-y-2.5">
-        <GuideRow icon={Search} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Gõ từ, chọn gợi ý">
-          App tự điền phiên âm IPA, loại từ, định nghĩa và câu ví dụ. Bạn chỉ cần sửa lại nghĩa theo cách mình hiểu.
+        <GuideRow icon={Search} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title={t.add.lookupTitle}>
+          {t.add.lookupBody}
         </GuideRow>
-        <GuideRow icon={FileSpreadsheet} tone="bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" title="Nhập hàng loạt từ Excel">
-          Tải file mẫu ngay trong form, điền danh sách từ rồi tải lên — thêm hàng chục từ chỉ trong một lần.
+        <GuideRow icon={FileSpreadsheet} tone="bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" title={t.add.excelTitle}>
+          {t.add.excelBody}
         </GuideRow>
-        <GuideRow icon={Zap} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title="+20 XP mỗi từ mới (tối đa 10 từ/ngày)">
-          Mỗi từ thêm vào sẽ vào hàng đợi ôn tập ngay lập tức.
+        <GuideRow icon={Zap} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.add.xpTitle}>
+          {t.add.xpBody}
         </GuideRow>
       </div>
     ),
   },
   {
     icon: BookOpen,
-    title: '2. Luyện tập',
-    subtitle: 'Ở mục Bộ từ, chọn cả bộ hoặc từng từ rồi bấm Luyện ngay. Từ chưa đến hạn vẫn luyện được; từ đang chờ ôn thì ôn ở Trang chủ.',
+    title: t.practice.title,
+    subtitle: t.practice.subtitle,
     body: (
       <div className="space-y-2.5">
-        <GuideRow icon={Layers} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Flashcard">
-          Lật thẻ, nghe phát âm, tự chấm mức độ nhớ — cách tốt nhất để học từ mới.
+        <GuideRow icon={Layers} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title={t.practice.flashcardTitle}>
+          {t.practice.flashcardBody}
         </GuideRow>
-        <GuideRow icon={ListChecks} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title="Trắc nghiệm, nối cặp & gõ từ">
-          Chọn nghĩa đúng, nối từ với nghĩa, điền chỗ trống hoặc gõ từ theo nghĩa.
+        <GuideRow icon={ListChecks} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title={t.practice.quizTitle}>
+          {t.practice.quizBody}
         </GuideRow>
-        <GuideRow icon={Headphones} tone="bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300" title="Nghe">
-          Nghe phát âm rồi gõ lại từ — luyện tai và chính tả cùng lúc.
+        <GuideRow icon={Headphones} tone="bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300" title={t.practice.listenTitle}>
+          {t.practice.listenBody}
         </GuideRow>
-        <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title="Chuỗi nhớ">
-          Chọn 3–8 từ, AI nối chúng thành chuỗi nguyên nhân → kết quả để nhớ cùng nhau.
+        <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title={t.practice.chainTitle}>
+          {t.practice.chainBody}
         </GuideRow>
-        <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title="Battle Game">
-          Đấu từ vựng trực tiếp với 1–3 bạn bè qua mã phòng.
+        <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.battleTitle}>
+          {t.practice.battleBody}
         </GuideRow>
       </div>
     ),
   },
   {
     icon: Brain,
-    title: '3. Ôn tập hoạt động thế nào?',
-    subtitle:
-      'Nút "Học N từ hôm nay" ở Trang chủ dùng thuật toán lặp lại ngắt quãng (SM-2): bạn ôn một từ ngay trước khi sắp quên nó.',
+    title: t.srs.title,
+    subtitle: t.srs.subtitle,
     body: (
       <div className="space-y-3.5">
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Lật thẻ rồi tự chấm
+            {t.srs.rateHeading}
           </p>
           <div className="grid grid-cols-3 gap-1">
             {FLASHCARD_RATINGS.map(({ quality, label, className }) => (
@@ -177,20 +178,20 @@ const SLIDES: GuideSlide[] = [
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-semibold leading-snug">
             <div className="rounded-xl px-2.5 py-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300">
-              Quên: từ quay lại từ đầu
+              {t.srs.forgot}
             </div>
             <div className="rounded-xl px-2.5 py-1.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-              Hơi nhớ, Nhớ rõ: khoảng cách giãn dần
+              {t.srs.remembered}
             </div>
           </div>
         </div>
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Lịch ôn khi bạn nhớ tốt
+            {t.srs.scheduleHeading}
           </p>
           <div className="flex items-center justify-between gap-1 px-1">
-            {['1 ngày', '6 ngày', '~2 tuần', '~1 tháng+'].map((gap, idx, arr) => (
+            {t.srs.gaps.map((gap, idx, arr) => (
               <React.Fragment key={gap}>
                 <span className="text-[11px] font-extrabold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/10 rounded-full px-2 py-0.5 whitespace-nowrap">
                   {gap}
@@ -200,26 +201,28 @@ const SLIDES: GuideSlide[] = [
             ))}
           </div>
           <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-relaxed px-1">
-            Nhớ càng rõ, lần ôn sau càng xa. Hãy chấm thật lòng — chấm sai chỉ khiến bạn quên nhanh hơn.
+            {t.srs.scheduleNote}
           </p>
         </div>
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Trạng thái của một từ
+            {t.srs.statesHeading}
           </p>
           <div className="flex items-center justify-between gap-1">
             {STATE_STEPS.map((s, idx) => (
-              <React.Fragment key={s.label}>
+              <React.Fragment key={s.key}>
                 <span className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full border-2 whitespace-nowrap ${s.tone}`}>
-                  {s.label}
+                  {t.states[s.key]}
                 </span>
                 {idx < STATE_STEPS.length - 1 && <ArrowRight className="w-3 h-3 text-slate-400 flex-shrink-0" />}
               </React.Fragment>
             ))}
           </div>
           <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-relaxed px-1">
-            Khi khoảng cách ôn đạt từ 180 ngày trở lên, từ được tính là <b>Thành thạo</b>.
+            {t.srs.masteredBefore}
+            <b>{t.srs.masteredBold}</b>
+            {t.srs.masteredAfter}
           </p>
         </div>
       </div>
@@ -227,35 +230,47 @@ const SLIDES: GuideSlide[] = [
   },
   {
     icon: Bell,
-    title: '4. Nhắc nhở & tiến độ',
-    subtitle: 'Bạn không cần nhớ lịch ôn — app sẽ nhắc khi có từ đến hạn.',
+    title: t.reminders.title,
+    subtitle: t.reminders.subtitle,
     body: (
       <div className="space-y-2.5">
-        <GuideRow icon={Bell} tone="bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300" title="Bật thông báo">
-          Vào Cài đặt (biểu tượng bánh răng) → bật thông báo và chọn tần suất nhắc. Trong app sẽ hiện thẻ nhắc khi có từ cần ôn.
+        <GuideRow icon={Bell} tone="bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300" title={t.reminders.notifyTitle}>
+          {t.reminders.notifyBody}
         </GuideRow>
-        <GuideRow icon={Flame} tone="bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-300" title="Chuỗi ngày & XP">
-          Học mỗi ngày để giữ streak. +5 XP mỗi nghĩa nhớ đúng (kể cả flashcard), +10 XP khi xong một vòng luyện có từ 5 lượt ôn, lên cấp mỗi 300 XP.
+        <GuideRow icon={Flame} tone="bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-300" title={t.reminders.streakTitle}>
+          {t.reminders.streakBody}
         </GuideRow>
-        <GuideRow icon={BarChart3} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Thống kê & đua top">
-          Xem số từ đã học, đang ôn, đã thành thạo và hoạt động 7 ngày gần nhất. Bảng xếp hạng Top 10 tính điểm theo tháng và làm mới vào đầu mỗi tháng — học đều để giữ chỗ trên bảng!
+        <GuideRow icon={BarChart3} tone="bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title={t.reminders.statsTitle}>
+          {t.reminders.statsBody}
         </GuideRow>
-        <GuideRow icon={User} tone="bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" title="Cá nhân → Kho từ">
-          Tìm, sửa nghĩa, xoá từ và xuất toàn bộ kho từ ra Excel.
+        <GuideRow icon={User} tone="bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" title={t.reminders.libraryTitle}>
+          {t.reminders.libraryBody}
         </GuideRow>
       </div>
     ),
   },
   {
     icon: Rocket,
-    title: 'Sẵn sàng rồi!',
-    subtitle: 'Hãy bắt đầu bằng việc thêm vài từ bạn đang muốn học.',
+    title: t.ready.title,
+    subtitle: t.ready.subtitle,
     body: (
       <div className="space-y-2.5">
         <div className="rounded-2xl p-4 bg-blue-50 dark:bg-blue-950/40 border-2 border-blue-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-1.5">
-          <p>💡 Mẹo: thêm khoảng <b>5–10 từ</b> rồi học bằng Flashcards trước.</p>
-          <p>📅 Sau đó mỗi ngày bấm nút <b>Học</b> ở Trang chủ để học hết các từ đến hạn.</p>
-          <p>⚙️ Bạn có thể xem lại hướng dẫn này bất cứ lúc nào trong <b>Cài đặt</b>.</p>
+          <p>
+            {t.ready.tip1Before}
+            <b>{t.ready.tip1Bold}</b>
+            {t.ready.tip1After}
+          </p>
+          <p>
+            {t.ready.tip2Before}
+            <b>{t.ready.tip2Bold}</b>
+            {t.ready.tip2After}
+          </p>
+          <p>
+            {t.ready.tip3Before}
+            <b>{t.ready.tip3Bold}</b>
+            {t.ready.tip3After}
+          </p>
         </div>
       </div>
     ),
@@ -270,22 +285,24 @@ const SLIDES: GuideSlide[] = [
  * Steps by the arrows, ←/→, a swipe or the dots; Esc and the X close it.
  */
 export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirstWord }) => {
+  const t = useT();
+  const slides = useMemo(() => buildSlides(t.guide), [t.guide]);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const touchStartX = useRef<number | null>(null);
 
-  const isLast = index === SLIDES.length - 1;
-  const slide = SLIDES[index];
+  const isLast = index === slides.length - 1;
+  const slide = slides[index];
   const Icon = slide.icon;
 
   const goTo = useCallback(
     (next: number) => {
-      const clamped = Math.max(0, Math.min(SLIDES.length - 1, next));
+      const clamped = Math.max(0, Math.min(slides.length - 1, next));
       if (clamped === index) return;
       setDirection(clamped > index ? 1 : -1);
       setIndex(clamped);
     },
-    [index]
+    [index, slides.length]
   );
 
   useEffect(() => {
@@ -316,17 +333,17 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Hướng dẫn sử dụng"
+          aria-label={t.guide.dialogLabel}
           className="w-full max-w-md sm:max-w-lg bg-white dark:bg-slate-800 rounded-[32px] shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 animate-scaleUp max-h-[90dvh] flex flex-col overflow-hidden"
         >
           {/* Header: progress + close */}
           <div className="flex items-center justify-between px-6 pt-5 md:px-8">
             <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-              Hướng dẫn · {index + 1}/{SLIDES.length}
+              {t.guide.progress(index + 1, slides.length)}
             </span>
             <button
               onClick={onClose}
-              aria-label="Đóng hướng dẫn"
+              aria-label={t.guide.close}
               className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"
             >
               <X className="w-5 h-5" />
@@ -369,11 +386,11 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
           {/* Footer: dots + navigation */}
           <div className="px-6 pb-6 pt-3 md:px-8 space-y-3 border-t-2 border-blue-50 dark:border-slate-700/60">
             <div className="flex justify-center gap-2">
-              {SLIDES.map((s, idx) => (
+              {slides.map((s, idx) => (
                 <button
-                  key={s.title}
+                  key={idx}
                   onClick={() => goTo(idx)}
-                  aria-label={`Trang ${idx + 1}`}
+                  aria-label={t.guide.page(idx + 1)}
                   className={`h-2 rounded-full transition-all duration-300 ${
                     idx === index ? 'w-8 bg-blue-600 dark:bg-blue-400' : 'w-2 bg-slate-300 dark:bg-slate-700'
                   }`}
@@ -388,13 +405,13 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
                   className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 active:shadow-clay-inset active:scale-[0.97] text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Thêm từ đầu tiên</span>
+                  <span>{t.guide.addFirstWord}</span>
                 </button>
                 <button
                   onClick={onClose}
                   className="w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
-                  Để sau, tôi tự khám phá
+                  {t.guide.later}
                 </button>
               </div>
             ) : (
@@ -402,7 +419,7 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
                 {index > 0 ? (
                   <button
                     onClick={() => goTo(index - 1)}
-                    aria-label="Trang trước"
+                    aria-label={t.guide.previous}
                     className="px-4 py-3.5 rounded-button bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-blue-100 dark:border-slate-700 transition-all"
                   >
                     <ArrowLeft className="w-4 h-4" />
@@ -412,14 +429,14 @@ export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirs
                     onClick={onClose}
                     className="px-4 py-3.5 rounded-button text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                   >
-                    Bỏ qua
+                    {t.guide.skip}
                   </button>
                 )}
                 <button
                   onClick={() => goTo(index + 1)}
                   className="flex-1 py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 active:shadow-clay-inset active:scale-[0.97] text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
                 >
-                  <span>Tiếp tục</span>
+                  <span>{t.guide.next}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

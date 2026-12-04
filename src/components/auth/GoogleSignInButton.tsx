@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useLocale, useT } from '@/i18n';
 
 /** Unset → the button is not rendered at all; there is no fake sign-in. */
 export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
@@ -97,6 +98,8 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   isRegister,
   disabled = false,
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState(false);
   // GIS keeps the first callback it was given, so it calls through a ref to
@@ -133,7 +136,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           // GIS takes a fixed pixel width (max 400), not a CSS length; matching
           // the visible button's width keeps the whole face clickable.
           width: Math.min(400, Math.round(container.getBoundingClientRect().width) || 320),
-          locale: 'vi',
+          locale,
         });
         setIsReady(true);
       })
@@ -145,11 +148,11 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isRegister]);
+  }, [isRegister, locale]);
 
   if (!GOOGLE_CLIENT_ID) return null;
 
-  const label = isRegister ? 'Đăng ký bằng Google' : 'Đăng nhập bằng Google';
+  const label = isRegister ? t.auth.googleRegister : t.auth.googleLogin;
 
   return (
     <div

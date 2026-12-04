@@ -12,6 +12,8 @@ import { ForgotPasswordScreen } from './PasswordReset';
 import { AuthMascot, AuthMascotPose } from '@/components/mascot/AuthMascot';
 import { useMascotMotion } from '@/lib/mascot-motion';
 import { useMascotLine } from '@/components/mascot/mascotLines';
+import { Locale, useT } from '@/i18n';
+import { LanguageSwitch } from '@/components/common/LanguageSwitch';
 
 interface AuthScreenProps {
   /**
@@ -29,13 +31,19 @@ interface AuthScreenProps {
   ) => void;
   onBack: () => void;
   initialMode?: 'login' | 'register';
+  /** The UI language, pickable here before the learner reaches Settings. */
+  language: Locale;
+  onChangeLanguage: (language: Locale) => void;
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   onLoginSuccess,
   onBack,
   initialMode = 'login',
+  language,
+  onChangeLanguage,
 }) => {
+  const t = useT();
   const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -119,15 +127,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     const trimmedPassword = password.trim();
     if (!trimmedPassword) {
       setPassword(trimmedPassword);
-      setError('Vui lòng nhập mật khẩu.');
+      setError(t.auth.errors.passwordRequired);
       return;
     }
     if (isRegister && trimmedPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`);
+      setError(t.auth.errors.passwordTooShort(MIN_PASSWORD_LENGTH));
       return;
     }
     if (isRegister && trimmedPassword !== confirmPassword.trim()) {
-      setError('Mật khẩu xác nhận không khớp.');
+      setError(t.auth.errors.passwordMismatch);
       return;
     }
 
@@ -155,11 +163,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (err instanceof ApiError && err.isNetworkError) {
       // No offline bypass: every feature needs the account, so the only way
       // forward is to retry once the server is reachable.
-      setError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      setError(t.auth.errors.network);
     } else if (err instanceof ApiError) {
       setError(err.message);
     } else {
-      setError('Đã có lỗi xảy ra. Vui lòng thử lại.');
+      setError(t.auth.errors.generic);
     }
   };
 
@@ -192,8 +200,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           onClick={onBack}
           className="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
         >
-          ← Quay lại
+          {t.auth.back}
         </button>
+        <LanguageSwitch value={language} onChange={onChangeLanguage} size="compact" />
       </div>
 
       {/* Form Container */}
@@ -203,12 +212,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <AuthMascot pose={mascotPose} lookX={lookX} bubble={greeting} />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {isRegister ? 'Tạo tài khoản' : 'Chào mừng trở lại'}
+            {isRegister ? t.auth.titleRegister : t.auth.titleLogin}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {isRegister
-              ? 'Tạo tài khoản để cùng Memo xây dựng kho từ của riêng bạn'
-              : 'Đăng nhập để tiếp tục cùng Memo ôn tập từ vựng'}
+            {isRegister ? t.auth.subtitleRegister : t.auth.subtitleLogin}
           </p>
         </div>
 
@@ -218,7 +225,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <User className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Họ và tên"
+                placeholder={t.auth.namePlaceholder}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 {...watch('name')}
@@ -232,7 +239,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
             <input
               type="email"
-              placeholder="Địa chỉ email"
+              placeholder={t.auth.emailPlaceholder}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               {...watch('email')}
@@ -245,7 +252,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
             <input
               type={showPassword ? 'text' : 'password'}
-              placeholder={isRegister ? `Mật khẩu (tối thiểu ${MIN_PASSWORD_LENGTH} ký tự)` : 'Mật khẩu'}
+              placeholder={isRegister ? t.auth.passwordPlaceholderRegister(MIN_PASSWORD_LENGTH) : t.auth.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               {...watch('password')}
@@ -258,7 +265,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               {...keepFieldFocus('password')}
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
               className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -270,7 +277,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
-                placeholder="Nhập lại mật khẩu"
+                placeholder={t.auth.confirmPlaceholder}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 {...watch('confirm')}
@@ -282,7 +289,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 {...keepFieldFocus('confirm')}
-                aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={showConfirmPassword ? t.auth.hidePassword : t.auth.showPassword}
                 className="absolute right-2 top-1.5 p-2 rounded-input text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -300,7 +307,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 }}
                 className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
               >
-                Quên mật khẩu?
+                {t.auth.forgotPasswordLink}
               </button>
             </div>
           )}
@@ -320,11 +327,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{isRegister ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…'}</span>
+                <span>{isRegister ? t.auth.submittingRegister : t.auth.submittingLogin}</span>
               </>
             ) : (
               <>
-                <span>{isRegister ? 'Tạo tài khoản' : 'Đăng nhập'}</span>
+                <span>{isRegister ? t.auth.submitRegister : t.auth.submitLogin}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -336,21 +343,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <div className="max-w-sm mx-auto mt-5">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">hoặc</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t.auth.or}</span>
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
             </div>
             <GoogleSignInButton
               isRegister={isRegister}
               disabled={isSubmitting}
               onCredential={handleGoogleCredential}
-              onLoadError={() => setError('Không tải được đăng nhập Google. Bạn vẫn có thể dùng email.')}
+              onLoadError={() => setError(t.auth.errors.googleLoad)}
             />
           </div>
         )}
 
         <p className="text-[11px] text-center text-slate-400 mt-5 max-w-sm mx-auto leading-relaxed">
-          Kho từ và tiến độ ôn tập được lưu theo tài khoản, nên bạn cần đăng nhập
-          để sử dụng ứng dụng.
+          {t.auth.accountNote}
         </p>
       </div>
 
@@ -361,9 +367,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           className="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
         >
           {isRegister ? (
-            <>Đã có tài khoản? <span className="font-bold underline">Đăng nhập</span></>
+            <>{t.auth.hasAccount} <span className="font-bold underline">{t.auth.switchToLogin}</span></>
           ) : (
-            <>Chưa có tài khoản? <span className="font-bold underline">Đăng ký ngay</span></>
+            <>{t.auth.noAccount} <span className="font-bold underline">{t.auth.switchToRegister}</span></>
           )}
         </button>
       </div>

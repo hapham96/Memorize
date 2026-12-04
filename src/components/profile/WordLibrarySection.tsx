@@ -30,7 +30,7 @@ import {
   readCachedUserWordLibrary,
   searchUserWords,
 } from '@/lib/api/word-client';
-import { SRS_STATE_LABELS, exportWordsToExcel } from '@/lib/wordExcel';
+import { exportWordsToExcel } from '@/lib/wordExcel';
 import { soundFX } from '@/lib/audio';
 import { trackEvent } from '@/lib/analytics';
 import { getWordMeanings } from '@/lib/word';
@@ -42,6 +42,7 @@ import { FavoriteButton } from '@/components/common/FavoriteButton';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { moveWordsToSet } from '@/lib/api/category-client';
 import { VocabularySetBar, type SetFilter } from './VocabularySetBar';
+import { intlLocale, Locale, Messages, useLocale, useT } from '@/i18n';
 
 interface WordLibrarySectionProps {
   /**
@@ -95,13 +96,7 @@ const STATE_PILLS: Record<SRSState, string> = {
 };
 
 /** The status filter's options, in the order the SRS ladder runs. */
-const STATUS_FILTERS: Array<{ value: SRSState | 'all'; label: string }> = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'new', label: SRS_STATE_LABELS.new },
-  { value: 'learning', label: SRS_STATE_LABELS.learning },
-  { value: 'review', label: SRS_STATE_LABELS.review },
-  { value: 'mastered', label: SRS_STATE_LABELS.mastered },
-];
+const STATUS_FILTERS: Array<SRSState | 'all'> = ['all', 'new', 'learning', 'review', 'mastered'];
 
 /** How long typing settles before the term is sent to `GET /words?search=`. */
 const SEARCH_DEBOUNCE_MS = 350;
@@ -114,7 +109,7 @@ const COMPACT_PAGE_SIZE = 30;
  *
  * A word the backend has never scheduled — a local-only one, or a row that
  * reported no status — is new, not stateless: it has to land under some chip or
- * "Tất cả" would count more words than the four chips together.
+ * "All" would count more words than the four chips together.
  */
 function filterState(item: UserWordListItem): SRSState {
   return item.state ?? 'new';
@@ -169,24 +164,29 @@ function withLocalOnly(
 }
 
 /** `HH:MM` of the moment the cached copy was read. */
-function formatFetchedAt(timestamp: number): string | null {
+function formatFetchedAt(timestamp: number, locale: Locale): string | null {
   if (!timestamp) return null;
   const date = new Date(timestamp);
   return Number.isNaN(date.getTime())
     ? null
-    : date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    : date.toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
  * When a row comes back for review. A new word has no schedule yet; a date
  * already past reads as due today, and is the one shown in amber.
  */
-function dueLabel(item: UserWordListItem): { text: string; isDue: boolean } | null {
-  if (filterState(item) === 'new') return { text: 'Chưa học', isDue: false };
+function dueLabel(
+  item: UserWordListItem,
+  t: Messages,
+): { text: string; isDue: boolean } | null {
+  if (filterState(item) === 'new') return { text: t.library.notLearnt, isDue: false };
   const day = describeDueDay(item.dueAt);
   if (!day) return null;
   const days = daysFromToday(item.dueAt) ?? 1;
-  return days <= 0 ? { text: 'Cần ôn hôm nay', isDue: true } : { text: `Ôn ${day}`, isDue: false };
+  return days <= 0
+    ? { text: t.library.dueToday, isDue: true }
+    : { text: t.library.dueOn(day), isDue: false };
 }
 
 const iconButtonShape = 'p-2 rounded-button border-2 transition-all disabled:opacity-40';
@@ -211,6 +211,9 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
   onSetsChanged,
   onOpenAddWord,
 }) => {
+  const t = useT();
+  const l = t.library;
+  const locale = useLocale();
   const [setFilter, setSetFilter] = useState<SetFilter>(null);
   // The secondary filters (sets, Favorites) live behind the filter button.
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -392,8 +395,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
     setFilter === null
       ? null
       : setFilter === 'favorites'
-        ? 'Yêu thích'
-        : vocabularySets.find((set) => set.id === setFilter)?.name ?? 'Bộ từ';
+        ? l.favorites
+        : vocabularySets.find((set) => set.id === setFilter)?.name ?? l.setFallback;
 
   /** Re-reads sets and library, then repaints from the fresh cache. */
   const refreshAfterSetChange = async () => {
@@ -428,7 +431,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       await refreshAfterSetChange();
     } catch (err) {
       console.warn('Could not move words:', err);
-      setBulkError('Không chuyển được, kiểm tra kết nối rồi thử lại nhé.');
+      setBulkError(l.moveFailed);
     } finally {
       setIsBulkBusy(false);
     }
@@ -443,7 +446,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
   /** One request per word: the API deletes words one at a time. */
   const deletePicked = async () => {
     if (!pickedIds.length || isBulkBusy) return;
-    if (!confirm(`Xoá ${pickedIds.length} từ? Lịch ôn của các từ này cũng bị xoá, không hoàn tác được.`)) {
+    if (!confirm(l.deleteConfirm(pickedIds.length))) {
       return;
     }
     setIsBulkBusy(true);
@@ -465,7 +468,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       stopPicking();
     } else {
       setPicked(new Set(pickedIds.filter((id) => !gone.has(id))));
-      setBulkError(`Không xoá được ${pickedIds.length - deleted.length} từ, thử lại nhé.`);
+      setBulkError(l.deleteFailed(pickedIds.length - deleted.length));
     }
   };
 
@@ -485,7 +488,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
   );
   const rangeStart = rows.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + rows.length - 1;
-  const cacheLabel = isFromCache ? formatFetchedAt(fetchedAt) : null;
+  const cacheLabel = isFromCache ? formatFetchedAt(fetchedAt, locale) : null;
 
   /**
    * The rows an export writes. The result set is already in state, so the sheet
@@ -506,7 +509,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
     setExportError(null);
     const count = exportItemsFor(onlyPicked).length;
     if (count === 0) {
-      setExportError(isFiltering ? 'Không có từ nào khớp bộ lọc để xuất.' : 'Chưa có từ nào để xuất.');
+      setExportError(isFiltering ? l.exportNoMatches : l.exportNothing);
       return;
     }
     setExportRequest({ onlyPicked, count });
@@ -521,7 +524,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       exportWordsToExcel(exportItems);
       trackEvent('export_words', { count: exportItems.length, filtered: isFiltering || onlyPicked });
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Không xuất được file Excel.');
+      setExportError(err instanceof Error ? err.message : l.exportFailed);
     }
   };
 
@@ -639,11 +642,11 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
         <div className="min-w-0">
           <h3 className="font-display font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <BookMarked className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-            <span className="truncate">Kho từ vựng</span>
+            <span className="truncate">{l.title}</span>
           </h3>
           {/* Says out loud that nothing was requested, and offers the way to. */}
           {!isLoading && cacheLabel && (
-            <p className="text-[10px] text-slate-400 mt-0.5">Dữ liệu đã lưu · cập nhật {cacheLabel}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">{l.cachedAt(cacheLabel)}</p>
           )}
         </div>
 
@@ -651,8 +654,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
           <button
             onClick={handleRefresh}
             disabled={isLoading}
-            aria-label="Tải lại danh sách từ"
-            title="Tải lại từ máy chủ"
+            aria-label={l.refresh}
+            title={l.refreshTitle}
             className={iconButton}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -660,8 +663,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
           <button
             onClick={toggleCompact}
             aria-pressed={isCompact}
-            aria-label={isCompact ? 'Xem dạng thẻ' : 'Xem dạng gọn'}
-            title={isCompact ? 'Xem dạng thẻ' : 'Xem dạng gọn'}
+            aria-label={isCompact ? l.cardView : l.compactView}
+            title={isCompact ? l.cardView : l.compactView}
             className={iconButton}
           >
             {isCompact ? <LayoutList className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
@@ -669,8 +672,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
           <button
             onClick={() => requestExport()}
             disabled={isLoading}
-            aria-label="Xuất Excel"
-            title="Xuất Excel những từ đang hiển thị"
+            aria-label={l.exportExcel}
+            title={l.exportExcelTitle}
             className="p-2 rounded-button bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-2 border-emerald-500/25 transition-all disabled:opacity-60"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -696,15 +699,15 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                 setActiveQuery(query.trim());
               }
             }}
-            placeholder="Tìm theo từ hoặc nghĩa…"
-            aria-label="Tìm theo từ hoặc nghĩa"
+            placeholder={l.searchPlaceholder}
+            aria-label={l.searchLabel}
             className="w-full pl-8 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {query && (
             <button
               type="button"
               onClick={handleClearQuery}
-              aria-label="Xóa từ khóa tìm kiếm"
+              aria-label={l.clearSearch}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
@@ -718,8 +721,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             setIsFilterOpen((prev) => !prev);
           }}
           aria-expanded={isFilterOpen}
-          aria-label="Bộ lọc khác"
-          title="Lọc theo bộ từ, Yêu thích"
+          aria-label={l.moreFilters}
+          title={l.moreFiltersTitle}
           className={`relative ${isFilterOpen ? iconButtonOn : iconButton}`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -750,7 +753,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             >
               {setFilter === 'favorites' && <Heart className="w-3 h-3 fill-white" />}
               <span className="max-w-40 truncate">{scopeLabel}</span>
-              <X className="w-3 h-3" aria-label="Bỏ lọc" />
+              <X className="w-3 h-3" aria-label={l.removeFilter} />
             </button>
           </div>
         )
@@ -759,16 +762,16 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       {/* Status filter, the one main row — applied to the rows in hand, not a
           second request: `GET /words` has no status parameter. */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1 mb-2 -mx-1 px-1">
-        {STATUS_FILTERS.map((option) => {
-          const isActive = statusFilter === option.value;
-          const count = option.value === 'all' ? inScope.length : statusCounts[option.value];
+        {STATUS_FILTERS.map((value) => {
+          const isActive = statusFilter === value;
+          const count = value === 'all' ? inScope.length : statusCounts[value];
           return (
             <button
-              key={option.value}
+              key={value}
               type="button"
               onClick={() => {
                 soundFX.playPop();
-                setStatusFilter(option.value);
+                setStatusFilter(value);
               }}
               aria-pressed={isActive}
               className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border-2 transition-all ${
@@ -777,13 +780,13 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                   : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'
               }`}
             >
-              {option.value !== 'all' && (
+              {value !== 'all' && (
                 <span
                   aria-hidden
-                  className={`w-2 h-2 rounded-full ${isActive ? 'bg-white' : STATE_DOTS[option.value]}`}
+                  className={`w-2 h-2 rounded-full ${isActive ? 'bg-white' : STATE_DOTS[value]}`}
                 />
               )}
-              <span>{option.label}</span>
+              <span>{value === 'all' ? l.all : l.states[value]}</span>
               {items !== null && (
                 <span className={isActive ? 'text-blue-200' : 'text-slate-400'}>{count}</span>
               )}
@@ -799,13 +802,13 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
           <span className="truncate">
             {isLoading
               ? activeQuery
-                ? 'Đang tìm từ…'
-                : 'Đang tải danh sách từ…'
+                ? l.searching
+                : l.loadingList
               : rows.length === 0
                 ? isFiltering
-                  ? 'Không có từ nào khớp'
-                  : 'Chưa có từ nào'
-                : `${total} ${isFiltering ? 'kết quả' : 'từ'} · ${rangeStart}–${rangeEnd}`}
+                  ? l.noMatches
+                  : l.noWords
+                : l.summary(total, isFiltering, rangeStart, rangeEnd)}
           </span>
         </p>
         {picked === null && pickable.length > 0 && (
@@ -818,7 +821,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             className="shrink-0 flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400"
           >
             <ListChecks className="w-3.5 h-3.5" />
-            Chọn nhiều
+            {l.pickMany}
           </button>
         )}
       </div>
@@ -827,7 +830,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       {picked !== null && (
         <div className="sticky top-0 z-10 mb-3 p-2 rounded-2xl bg-white dark:bg-slate-800 border-clay border-blue-300 dark:border-slate-600 shadow-clay-sm space-y-2">
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-            <span className="text-slate-700 dark:text-slate-200">Đã chọn {picked.size}</span>
+            <span className="text-slate-700 dark:text-slate-200">{l.pickedCount(picked.size)}</span>
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -836,10 +839,10 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                 }
                 className="text-blue-600 dark:text-blue-400"
               >
-                {picked.size === pickable.length ? 'Bỏ chọn hết' : `Chọn cả ${pickable.length}`}
+                {picked.size === pickable.length ? l.unpickAll : l.pickAll(pickable.length)}
               </button>
               <button type="button" onClick={stopPicking} className="text-slate-500">
-                Xong
+                {l.done}
               </button>
             </div>
           </div>
@@ -851,18 +854,18 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               className={`${barButton} bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25`}
             >
               <Heart className={`w-3.5 h-3.5 ${allPickedFavorite ? '' : 'fill-current'}`} />
-              {allPickedFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+              {allPickedFavorite ? l.unfavorite : l.favorites}
             </button>
             {vocabularySets.length > 1 && (
               <select
                 value=""
                 disabled={picked.size === 0 || isBulkBusy}
                 onChange={(e) => void movePicked(Number(e.target.value))}
-                aria-label="Chuyển sang bộ"
+                aria-label={l.moveToSet}
                 className={`${barButton} bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-blue-200 dark:border-slate-700`}
               >
                 <option value="" disabled>
-                  Chuyển bộ…
+                  {l.moveToSetOption}
                 </option>
                 {vocabularySets.map((set) => (
                   <option key={set.id} value={set.id}>
@@ -878,7 +881,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               className={`${barButton} bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              Xuất
+              {l.export}
             </button>
             <button
               type="button"
@@ -887,7 +890,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               className={`${barButton} bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25`}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Xoá
+              {l.delete}
             </button>
             {isBulkBusy && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-blue-600" />}
           </div>
@@ -903,7 +906,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
         <div className="mb-3 flex items-start gap-2 rounded-2xl px-3 py-2 bg-amber-50 dark:bg-amber-500/10 border-2 border-amber-200 dark:border-amber-500/25">
           <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-snug">
-            Không kết nối được máy chủ — đang hiển thị dữ liệu lưu trên thiết bị này.
+            {l.offline}
           </p>
         </div>
       )}
@@ -919,16 +922,16 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
       {isFirstLoad ? (
         <div className="clay-well px-4 py-10 flex flex-col items-center justify-center gap-2">
           <Loader2 className="w-5 h-5 animate-spin text-blue-600 dark:text-blue-400" />
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Đang tải từ vựng…</p>
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{l.loadingWords}</p>
         </div>
       ) : isEmpty ? (
         <div className="clay-well px-4 py-8 text-center">
           {!isFiltering && <Mascot mood="sleep" size={72} interactive={false} className="mx-auto mb-2" />}
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            {isFiltering ? 'Không tìm thấy từ nào' : 'Kho từ của bạn còn trống'}
+            {isFiltering ? l.notFound : l.emptyLibrary}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            {isFiltering ? 'Thử từ khóa khác hoặc bỏ bớt bộ lọc.' : 'Thêm từ mới để chúng xuất hiện tại đây.'}
+            {isFiltering ? l.notFoundHint : l.emptyHint}
           </p>
           {isFiltering ? (
             <button
@@ -936,7 +939,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               onClick={handleClearFilters}
               className="mt-3 px-3 py-1.5 rounded-button bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-bold text-[11px] border-2 border-blue-200 dark:border-slate-600 transition-all"
             >
-              Xóa bộ lọc
+              {l.clearFilters}
             </button>
           ) : (
             onOpenAddWord && (
@@ -946,7 +949,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                 className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-button bg-blue-600 text-white font-bold text-[11px] border-clay border-blue-400 transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Thêm từ
+                {l.addWord}
               </button>
             )
           )}
@@ -963,10 +966,10 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             {rows.map((item, index) => {
               const id = String(item.word.id);
               const state = filterState(item);
-              const due = dueLabel(item);
+              const due = dueLabel(item, t);
               const isPicked = picked?.has(id) ?? false;
               const rowLabel =
-                picked === null ? `Xem chi tiết từ ${item.word.word}` : `Chọn từ ${item.word.word}`;
+                picked === null ? l.viewWord(item.word.word) : l.pickWord(item.word.word);
 
               if (isCompact) {
                 // One line a word: headword, meaning, when it is due, status dot.
@@ -1001,8 +1004,8 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                     )}
                     <span
                       role="img"
-                      aria-label={SRS_STATE_LABELS[state]}
-                      title={SRS_STATE_LABELS[state]}
+                      aria-label={l.states[state]}
+                      title={l.states[state]}
                       className={`shrink-0 w-2 h-2 rounded-full ${STATE_DOTS[state]}`}
                     />
                   </button>
@@ -1039,7 +1042,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATE_PILLS[state]}`}
                         >
-                          {SRS_STATE_LABELS[state]}
+                          {l.states[state]}
                         </span>
                         {due && (
                           <span
@@ -1070,7 +1073,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             <div className="absolute inset-0 flex items-center justify-center">
               <span className="flex items-center gap-2 px-3 py-2 rounded-full bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm text-[11px] font-bold text-slate-600 dark:text-slate-300">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
-                Đang tải…
+                {l.loading}
               </span>
             </div>
           )}
@@ -1086,12 +1089,12 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             className="flex items-center gap-1 px-3 py-2 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-[11px] border-2 border-slate-200 dark:border-slate-600 transition-all disabled:opacity-40"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-            <span>Trước</span>
+            <span>{l.prev}</span>
           </button>
 
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             {isLoading && <RefreshCw className="w-3 h-3 animate-spin" />}
-            Trang {page} / {totalPages}
+            {l.pageOf(page, totalPages)}
           </span>
 
           <button
@@ -1099,7 +1102,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
             disabled={page >= totalPages || isLoading}
             className="flex items-center gap-1 px-3 py-2 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-[11px] border-2 border-slate-200 dark:border-slate-600 transition-all disabled:opacity-40"
           >
-            <span>Sau</span>
+            <span>{l.next}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -1112,15 +1115,15 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               <FileSpreadsheet className="w-6 h-6" />
             </span>
           }
-          title={`Xuất ${exportRequest.count} từ ra Excel?`}
+          title={l.exportTitle(exportRequest.count)}
           message={
             exportRequest.onlyPicked
-              ? 'File gồm những từ bạn đang chọn.'
+              ? l.exportPicked
               : isFiltering
-                ? 'File gồm những từ khớp tìm kiếm và bộ lọc đang bật.'
-                : 'File gồm toàn bộ kho từ của bạn.'
+                ? l.exportFiltered
+                : l.exportAll
           }
-          confirmLabel="Xuất file"
+          confirmLabel={l.exportConfirm}
           onConfirm={confirmExport}
           onCancel={() => setExportRequest(null)}
         />

@@ -1,0 +1,118 @@
+/** UI copy for the "stats" namespace. `en` must carry every key `vi` has. */
+const vi = {
+  title: 'Thống kê học tập',
+  subtitle: 'Mỗi ngày một chút, ô xanh sẽ đầy dần.',
+  wordsLearned: 'Từ đã học',
+  masteredCount: (n: number) => `${n} từ đã thành thạo`,
+  inLibrary: (n: number) => ` · ${n} từ trong kho`,
+  accuracy: 'Độ chính xác',
+  correctOf: (correct: number, total: number) => `${correct} / ${total} lượt đúng`,
+  currentStreak: 'Chuỗi hiện tại',
+  days: (n: number | string) => `${n} ngày`,
+  bestStreak: (n: number | string) => `🔥 Kỷ lục: ${n} ngày`,
+  reviewsDone: 'Lượt đã ôn',
+  loading: 'Đang tải…',
+  heatmap: {
+    title: 'Chuyên cần 28 ngày',
+    summary: (activeDays: number, reviews: number) => `${activeDays} ngày · ${reviews} lượt`,
+    /** Short column headers, Monday first. */
+    weekdaysShort: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+    /** The weekday in full, Monday first. */
+    weekdays: ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'],
+    dayCount: (day: string, n: number) => `${day}: ${n} lượt học và ôn`,
+    today: 'Hôm nay',
+    countUnit: 'lượt học và ôn',
+    noneToday: 'Chưa học hôm nay, làm một bài nhé!',
+    noneThatDay: 'Không học ngày này',
+    pickDay: 'Chạm vào một ngày để xem chi tiết.',
+    less: 'Ít',
+    more: 'Nhiều',
+  },
+  growth: {
+    title: 'Tăng trưởng từ vựng',
+    rangeLabel: 'Khoảng thời gian',
+    series: {
+      added: 'Đã thêm',
+      learned: 'Đã học',
+      mastered: 'Thành thạo',
+      due: 'Cần ôn',
+    },
+    gapsNote:
+      'Thành thạo và Cần ôn được ghi lại từ những ngày bạn mở app, nên các đường này ngắn hơn lúc đầu.',
+    tableCaption: (range: number) => `Tăng trưởng từ vựng ${range} ngày gần nhất`,
+    dayColumn: 'Ngày',
+    notRecorded: 'chưa ghi',
+  },
+  leaderboard: {
+    title: 'Top Learners',
+    sampleData: 'Dữ liệu mẫu',
+    topThisMonth: (n: number) => `Top ${n} tháng này`,
+    refresh: 'Làm mới bảng xếp hạng',
+    loading: 'Đang tải bảng xếp hạng…',
+    emptyTitle: 'Tháng này chưa có ai trên bảng.',
+    emptyHint: 'Ghi vài điểm và bạn có thể đứng đầu.',
+    you: 'Bạn',
+    points: 'điểm',
+    sampleNote: 'Bảng xếp hạng tạm — số liệu thật sẽ hiện khi máy chủ công bố.',
+  },
+};
+
+const en: typeof vi = {
+  title: 'Learning stats',
+  subtitle: 'A little every day, and the green squares fill up.',
+  wordsLearned: 'Words learnt',
+  masteredCount: (n) => `${n} mastered`,
+  inLibrary: (n) => ` · ${n} in library`,
+  accuracy: 'Accuracy',
+  correctOf: (correct, total) => `${correct} / ${total} correct`,
+  currentStreak: 'Current streak',
+  days: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,
+  bestStreak: (n) => `🔥 Best: ${n} ${n === 1 ? 'day' : 'days'}`,
+  reviewsDone: 'Reviews done',
+  loading: 'Loading…',
+  heatmap: {
+    title: 'Last 28 days',
+    summary: (activeDays, reviews) =>
+      `${activeDays} ${activeDays === 1 ? 'day' : 'days'} · ${reviews} ${reviews === 1 ? 'card' : 'cards'}`,
+    weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    dayCount: (day, n) => `${day}: ${n} ${n === 1 ? 'card studied' : 'cards studied'}`,
+    today: 'Today',
+    countUnit: 'cards studied',
+    noneToday: 'Nothing yet today. Time for a quick session!',
+    noneThatDay: 'No study this day',
+    pickDay: 'Tap a day to see details.',
+    less: 'Less',
+    more: 'More',
+  },
+  growth: {
+    title: 'Vocabulary growth',
+    rangeLabel: 'Time range',
+    series: {
+      added: 'Added',
+      learned: 'Learnt',
+      mastered: 'Mastered',
+      due: 'Due',
+    },
+    gapsNote:
+      'Mastered and Due are recorded on the days you open the app, so these lines start later.',
+    tableCaption: (range) => `Vocabulary growth over the last ${range} days`,
+    dayColumn: 'Day',
+    notRecorded: 'not recorded',
+  },
+  leaderboard: {
+    title: 'Top Learners',
+    sampleData: 'Sample data',
+    topThisMonth: (n) => `Top ${n} this month`,
+    refresh: 'Refresh leaderboard',
+    loading: 'Loading leaderboard…',
+    emptyTitle: 'No one is on the board this month.',
+    emptyHint: 'Score some points and you could be first.',
+    you: 'You',
+    points: 'pts',
+    sampleNote: 'Placeholder ranking — real numbers land once the server publishes them.',
+  },
+};
+
+const messages = { vi, en };
+export default messages;

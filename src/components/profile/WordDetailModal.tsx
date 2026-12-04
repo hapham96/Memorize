@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { SRSState, Word } from '@/types';
 import { ModalPortal } from '../layout/ModalPortal';
-import { SRS_STATE_LABELS } from '@/lib/wordExcel';
 import { getWordMeanings } from '@/lib/word';
 import { ApiError } from '@/lib/api/client';
 import {
@@ -26,6 +25,7 @@ import {
 } from '@/lib/api/word-client';
 import { speakWord, soundFX } from '@/lib/audio';
 import { FavoriteButton } from '@/components/common/FavoriteButton';
+import { intlLocale, Locale, useLocale, useT } from '@/i18n';
 
 interface WordDetailModalProps {
   word: Word;
@@ -99,7 +99,7 @@ function isSyncedWord(word: Word): boolean {
 
 /**
  * A rejection names its own reason; a network failure only carries the
- * browser's English "Failed to fetch", so that one gets the Vietnamese wording.
+ * browser's English "Failed to fetch", so that one gets the localized wording.
  */
 function describeError(err: unknown, fallback: string): string {
   if (err instanceof ApiError && !err.isNetworkError && err.message) {
@@ -108,12 +108,12 @@ function describeError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/** `DD/MM/YYYY`, or null when the row carried no usable date. */
-function formatDueDate(iso?: string): string | null {
+/** A numeric day/month/year date in `locale`, or null when the row carried no usable date. */
+function formatDueDate(locale: Locale, iso?: string): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('vi-VN', {
+  return date.toLocaleDateString(intlLocale(locale), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -147,6 +147,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onWordDeleted,
   onClose,
 }) => {
+  const t = useT();
+  const d = t.library.detail;
+  const locale = useLocale();
   const [meaningIndex, setMeaningIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
   const [wordDirection, setWordDirection] = useState(0);
@@ -180,7 +183,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const examples =
     currentMeaning?.examples ??
     (currentMeaning?.example ? [currentMeaning.example] : []);
-  const dueLabel = formatDueDate(dueAt);
+  const dueLabel = formatDueDate(locale, dueAt);
 
   const isSynced = isSyncedWord(word);
   const definitionId = currentMeaning?.definitionId;
@@ -303,7 +306,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
     const definition = form.definition.trim();
     if (!definition) {
-      setError('Nghĩa của từ không được để trống.');
+      setError(d.meaningRequired);
       return;
     }
 
@@ -322,7 +325,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     } catch (err) {
       console.error('API updateWordDefinition error:', err);
       setError(
-        describeError(err, 'Không lưu được thay đổi — kiểm tra kết nối rồi thử lại nhé.'),
+        describeError(err, d.saveFailed),
       );
     } finally {
       setIsBusy(false);
@@ -345,7 +348,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     } catch (err) {
       console.error('API deleteWordDefinition error:', err);
       setError(
-        describeError(err, 'Không xoá được nghĩa này — kiểm tra kết nối rồi thử lại nhé.'),
+        describeError(err, d.deleteMeaningFailed),
       );
     } finally {
       setIsBusy(false);
@@ -365,7 +368,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     } catch (err) {
       console.error('API deleteUserWord error:', err);
       setError(
-        describeError(err, 'Không xoá được từ này — kiểm tra kết nối rồi thử lại nhé.'),
+        describeError(err, d.deleteWordFailed),
       );
       setIsBusy(false);
     }
@@ -388,7 +391,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <button
                 onClick={() => goToWord(-1)}
                 disabled={!onPrev || !canStepWord}
-                aria-label="Từ trước"
+                aria-label={d.prevWord}
                 className={`${WORD_ARROW_CLASS} -left-14`}
               >
                 <ChevronLeft className="w-5 h-5 stroke-[3]" />
@@ -396,7 +399,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <button
                 onClick={() => goToWord(1)}
                 disabled={!onNext || !canStepWord}
-                aria-label="Từ tiếp theo"
+                aria-label={d.nextWord}
                 className={`${WORD_ARROW_CLASS} -right-14`}
               >
                 <ChevronRight className="w-5 h-5 stroke-[3]" />
@@ -412,7 +415,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             onTouchEnd={handleTouchEnd}
             role="dialog"
             aria-modal="true"
-            aria-label={`Chi tiết từ ${word.word}`}
+            aria-label={d.dialogLabel(word.word)}
             // On a phone the nav bar sits under the card, so the card gives up its height.
             className={`w-full bg-white dark:bg-slate-800 rounded-[32px] p-5 md:p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 overflow-y-auto overflow-x-hidden overscroll-contain ${
               hasWordNav ? 'max-h-[calc(92dvh-3.75rem)] md:max-h-[92dvh]' : 'max-h-[92dvh]'
@@ -436,7 +439,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${STATE_STYLES[state]}`}
                     >
-                      {SRS_STATE_LABELS[state]}
+                      {t.library.states[state]}
                     </span>
                   )}
                 </div>
@@ -449,12 +452,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   <button
                     onClick={startEdit}
                     disabled={!canEditMeaning || isBusy || mode !== 'view'}
-                    aria-label="Sửa nghĩa đang xem"
-                    title={
-                      canEditMeaning
-                        ? 'Sửa nghĩa đang xem'
-                        : 'Từ này chưa đồng bộ với máy chủ nên chưa sửa được'
-                    }
+                    aria-label={d.editMeaning}
+                    title={canEditMeaning ? d.editMeaning : d.editUnsynced}
                     className="p-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 disabled:opacity-40 transition-colors"
                   >
                     <Pencil className="w-4 h-4" />
@@ -463,8 +462,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   <button
                     onClick={startDelete}
                     disabled={isBusy || mode !== 'view'}
-                    aria-label="Xoá từ"
-                    title="Xoá"
+                    aria-label={d.deleteWord}
+                    title={d.delete}
                     className="p-1.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/60 disabled:opacity-40 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -473,7 +472,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   <button
                     onClick={onClose}
                     disabled={isBusy}
-                    aria-label="Đóng"
+                    aria-label={d.close}
                     className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 disabled:opacity-40"
                   >
                     <X className="w-5 h-5" />
@@ -493,7 +492,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                     onClick={handleAudio}
                     className="px-4 py-2.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 inline-flex items-center gap-2 text-xs font-bold transition-colors"
                   >
-                    <Volume2 className="w-4 h-4" /> Nghe phát âm
+                    <Volume2 className="w-4 h-4" /> {d.listen}
                   </button>
                   <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                     {word.level}
@@ -514,12 +513,12 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 /* Edit — the sense on screen, field by field */
                 <div className="pt-4 space-y-3">
                   <p className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
-                    Sửa nghĩa {safeMeaningIndex + 1}/{meanings.length}
+                    {d.editingMeaning(safeMeaningIndex + 1, meanings.length)}
                   </p>
 
                   <div>
                     <label className={LABEL_CLASS} htmlFor="word-definition">
-                      Nghĩa *
+                      {d.meaningLabel}
                     </label>
                     <textarea
                       id="word-definition"
@@ -527,14 +526,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                       value={form.definition}
                       disabled={isBusy}
                       onChange={(e) => setForm((f) => ({ ...f, definition: e.target.value }))}
-                      placeholder="Nghĩa của từ"
+                      placeholder={d.meaningPlaceholder}
                       className={FIELD_CLASS}
                     />
                   </div>
 
                   <div>
                     <label className={LABEL_CLASS} htmlFor="word-pos">
-                      Loại từ
+                      {d.posLabel}
                     </label>
                     <input
                       id="word-pos"
@@ -549,7 +548,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
                   <div>
                     <label className={LABEL_CLASS} htmlFor="word-example">
-                      Ví dụ
+                      {d.exampleLabel}
                     </label>
                     <textarea
                       id="word-example"
@@ -557,7 +556,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                       value={form.example}
                       disabled={isBusy}
                       onChange={(e) => setForm((f) => ({ ...f, example: e.target.value }))}
-                      placeholder="Câu ví dụ tiếng Anh"
+                      placeholder={d.examplePlaceholder}
                       className={FIELD_CLASS}
                     />
                   </div>
@@ -569,14 +568,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                       className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-button bg-blue-600 text-white font-bold text-xs border-2 border-blue-400 shadow-clay-sm active:scale-[0.98] transition-all disabled:opacity-60"
                     >
                       {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      Lưu thay đổi
+                      {d.saveChanges}
                     </button>
                     <button
                       onClick={backToView}
                       disabled={isBusy}
                       className="px-3 py-2.5 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs border-2 border-slate-200 dark:border-slate-600 transition-all disabled:opacity-40"
                     >
-                      Huỷ
+                      {d.cancel}
                     </button>
                   </div>
                 </div>
@@ -585,12 +584,12 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 <div className="pt-4">
                   <div className="rounded-2xl border-clay border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-3 space-y-2.5">
                     <p className="text-xs font-extrabold text-red-700 dark:text-red-300">
-                      Xoá “{word.word}”?
+                      {d.deleteTitle(word.word)}
                     </p>
                     <p className="text-[11px] text-red-600 dark:text-red-300/80 leading-snug">
                       {canDeleteMeaning
-                        ? 'Bạn có thể xoá riêng nghĩa đang xem, hoặc xoá cả từ cùng toàn bộ tiến độ ôn tập. Thao tác này không thể hoàn tác.'
-                        : 'Cả từ và toàn bộ tiến độ ôn tập sẽ bị xoá. Thao tác này không thể hoàn tác.'}
+                        ? d.deleteMeaningOrWord
+                        : d.deleteWordOnly}
                     </p>
 
                     <div className="space-y-2 pt-0.5">
@@ -601,7 +600,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                           className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-button bg-white dark:bg-slate-800 text-red-600 dark:text-red-400 font-bold text-xs border-2 border-red-200 dark:border-red-500/30 active:scale-[0.98] transition-all disabled:opacity-60"
                         >
                           {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                          Chỉ xoá nghĩa {safeMeaningIndex + 1}
+                          {d.deleteOnlyMeaning(safeMeaningIndex + 1)}
                         </button>
                       )}
 
@@ -615,7 +614,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                         ) : (
                           <Trash2 className="w-3.5 h-3.5" />
                         )}
-                        Xoá cả từ
+                        {d.deleteWholeWord}
                       </button>
 
                       <button
@@ -623,7 +622,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                         disabled={isBusy}
                         className="w-full px-3 py-2.5 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs border-2 border-slate-200 dark:border-slate-600 transition-all disabled:opacity-40"
                       >
-                        Huỷ
+                        {d.cancel}
                       </button>
                     </div>
                   </div>
@@ -637,7 +636,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                     </span>
                     {hasManyMeanings && (
                       <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                        Nghĩa {safeMeaningIndex + 1}/{meanings.length}
+                        {d.meaningOf(safeMeaningIndex + 1, meanings.length)}
                       </span>
                     )}
                   </div>
@@ -679,7 +678,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                           {examples.length > 0 && (
                             <div className="space-y-1.5 max-h-52 overflow-y-auto overscroll-contain pr-0.5">
                               <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                                Ví dụ ({examples.length})
+                                {d.examples(examples.length)}
                               </p>
                               {examples.map((example, index) => (
                                 <p
@@ -700,7 +699,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                         <button
                           onClick={() => goToMeaning(safeMeaningIndex - 1, -1)}
                           disabled={safeMeaningIndex === 0}
-                          aria-label="Nghĩa trước"
+                          aria-label={d.prevMeaning}
                           className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                         >
                           <ChevronLeft className="w-4 h-4 stroke-[3]" />
@@ -713,7 +712,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                               onClick={() =>
                                 goToMeaning(index, index > safeMeaningIndex ? 1 : -1)
                               }
-                              aria-label={`Nghĩa ${index + 1}`}
+                              aria-label={d.meaningN(index + 1)}
                               className={`h-2 rounded-full transition-all ${
                                 index === safeMeaningIndex
                                   ? "w-5 bg-emerald-500"
@@ -726,7 +725,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                         <button
                           onClick={() => goToMeaning(safeMeaningIndex + 1, 1)}
                           disabled={safeMeaningIndex === meanings.length - 1}
-                          aria-label="Nghĩa tiếp theo"
+                          aria-label={d.nextMeaning}
                           className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                         >
                           <ChevronRight className="w-4 h-4 stroke-[3]" />
@@ -737,13 +736,13 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
                   {word.mnemonic && (
                     <p className="text-xs text-center text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border-clay border-amber-300">
-                      💡 Mẹo nhớ: {word.mnemonic}
+                      💡 {d.mnemonic}: {word.mnemonic}
                     </p>
                   )}
 
                   {dueLabel && (
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Bạn cần ôn lại vào: {dueLabel}
+                      {d.reviewOn(dueLabel)}
                       <CalendarClock className="w-3 h-3" />
                     </p>
                   )}
@@ -759,7 +758,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 <button
                   onClick={() => goToWord(-1)}
                   disabled={!onPrev || !canStepWord}
-                  aria-label="Từ trước"
+                  aria-label={d.prevWord}
                   className={WORD_NAV_BTN_CLASS}
                 >
                   <ChevronLeft className="w-5 h-5 stroke-[3]" />
@@ -772,7 +771,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 <button
                   onClick={() => goToWord(1)}
                   disabled={!onNext || !canStepWord}
-                  aria-label="Từ tiếp theo"
+                  aria-label={d.nextWord}
                   className={WORD_NAV_BTN_CLASS}
                 >
                   <ChevronRight className="w-5 h-5 stroke-[3]" />

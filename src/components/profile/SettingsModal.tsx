@@ -25,6 +25,8 @@ import { AppSettings } from '@/lib/storage';
 import { NotificationPermissionState } from '@/lib/notifications';
 import { PushSubscriptionStatus } from '@/hooks/usePushSubscription';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { LanguageSwitch } from '@/components/common/LanguageSwitch';
+import { useLocale, useT } from '@/i18n';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -128,6 +130,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   pushStatus = 'idle',
   onOpenAccount,
 }) => {
+  const t = useT();
+  const s = t.settings;
+  const locale = useLocale();
   const handleToggleNotifications = () => {
     const next = !settings.notifications;
     onUpdateSettings({ notifications: next });
@@ -144,11 +149,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              Cài đặt
+              {s.title}
             </h3>
             <button
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={s.close}
               className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"
             >
               <X className="w-5 h-5" />
@@ -157,7 +162,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Appearance: light/dark, accent, and how lively the app feels. */}
           <div className="space-y-3">
-            <SectionTitle>Giao diện</SectionTitle>
+            <SectionTitle>{s.appearance}</SectionTitle>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => onUpdateSettings({ theme: "light" })}
@@ -168,7 +173,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <Sun className="w-4 h-4" />
-                <span>Sáng</span>
+                <span>{s.light}</span>
               </button>
 
               <button
@@ -180,13 +185,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <Moon className="w-4 h-4" />
-                <span>Tối</span>
+                <span>{s.dark}</span>
               </button>
             </div>
 
             {/* Theme colour: every swatch previews live, since the change is instant. */}
             <p id="accent-label" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Màu chủ đề
+              {s.accentColor}
             </p>
             <div
               role="radiogroup"
@@ -218,7 +223,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       )}
                     </span>
                     <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 leading-tight text-center whitespace-nowrap">
-                      {accent.label}
+                      {s.accents[accent.id] ?? accent.label}
                     </span>
                   </button>
                 );
@@ -227,8 +232,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <ToggleRow
               icon={<Volume2 className="w-5 h-5 text-blue-500" />}
-              title="Hiệu ứng âm thanh"
-              hint="Âm báo đúng/sai và khi hoàn thành"
+              title={s.sound}
+              hint={s.soundHint}
               checked={settings.soundEnabled}
               onToggle={() =>
                 onUpdateSettings({ soundEnabled: !settings.soundEnabled })
@@ -236,8 +241,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
             <ToggleRow
               icon={<Sparkles className="w-5 h-5 text-sky-500" />}
-              title="Hoạt ảnh mascot"
-              hint="Memori chuyển động và phản ứng theo bạn"
+              title={s.mascot}
+              hint={s.mascotHint}
               checked={settings.mascotAnimations}
               onToggle={() =>
                 onUpdateSettings({
@@ -249,11 +254,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Reminders: the server sends them; these say whether and when. */}
           <div className="space-y-2">
-            <SectionTitle>Thông báo</SectionTitle>
+            <SectionTitle>{s.notifications}</SectionTitle>
             <ToggleRow
               icon={<Bell className="w-5 h-5 text-amber-500" />}
-              title="Nhắc ôn tập"
-              hint="Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00"
+              title={s.reminders}
+              hint={s.remindersHint}
               checked={settings.notifications}
               onToggle={handleToggleNotifications}
             />
@@ -267,26 +272,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="w-full p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border-clay border-amber-300 dark:border-amber-900/50 text-[11px] font-bold text-amber-700 dark:text-amber-300 flex items-center justify-center gap-2 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
                   >
                     <Bell className="w-4 h-4" />
-                    <span>Bật thông báo trình duyệt</span>
+                    <span>{s.enableBrowserNotifications}</span>
                   </button>
                 )}
 
                 {notificationPermission === "denied" && (
                   <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-                    <span>
-                      Trình duyệt đang chặn thông báo. Mở cài đặt trình duyệt để
-                      cho phép thì mới nhận được nhắc nhở.
-                    </span>
+                    <span>{s.notificationsBlocked}</span>
                   </div>
                 )}
 
                 {notificationPermission === "unsupported" && (
                   <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-                    <span>
-                      Trình duyệt không hỗ trợ thông báo nên không nhắc được.
-                    </span>
+                    <span>{s.notificationsUnsupported}</span>
                   </div>
                 )}
 
@@ -298,34 +298,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   notificationPermission !== "unsupported" && (
                     <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-                      <span>
-                        Trình duyệt không hỗ trợ thông báo đẩy nên không nhắc
-                        được.
-                      </span>
+                      <span>{s.pushUnsupported}</span>
                     </div>
                   )}
 
                 {pushStatus === "subscribing" && (
                   <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-2">
                     <Bell className="w-4 h-4 flex-shrink-0 mt-px" />
-                    <span>Đang bật thông báo đẩy…</span>
+                    <span>{s.pushSubscribing}</span>
                   </div>
                 )}
 
                 {pushStatus === "error" && (
                   <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border-clay border-amber-300 dark:border-amber-900/50 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-                    <span>
-                      Không đăng ký được thông báo đẩy, thử tắt rồi bật lại nhé.
-                    </span>
+                    <span>{s.pushError}</span>
                   </div>
                 )}
 
                 {/* Quiet hours */}
                 <ToggleRow
                   icon={<Moon className="w-5 h-5 text-indigo-400" />}
-                  title="Không làm phiền"
-                  hint={`Tắt nhắc nhở từ ${settings.quietHoursStart}:00 đến ${settings.quietHoursEnd}:00`}
+                  title={s.quietHours}
+                  hint={s.quietHoursHint(settings.quietHoursStart, settings.quietHoursEnd)}
                   checked={settings.quietHoursEnabled}
                   onToggle={() =>
                     onUpdateSettings({
@@ -337,39 +332,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
           </div>
 
-          {/* Language: the app is in Vietnamese only, so this states it rather than offering a choice. */}
+          {/* Language: the UI language; null in settings means "follow the browser". */}
           <div className="space-y-2">
-            <SectionTitle>Ngôn ngữ</SectionTitle>
+            <SectionTitle>{s.language}</SectionTitle>
             <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800">
               <Globe className="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 dark:text-slate-200">
-                Ngôn ngữ ứng dụng
+                {s.appLanguage}
               </span>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Tiếng Việt</span>
+              <LanguageSwitch
+                value={locale}
+                onChange={(language) => onUpdateSettings({ language })}
+                className="shrink-0"
+              />
             </div>
           </div>
 
           {/* Privacy & security */}
           <div className="space-y-2">
-            <SectionTitle>Quyền riêng tư &amp; bảo mật</SectionTitle>
+            <SectionTitle>{s.privacy}</SectionTitle>
             {onOpenAccount && (
               <LinkRow
                 icon={<KeyRound className="w-5 h-5" />}
-                label="Đổi tên, mật khẩu"
+                label={s.changeNamePassword}
                 onClick={onOpenAccount}
               />
             )}
             <LinkRow
               icon={<ShieldCheck className="w-5 h-5" />}
-              label="Chính sách bảo mật"
+              label={s.privacyPolicy}
               href="/privacy"
             />
             <button
               onClick={() => {
                 if (
-                  confirm(
-                    "Xoá dữ liệu đã lưu trên máy này? XP, cấp, chuỗi ngày và từ vựng trên tài khoản vẫn được giữ.",
-                  )
+                  confirm(s.resetConfirm)
                 ) {
                   onResetProgress();
                 }
@@ -377,25 +374,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="w-full p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold border border-red-200/50 flex items-center gap-3 hover:bg-red-100 transition-all"
             >
               <Trash2 className="w-5 h-5 shrink-0" />
-              <span>Xoá dữ liệu trên máy này</span>
+              <span>{s.resetData}</span>
             </button>
           </div>
 
           {/* About & support */}
           <div className="space-y-2">
-            <SectionTitle>Giới thiệu &amp; hỗ trợ</SectionTitle>
+            <SectionTitle>{s.about}</SectionTitle>
             {onOpenGuide && (
               <LinkRow
                 icon={<HelpCircle className="w-5 h-5" />}
-                label="Hướng dẫn sử dụng"
+                label={s.guide}
                 onClick={onOpenGuide}
               />
             )}
-            <LinkRow icon={<Info className="w-5 h-5" />} label="Giới thiệu Memoraise" href="/gioi-thieu" />
+            <LinkRow icon={<Info className="w-5 h-5" />} label={s.aboutApp} href="/gioi-thieu" />
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-clay border-blue-200 dark:border-slate-800 space-y-3">
               <div>
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Liên hệ hỗ trợ</p>
-                <p className="text-[11px] text-slate-400">Gặp lỗi hay cần giúp? Gửi mail hoặc gọi cho tụi mình.</p>
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{s.support}</p>
+                <p className="text-[11px] text-slate-400">{s.supportHint}</p>
               </div>
               <SupportContacts />
               <SocialLinks />

@@ -31,6 +31,7 @@ import { removeWordMeaning, updateWordMeaning } from "@/lib/word";
 import { deleteAsync, getAsync, patchAsync, postAsync } from "./client";
 import { getCurrentUserId } from "./auth-client";
 import { FALLBACK_CATEGORY, resolveVocabularySetName } from "./category-client";
+import { tNow } from "@/i18n";
 
 /**
  * The word-level columns `mapBackendWordToWord` actually reads — shared by
@@ -269,7 +270,7 @@ export function mapBackendWordToWord(
     // typed into the backend's `definition`, so it round-trips.
     definition: meaning ?? fallback?.definition,
     example: trimmed(primary?.example) ?? fallback?.example ?? "",
-    translation: fallback?.translation ?? `Ví dụ với ${headword}.`,
+    translation: fallback?.translation ?? tNow().addWord.form.fallbackTranslation(headword),
     meanings: meanings.length > 0 ? meanings : fallback?.meanings,
     audioUrl: trimmed(backendWord.audioUrl) ?? fallback?.audioUrl,
     level: normalizeLevel(backendWord.cefrLevel) ?? fallback?.level ?? "B1",
@@ -374,9 +375,9 @@ export function createPlaceholderWord(wordId: string | number): Word {
     word: `Word #${targetId}`,
     ipa: "",
     pos: "n.",
-    definition: `Từ vựng #${targetId}`,
+    definition: tNow().addWord.form.placeholderDefinition(targetId),
     example: `Example sentence for word #${targetId}.`,
-    translation: `Ví dụ minh họa cho từ #${targetId}.`,
+    translation: tNow().addWord.form.placeholderTranslation(targetId),
     level: "B1",
     category: FALLBACK_CATEGORY,
   };
@@ -409,7 +410,7 @@ export function resolveWordForUserWord(
     pos: normalizePos(primary?.partOfSpeech) ?? local?.pos ?? "n.",
     definition: trimmed(primary?.definition) ?? local?.definition,
     example: trimmed(primary?.example) ?? local?.example ?? "",
-    translation: local?.translation ?? `Ví dụ với ${dueRow.headword}.`,
+    translation: local?.translation ?? tNow().addWord.form.fallbackTranslation(dueRow.headword),
     // Only the DUE meanings — a word with 3 senses but 1 due today shows (and
     // grades) that one, not all 3. Falls back to the local copy's full list
     // only when the backend reported none, which a due row shouldn't do.

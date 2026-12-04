@@ -6,6 +6,7 @@ import { CEFRLevel } from '@/types';
 import { DAILY_GOALS, LEVEL_BANDS, STUDY_AIMS, StudyAim } from '@/data/studyAims';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 import { Mascot } from '@/components/mascot/Mascot';
+import { useT } from '@/i18n';
 
 interface StudyAimModalProps {
   /**
@@ -38,6 +39,7 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
   onConfirm,
   onSkip,
 }) => {
+  const t = useT();
   const [aim, setAim] = useState<StudyAim | null>(null);
   const [level, setLevel] = useState<CEFRLevel | null>(null);
   // Pre-selected, so the goal never stands between a new learner and "Tiếp tục".
@@ -55,12 +57,12 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
             <div className="text-center space-y-2">
               <Mascot mood="wave" size={72} className="mx-auto" />
               <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                Chào mừng bạn đến với Memoraise!
+                {t.onboarding.studyAim.welcomeTitle}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Học từ vựng và nhớ lâu hơn: app nhắc bạn ôn đúng lúc sắp quên.
+                {t.onboarding.studyAim.welcomeBody}
                 <br />
-                Trả lời 3 câu để Memo chọn từ hợp với bạn.
+                {t.onboarding.studyAim.welcomeBody2}
               </p>
             </div>
           ) : (
@@ -69,21 +71,21 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
                 <GraduationCap className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                Mục tiêu học của bạn là gì?
+                {t.onboarding.studyAim.title}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Để chọn đúng từ cho bạn. Đổi lại được trong trang Cá nhân.
+                {t.onboarding.studyAim.subtitle}
               </p>
             </div>
           )}
 
           {isWelcome && (
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center -mb-3">
-              Bạn học tiếng Anh để làm gì?
+              {t.onboarding.studyAim.aimQuestion}
             </p>
           )}
 
-          <div role="radiogroup" aria-label="Mục tiêu học của bạn là gì?" className="grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label={t.onboarding.studyAim.aimGroupLabel} className="grid grid-cols-3 gap-2">
             {STUDY_AIMS.map((option) => (
               <button
                 key={option.id}
@@ -96,17 +98,17 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
                 <span className="block text-2xl" aria-hidden>
                   {option.emoji}
                 </span>
-                <span className="block text-sm font-extrabold">{option.label}</span>
-                <span className="block text-[10px] opacity-70 leading-snug">{option.hint}</span>
+                <span className="block text-sm font-extrabold">{t.data.studyAims[option.id].label}</span>
+                <span className="block text-[10px] opacity-70 leading-snug">{t.data.studyAims[option.id].hint}</span>
               </button>
             ))}
           </div>
 
           <div className="space-y-2">
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-              Trình độ hiện tại
+              {t.onboarding.studyAim.level}
             </p>
-            <div role="radiogroup" aria-label="Trình độ hiện tại" className="grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-label={t.onboarding.studyAim.level} className="grid grid-cols-3 gap-2">
               {LEVEL_BANDS.map((band) => (
                 <button
                   key={band.value}
@@ -116,8 +118,8 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
                   onClick={() => setLevel(band.value)}
                   className={choice(level === band.value)}
                 >
-                  <span className="block text-sm font-extrabold">{band.label}</span>
-                  <span className="block text-[10px] opacity-70">{band.hint}</span>
+                  <span className="block text-sm font-extrabold">{t.data.levelBands[band.value].label}</span>
+                  <span className="block text-[10px] opacity-70">{t.data.levelBands[band.value].hint}</span>
                 </button>
               ))}
             </div>
@@ -126,9 +128,9 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
           {isWelcome && (
             <div className="space-y-2">
               <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-                Mỗi ngày bạn muốn học bao nhiêu từ?
+                {t.onboarding.studyAim.goalQuestion}
               </p>
-              <div role="radiogroup" aria-label="Mục tiêu mỗi ngày" className="grid grid-cols-4 gap-2">
+              <div role="radiogroup" aria-label={t.onboarding.studyAim.goalGroupLabel} className="grid grid-cols-4 gap-2">
                 {DAILY_GOALS.map((goal) => (
                   <button
                     key={goal.words}
@@ -138,8 +140,8 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
                     onClick={() => setDailyGoal(goal.words)}
                     className={choice(dailyGoal === goal.words)}
                   >
-                    <span className="block text-sm font-extrabold">{goal.words} từ</span>
-                    <span className="block text-[10px] opacity-70">{goal.hint}</span>
+                    <span className="block text-sm font-extrabold">{t.data.wordCount(goal.words)}</span>
+                    <span className="block text-[10px] opacity-70">{t.data.dailyGoalHint(goal.minutes)}</span>
                   </button>
                 ))}
               </div>
@@ -153,7 +155,7 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
               disabled={!aim || !level}
               className="w-full py-3.5 rounded-button bg-blue-600 hover:bg-blue-700 border-clay border-blue-400 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-white font-semibold text-sm shadow-clay flex items-center justify-center gap-2 transition-all"
             >
-              <span>Tiếp tục</span>
+              <span>{t.onboarding.studyAim.continue}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -161,7 +163,7 @@ export const StudyAimModal: React.FC<StudyAimModalProps> = ({
               onClick={onSkip}
               className="w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
             >
-              Để sau
+              {t.onboarding.studyAim.later}
             </button>
           </div>
         </div>

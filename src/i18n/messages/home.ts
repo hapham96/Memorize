@@ -1,0 +1,56 @@
+/** UI copy for the "home" namespace. `en` must carry every key `vi` has. */
+const vi = {
+  studyToday: 'Học hôm nay',
+  studyRun: (n: number) => `Học ${n} từ`,
+  studyDueToday: (n: number) => `Học ${n} từ hôm nay`,
+  addWords: 'Thêm từ mới',
+  practiceMore: 'Luyện thêm',
+  freshCount: (n: number) => `${n} từ mới`,
+  againCount: (n: number) => `${n} từ ôn lại`,
+  addSomeToStart: 'Thêm vài từ để bắt đầu',
+  allDone: 'Xong phần hôm nay rồi. Đến ngày, app sẽ nhắc bạn ôn lại.',
+  loading: 'Đang tải…',
+  getMore: (n: number) => `Lấy thêm ${n} từ`,
+  getSuggested: (n: number) => `Lấy ${n} từ gợi ý`,
+  firstDayHint: 'Học hôm nay, mai app nhắc lại đúng từ bạn sắp quên.',
+  dailyGoal: 'Mục tiêu hôm nay',
+  goalProgress: (done: number, goal: number) => `${done}/${goal} từ`,
+  notifyRow: 'Để Memo nhắc bạn ôn từ',
+  notifyEnable: 'Bật nhắc',
+  notifyDismiss: 'Ẩn dòng bật nhắc',
+  addWordHint: 'Gõ từ, app tự điền phiên âm và ví dụ',
+  weeklyTitle: 'Hoạt động tuần',
+  weeklySubtitle: 'Số lượt ôn theo ngày',
+  reviews: (n: number) => `${n} lượt`,
+  /** Monday first, matching `weekdayColumn`. */
+  weekdays: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+};
+
+const en: typeof vi = {
+  studyToday: "Study today's words",
+  studyRun: (n) => `Study ${n} ${n === 1 ? 'word' : 'words'}`,
+  studyDueToday: (n) => `Study ${n} ${n === 1 ? 'word' : 'words'} today`,
+  addWords: 'Add new words',
+  practiceMore: 'Practice more',
+  freshCount: (n) => `${n} new`,
+  againCount: (n) => `${n} to review`,
+  addSomeToStart: 'Add a few words to get started',
+  allDone: "You're done for today. The app will remind you when it's time to review.",
+  loading: 'Loading…',
+  getMore: (n) => `Get ${n} more ${n === 1 ? 'word' : 'words'}`,
+  getSuggested: (n) => `Get ${n} suggested ${n === 1 ? 'word' : 'words'}`,
+  firstDayHint: "Study today, and tomorrow the app brings back the words you're about to forget.",
+  dailyGoal: "Today's goal",
+  goalProgress: (done, goal) => `${done}/${goal} ${goal === 1 ? 'word' : 'words'}`,
+  notifyRow: 'Let Memo remind you to review',
+  notifyEnable: 'Turn on',
+  notifyDismiss: 'Hide reminder prompt',
+  addWordHint: 'Type a word, the app fills in IPA and examples',
+  weeklyTitle: 'This week',
+  weeklySubtitle: 'Reviews per day',
+  reviews: (n) => `${n} ${n === 1 ? 'review' : 'reviews'}`,
+  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+};
+
+const messages = { vi, en };
+export default messages;
