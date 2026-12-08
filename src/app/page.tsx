@@ -269,6 +269,10 @@ export default function LandingPage() {
         </div>
         <p className="max-w-5xl mx-auto mt-6 pt-4 border-t border-white/60 text-center text-xs text-slate-500">
           © {new Date().getFullYear()} {SITE_NAME} — Học từ vựng tiếng Anh với lặp lại ngắt quãng ·{' '}
+          <Link href="/bai-viet" className="underline hover:text-blue-600">
+            Bài viết
+          </Link>{' '}
+          ·{' '}
           <Link href="/gioi-thieu" className="underline hover:text-blue-600">
             Giới thiệu
           </Link>{' '}
