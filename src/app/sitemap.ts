@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { ARTICLES } from '@/lib/articles';
 import { SITE_URL } from '@/lib/site';
 
 // Public, indexable pages only. Add each new landing / content page here.
@@ -29,5 +30,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    {
+      url: `${SITE_URL}/bai-viet`,
+      lastModified: ARTICLES.map((a) => a.modified).sort().at(-1),
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
+    ...ARTICLES.map((a) => ({
+      url: `${SITE_URL}/bai-viet/${a.slug}`,
+      lastModified: a.modified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
   ];
 }
