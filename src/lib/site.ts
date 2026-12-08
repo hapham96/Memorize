@@ -22,7 +22,7 @@ export const APP_CANONICAL_URL = 'https://app.memoraise.pro.vn/app';
 export const APP_URL = process.env.NODE_ENV === 'production' ? APP_CANONICAL_URL : '/app';
 
 /** Support contacts, shown in the landing footer and on the profile tab. */
-export const SUPPORT_EMAIL = 'caodangkhoa600@gmail.com';
+export const SUPPORT_EMAIL = 'support@memoraise.pro.vn';
 
 /** Display form; `SUPPORT_PHONE_TEL` is what the `tel:` link dials. */
 export const SUPPORT_PHONE = '0332 366 460';
