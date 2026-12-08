@@ -26,6 +26,14 @@ export const ARTICLES: Article[] = [
     published: '2026-12-08',
     modified: '2026-12-08',
   },
+  {
+    slug: 'cach-hoc-tu-vung-ielts',
+    title: 'Cách học từ vựng IELTS hiệu quả cho người mới bắt đầu',
+    description:
+      'Người mới học IELTS không cần thuộc danh sách vài nghìn từ. Bắt đầu từ chủ đề hay gặp, học theo cụm, ôn đúng lúc và dùng từ ngay. Kèm lịch 4 tuần đầu.',
+    published: '2026-12-08',
+    modified: '2026-12-08',
+  },
 ];
 
 export function getArticle(slug: string): Article {
