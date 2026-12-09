@@ -34,6 +34,14 @@ export const ARTICLES: Article[] = [
     published: '2026-12-08',
     modified: '2026-12-08',
   },
+  {
+    slug: 'moi-ngay-hoc-bao-nhieu-tu-vung',
+    title: 'Mỗi ngày nên học bao nhiêu từ vựng tiếng Anh? Cách tính cho người bận',
+    description:
+      'Mỗi ngày học 5–10 từ mới là đủ với đa số người đi làm, miễn là ôn đều. Cách tính số từ theo thời gian bạn có, ví dụ cụ thể với từ vựng TOEIC.',
+    published: '2026-12-09',
+    modified: '2026-12-09',
+  },
 ];
 
 export function getArticle(slug: string): Article {

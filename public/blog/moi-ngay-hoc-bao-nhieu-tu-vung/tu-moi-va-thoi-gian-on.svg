@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<title id="t">Số từ mới mỗi ngày và thời gian học mỗi ngày sau khoảng một tháng</title>
+<desc id="d">Ước tính 1 đến 2 phút cho mỗi từ mới, tính cả phần ôn: 5 từ mới cần khoảng 5 đến 10 phút, 10 từ cần 10 đến 20 phút, 20 từ cần 20 đến 40 phút mỗi ngày. Minh họa, không phải số liệu đo.</desc>
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="40" y="48" font-size="22" font-weight="700" fill="#0f172a">Học bao nhiêu từ mới thì mỗi ngày mất bao lâu?</text>
+<text x="40" y="76" font-size="15" fill="#475569">Sau khoảng một tháng, tính cả phần ôn những từ đã học</text>
+<line x1="190" x2="190" y1="105" y2="320" stroke="#cbd5e1" stroke-width="1.5"/>
+<!-- scale: 1 minute = 11px, bars start at x=190 -->
+<text x="170" y="150" font-size="18" font-weight="600" fill="#0f172a" text-anchor="end">5 từ mới</text>
+<rect x="190" y="125" width="55" height="38" rx="6" fill="#4f46e5"/>
+<rect x="245" y="125" width="55" height="38" rx="6" fill="#c7d2fe"/>
+<text x="314" y="150" font-size="17" fill="#0f172a">5–10 phút</text>
+<text x="170" y="215" font-size="18" font-weight="600" fill="#0f172a" text-anchor="end">10 từ mới</text>
+<rect x="190" y="190" width="110" height="38" rx="6" fill="#4f46e5"/>
+<rect x="300" y="190" width="110" height="38" rx="6" fill="#c7d2fe"/>
+<text x="424" y="215" font-size="17" fill="#0f172a">10–20 phút</text>
+<text x="170" y="280" font-size="18" font-weight="600" fill="#0f172a" text-anchor="end">20 từ mới</text>
+<rect x="190" y="255" width="220" height="38" rx="6" fill="#4f46e5"/>
+<rect x="410" y="255" width="220" height="38" rx="6" fill="#c7d2fe"/>
+<text x="560" y="280" font-size="17" font-weight="600" fill="#0f172a" text-anchor="end">20–40 phút</text>
+<rect x="40" y="342" width="16" height="16" rx="3" fill="#4f46e5"/>
+<text x="64" y="355" font-size="14" fill="#475569">nhớ tốt</text>
+<rect x="140" y="342" width="16" height="16" rx="3" fill="#c7d2fe"/>
+<text x="164" y="355" font-size="14" fill="#475569">hay quên, phải ôn lại nhiều</text>
+<text x="40" y="384" font-size="13" font-style="italic" fill="#64748b">Minh họa theo ước tính khoảng 1–2 phút cho mỗi từ mới, không phải số liệu đo.</text>
+</svg>
