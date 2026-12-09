@@ -50,6 +50,14 @@ export const ARTICLES: Article[] = [
     published: '2026-12-09',
     modified: '2026-12-09',
   },
+  {
+    slug: 'duong-cong-quen-lang-ebbinghaus',
+    title: 'Đường cong quên lãng Ebbinghaus là gì? Cách học từ vựng nhớ lâu',
+    description:
+      'Đường cong quên lãng cho thấy ta quên nhanh nhất trong vài giờ đầu rồi chậm dần. Nó thật sự đo gì, hiểu lầm hay gặp, và 5 cách học từ vựng nhớ lâu.',
+    published: '2026-12-09',
+    modified: '2026-12-09',
+  },
 ];
 
 export function getArticle(slug: string): Article {
