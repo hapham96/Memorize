@@ -42,6 +42,14 @@ export const ARTICLES: Article[] = [
     published: '2026-12-09',
     modified: '2026-12-09',
   },
+  {
+    slug: 'hoc-tu-vung-bang-flashcard',
+    title: 'Học từ vựng bằng flashcard có hiệu quả không? So với chép từ vựng',
+    description:
+      'Flashcard hiệu quả khi bạn tự nhớ ra đáp án trước khi lật thẻ. Chép từ vựng chỉ có ích khi chép lại từ trí nhớ. So sánh hai cách và cách kết hợp.',
+    published: '2026-12-09',
+    modified: '2026-12-09',
+  },
 ];
 
 export function getArticle(slug: string): Article {

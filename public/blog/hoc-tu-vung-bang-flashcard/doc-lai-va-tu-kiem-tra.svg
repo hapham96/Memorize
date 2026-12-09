@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<title id="t">Đọc lại so với tự kiểm tra: nhớ được bao nhiêu</title>
+<desc id="d">Thí nghiệm Roediger và Karpicke năm 2006. Kiểm tra sau 5 phút: nhóm đọc 4 lần nhớ 81 phần trăm, nhóm đọc 1 lần rồi tự kiểm tra 3 lần nhớ 75 phần trăm. Kiểm tra sau 1 tuần: nhóm đọc 4 lần còn 40 phần trăm, nhóm tự kiểm tra còn 61 phần trăm.</desc>
+<rect width="720" height="430" fill="#ffffff"/>
+<text x="40" y="46" font-size="22" font-weight="700" fill="#0f172a">Đọc lại hay tự kiểm tra: nhớ được bao nhiêu?</text>
+<text x="40" y="72" font-size="14" fill="#475569">Tỷ lệ ý nhớ được của một bài đọc, thí nghiệm Roediger &amp; Karpicke (2006)</text>
+<!-- baseline y=330, 100% = 200px -->
+<line x1="60" x2="680" y1="330" y2="330" stroke="#94a3b8" stroke-width="1.5"/>
+<!-- 5 minutes -->
+<rect x="110" y="168" width="90" height="162" rx="6" fill="#cbd5e1"/>
+<text x="155" y="158" font-size="20" font-weight="700" fill="#0f172a" text-anchor="middle">81%</text>
+<rect x="215" y="180" width="90" height="150" rx="6" fill="#4f46e5"/>
+<text x="260" y="170" font-size="20" font-weight="700" fill="#0f172a" text-anchor="middle">75%</text>
+<text x="207" y="358" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">Sau 5 phút</text>
+<!-- 1 week -->
+<rect x="420" y="250" width="90" height="80" rx="6" fill="#cbd5e1"/>
+<text x="465" y="240" font-size="20" font-weight="700" fill="#0f172a" text-anchor="middle">40%</text>
+<rect x="525" y="208" width="90" height="122" rx="6" fill="#4f46e5"/>
+<text x="570" y="198" font-size="20" font-weight="700" fill="#0f172a" text-anchor="middle">61%</text>
+<text x="517" y="358" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">Sau 1 tuần</text>
+<rect x="60" y="384" width="16" height="16" rx="3" fill="#cbd5e1"/>
+<text x="84" y="397" font-size="14" fill="#475569">Đọc 4 lần</text>
+<rect x="200" y="384" width="16" height="16" rx="3" fill="#4f46e5"/>
+<text x="224" y="397" font-size="14" fill="#475569">Đọc 1 lần, rồi 3 lần gấp sách tự viết lại những gì nhớ</text>
+<text x="60" y="422" font-size="12" font-style="italic" fill="#64748b">Thí nghiệm dùng bài đọc văn xuôi, không phải từ vựng tiếng Anh.</text>
+</svg>
