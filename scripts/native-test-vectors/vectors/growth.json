@@ -1,0 +1,346 @@
+{
+  "current": {
+    "due": 2,
+    "mastered": 2
+  },
+  "items": [
+    {
+      "addedAt": "2026-12-07T18:00:00.000Z",
+      "graduatedAt": "2026-12-08T18:00:00.000Z",
+      "reviewDueAt": "2026-12-11T04:00:00.000Z",
+      "state": "review",
+      "word": {
+        "id": "1",
+        "word": "w1"
+      }
+    },
+    {
+      "addedAt": "2026-12-07T16:00:00.000Z",
+      "graduatedAt": null,
+      "reviewDueAt": null,
+      "state": "learning",
+      "word": {
+        "id": "2",
+        "word": "w2"
+      }
+    },
+    {
+      "reviewDueAt": "2026-12-11T17:00:00.000Z",
+      "state": "mastered",
+      "word": {
+        "id": "3",
+        "word": "w3"
+      }
+    },
+    {
+      "addedAt": "2026-11-01T00:00:00.000Z",
+      "graduatedAt": "2026-11-20T00:00:00.000Z",
+      "reviewDueAt": "2026-12-01T00:00:00.000Z",
+      "state": "mastered",
+      "word": {
+        "id": "4",
+        "word": "w4"
+      }
+    },
+    {
+      "addedAt": "2026-12-11T16:59:00.000Z",
+      "graduatedAt": null,
+      "reviewDueAt": null,
+      "state": "new",
+      "word": {
+        "id": "5",
+        "word": "w5"
+      }
+    },
+    {
+      "addedAt": "not a date",
+      "graduatedAt": "bad",
+      "reviewDueAt": "bad",
+      "state": "review",
+      "word": {
+        "id": "6",
+        "word": "w6"
+      }
+    }
+  ],
+  "now": "2026-12-11T05:00:00.000Z",
+  "series": {
+    "7": [
+      {
+        "added": 1,
+        "date": "2026-12-05",
+        "due": 9,
+        "learned": 1,
+        "mastered": 1
+      },
+      {
+        "added": 1,
+        "date": "2026-12-06",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 2,
+        "date": "2026-12-07",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 3,
+        "date": "2026-12-08",
+        "due": 2,
+        "learned": 1,
+        "mastered": 4
+      },
+      {
+        "added": 3,
+        "date": "2026-12-09",
+        "due": null,
+        "learned": 2,
+        "mastered": null
+      },
+      {
+        "added": 3,
+        "date": "2026-12-10",
+        "due": null,
+        "learned": 2,
+        "mastered": null
+      },
+      {
+        "added": 6,
+        "date": "2026-12-11",
+        "due": 2,
+        "learned": 4,
+        "mastered": 2
+      }
+    ],
+    "30": [
+      {
+        "added": 1,
+        "date": "2026-11-12",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-13",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-14",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-15",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-16",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-17",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-18",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-19",
+        "due": null,
+        "learned": 0,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-20",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-21",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-22",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-23",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-24",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-25",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-26",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-27",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-28",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-29",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-11-30",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-12-01",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-12-02",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-12-03",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-12-04",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 1,
+        "date": "2026-12-05",
+        "due": 9,
+        "learned": 1,
+        "mastered": 1
+      },
+      {
+        "added": 1,
+        "date": "2026-12-06",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 2,
+        "date": "2026-12-07",
+        "due": null,
+        "learned": 1,
+        "mastered": null
+      },
+      {
+        "added": 3,
+        "date": "2026-12-08",
+        "due": 2,
+        "learned": 1,
+        "mastered": 4
+      },
+      {
+        "added": 3,
+        "date": "2026-12-09",
+        "due": null,
+        "learned": 2,
+        "mastered": null
+      },
+      {
+        "added": 3,
+        "date": "2026-12-10",
+        "due": null,
+        "learned": 2,
+        "mastered": null
+      },
+      {
+        "added": 6,
+        "date": "2026-12-11",
+        "due": 2,
+        "learned": 4,
+        "mastered": 2
+      }
+    ]
+  },
+  "snapshots": {
+    "2026-10-01": {
+      "due": 7,
+      "mastered": 7
+    },
+    "2026-12-05": {
+      "due": 9,
+      "mastered": 1
+    },
+    "2026-12-08": {
+      "due": 2,
+      "mastered": 4
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "email": null,
+      "expiresAtMillis": 1766000000000,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjQyLCJpYXQiOjE3NjU0MDAwMDAsImV4cCI6MTc2NjAwMDAwMH0.signature",
+      "userId": 42
+    },
+    {
+      "email": null,
+      "expiresAtMillis": 1766000000000,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImV4cCI6MTc2NjAwMDAwMH0.signature",
+      "userId": null
+    },
+    {
+      "email": null,
+      "expiresAtMillis": null,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjd9.signature",
+      "userId": 7
+    },
+    {
+      "email": "người.dùng@example.com",
+      "expiresAtMillis": null,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im5nxrDhu51pLmTDuW5nQGV4YW1wbGUuY29tIiwibmFtZSI6Ik5ndXnhu4VuIFbEg24gw4EifQ.signature",
+      "userId": null
+    },
+    {
+      "email": null,
+      "expiresAtMillis": null,
+      "token": "not-a-jwt",
+      "userId": null
+    },
+    {
+      "email": null,
+      "expiresAtMillis": null,
+      "token": "a.!!!.c",
+      "userId": null
+    },
+    {
+      "email": null,
+      "expiresAtMillis": null,
+      "token": "",
+      "userId": null
+    }
+  ]
+}
