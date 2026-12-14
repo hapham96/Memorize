@@ -21,6 +21,8 @@ import { PracticeSection, PracticeTab } from '@/components/practice/PracticeTab'
 import { PracticeSession } from '@/components/practice/PracticeSession';
 import { ChainScreen } from '@/components/chain/ChainScreen';
 import { ChainStart } from '@/types/chain';
+import { StoryScreen } from '@/components/story/StoryScreen';
+import { StoryStart } from '@/types/story';
 import { BattleGame } from '@/components/battle/BattleGame';
 import { BATTLE_INVITE_PARAM, normalizeRoomCode } from '@/lib/battle';
 import { StatsDashboard } from '@/components/stats/StatsDashboard';
@@ -172,6 +174,8 @@ export default function Home() {
   const [practiceSitting, setPracticeSitting] = useState<PracticeSitting | null>(null);
   /** The Argument Chain on screen. */
   const [chainStart, setChainStart] = useState<ChainStart | null>(null);
+  /** The Weave Story on screen. */
+  const [storyStart, setStoryStart] = useState<StoryStart | null>(null);
   const [practiceSection, setPracticeSection] = useState<PracticeSection>('menu');
   /** The word library, a screen of the profile tab. */
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
@@ -819,6 +823,13 @@ export default function Home() {
     hasChainWordsRef.current = false;
     void hydrateFromApi(allWords);
     void refreshStats();
+  };
+
+  /** Writing a story can spend xu and extend the streak. */
+  const closeStory = () => {
+    setStoryStart(null);
+    void refreshWallet();
+    void refreshProgress();
   };
 
   /**
@@ -1469,6 +1480,14 @@ export default function Home() {
     );
   }
 
+  if (storyStart !== null) {
+    return (
+      <MobileContainer>
+        <StoryScreen start={storyStart} onClose={closeStory} />
+      </MobileContainer>
+    );
+  }
+
   // Main Dashboard View: bottom tab bar on phones, side rail on desktop.
   return (
     <MobileContainer
@@ -1541,6 +1560,7 @@ export default function Home() {
           onGetStarterWords={requestMoreWords}
           onOpenAddWord={() => setIsAddWordOpen(true)}
           onOpenChain={setChainStart}
+          onOpenStory={setStoryStart}
           prices={wallet?.enabled ? wallet.prices : null}
           onStartReview={() => startQueueReview(true)}
           whenSaved={() => Promise.allSettled(Array.from(pendingSubmitsRef.current))}

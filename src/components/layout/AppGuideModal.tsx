@@ -23,6 +23,7 @@ import {
   User,
   X,
   Zap,
+  BookText,
 } from 'lucide-react';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { ModalPortal } from '@/components/layout/ModalPortal';
@@ -150,6 +151,9 @@ const SLIDES: GuideSlide[] = [
         </GuideRow>
         <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title="Chuỗi nhớ">
           Chọn 3–8 từ, AI nối chúng thành chuỗi nguyên nhân → kết quả để nhớ cùng nhau.
+        </GuideRow>
+        <GuideRow icon={BookText} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title="Truyện chêm · Diglot Weave">
+          Truyện ngắn tiếng Việt cài các từ tiếng Anh bạn đã lưu. Chạm vào từ để xem nghĩa và nghe.
         </GuideRow>
         <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title="Battle Game">
           Đấu từ vựng trực tiếp với 1–3 bạn bè qua mã phòng.

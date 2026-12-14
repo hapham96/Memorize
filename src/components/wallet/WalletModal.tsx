@@ -20,6 +20,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ wallet, onClose }) => 
     ['AI tạo nghĩa cho từ mới', prices.wordEntry],
     ['Tạo chuỗi nhớ', prices.chain],
     ['Gợi ý từ cho chuỗi nhớ', prices.chainWords],
+    ['Viết truyện chêm', prices.story],
   ];
 
   return (

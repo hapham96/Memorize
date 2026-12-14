@@ -8,6 +8,7 @@ export interface XuPrices {
   speakingPerMinute: number;
   chain: number;
   chainWords: number;
+  story: number;
 }
 
 /** `enabled: false` is all the server sends while xu is switched off. */
