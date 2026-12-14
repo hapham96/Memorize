@@ -23,6 +23,7 @@ import {
   User,
   X,
   Zap,
+  BookText,
 } from 'lucide-react';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { ModalPortal } from '@/components/layout/ModalPortal';
@@ -152,6 +153,9 @@ const buildSlides = (t: Messages['guide']): GuideSlide[] => [
         </GuideRow>
         <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title={t.practice.chainTitle}>
           {t.practice.chainBody}
+        </GuideRow>
+        <GuideRow icon={BookText} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.storyTitle}>
+          {t.practice.storyBody}
         </GuideRow>
         <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.battleTitle}>
           {t.practice.battleBody}

@@ -18,6 +18,7 @@ import profile from './messages/profile';
 import quiz from './messages/quiz';
 import settings from './messages/settings';
 import stats from './messages/stats';
+import story from './messages/story';
 import wallet from './messages/wallet';
 
 export * from './locale';
@@ -46,6 +47,7 @@ const catalogs = {
   quiz,
   settings,
   stats,
+  story,
   wallet,
 };
 

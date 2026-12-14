@@ -4,6 +4,7 @@ const vi = {
   sections: {
     words: 'Luyện bộ từ',
     chains: 'Chuỗi nhớ',
+    stories: 'Truyện chêm · Diglot Weave',
   },
   /** Keyed by `PracticeMode`. */
   modes: {
@@ -146,6 +147,7 @@ const en: typeof vi = {
   sections: {
     words: 'Practise words',
     chains: 'Memory chains',
+    stories: 'Diglot Weave',
   },
   modes: {
     flashcard: {

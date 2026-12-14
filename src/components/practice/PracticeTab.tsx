@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  BookText,
   ChevronDown,
   ChevronRight,
   Heart,
@@ -28,10 +29,12 @@ import { MAX_CHAIN_WORDS, chainErrorText, suggestChainWords } from '@/lib/api/ch
 import { XuPrices } from '@/lib/api/wallet-client';
 import { ChainStart } from '@/types/chain';
 import { useT } from '@/i18n';
+import { StoriesSection } from '@/components/story/StoriesSection';
+import { StoryStart } from '@/types/story';
 import { EMPTY_SELECTION, WordPicker, WordSelection, isWordChosen } from './WordPicker';
 
-/** 'menu' is the list of the three activities; the rest are the screens behind it. */
-export type PracticeSection = 'menu' | 'words' | 'chains';
+/** 'menu' is the list of the activities; the rest are the screens behind it. */
+export type PracticeSection = 'menu' | 'words' | 'chains' | 'stories';
 
 interface PracticeTabProps {
   /** Held by the page, so closing a chain comes back to the same section. */
@@ -43,9 +46,10 @@ interface PracticeTabProps {
   onOpenSitting: (sitting: PracticeSitting) => void;
   onOpenBattle: () => void;
   onOpenAddWord: () => void;
-  /** Offered only to an account with no words: the server gives them to no other. */
+  /** The Suggested Words to pick from. */
   onGetStarterWords: () => void;
   onOpenChain: (start: ChainStart) => void;
+  onOpenStory: (start: StoryStart) => void;
   /** Null while xu is switched off. */
   prices: XuPrices | null;
   /** A review run of the words waiting for one; resolves to why none started. */
@@ -96,9 +100,11 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   onStartReview,
   whenSaved,
   onOpenChain,
+  onOpenStory,
   prices,
 }) => {
   const tp = useT().practice;
+  const ts = useT().story;
   const [items, setItems] = useState<UserWordListItem[] | null>(null);
   const [choices, setChoices] = useState<PracticeChoices | null>(null);
   const [areChoicesSettled, setChoicesSettled] = useState(false);
@@ -618,6 +624,13 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         () => openSection('chains'),
       )}
       {menuRow(
+        <BookText className="w-6 h-6" />,
+        'bg-amber-500',
+        ts.name,
+        ts.menuSubtitle,
+        () => openSection('stories'),
+      )}
+      {menuRow(
         <Swords className="w-6 h-6" />,
         'bg-rose-500',
         tp.menu.battle,
@@ -652,7 +665,24 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           hasActionBar ? '' : 'pb-28 lg:pb-8'
         }`}
       >
-        {section === 'words' ? wordsSection : section === 'chains' ? chainsSection : menuSection}
+        {section === 'words' ? (
+          wordsSection
+        ) : section === 'chains' ? (
+          chainsSection
+        ) : section === 'stories' ? (
+          // Until the library is read there is no telling how many words there are.
+          items && (
+            <StoriesSection
+              wordCount={items.length}
+              price={prices?.story ?? null}
+              onOpen={onOpenStory}
+              onOpenAddWord={onOpenAddWord}
+              onGetSuggestedWords={onGetStarterWords}
+            />
+          )
+        ) : (
+          menuSection
+        )}
         {!hasActionBar && errorLine}
       </div>
 

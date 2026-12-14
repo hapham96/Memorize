@@ -22,6 +22,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ wallet, onClose }) => 
     [t.wallet.prices.wordEntry, prices.wordEntry],
     [t.wallet.prices.chain, prices.chain],
     [t.wallet.prices.chainWords, prices.chainWords],
+    [t.wallet.prices.story, prices.story],
   ];
 
   return (

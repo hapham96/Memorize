@@ -55,6 +55,9 @@ const vi = {
     listenBody: 'Nghe phát âm rồi gõ lại từ — luyện tai và chính tả cùng lúc.',
     chainTitle: 'Chuỗi nhớ',
     chainBody: 'Chọn 3–8 từ, AI nối chúng thành chuỗi nguyên nhân → kết quả để nhớ cùng nhau.',
+    storyTitle: 'Truyện chêm · Diglot Weave',
+    storyBody:
+      'Truyện ngắn tiếng Việt cài các từ tiếng Anh bạn đã lưu. Chạm vào từ để xem nghĩa và nghe.',
     battleTitle: 'Battle Game',
     battleBody: 'Đấu từ vựng trực tiếp với 1–3 bạn bè qua mã phòng.',
   },
@@ -159,6 +162,9 @@ const en: typeof vi = {
     listenBody: 'Hear the pronunciation, then type the word — train your ear and spelling at once.',
     chainTitle: 'Memory chain',
     chainBody: 'Pick 3–8 words and AI links them into a cause → effect chain so you remember them together.',
+    storyTitle: 'Diglot Weave',
+    storyBody:
+      'A short Vietnamese story woven with your saved English words. Tap a word for its meaning and sound.',
     battleTitle: 'Battle Game',
     battleBody: 'Go head to head on vocabulary with 1–3 friends using a room code.',
   },
