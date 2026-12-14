@@ -1,4 +1,5 @@
 import { clearAuthSession, loadAuthSession } from "@/lib/storage";
+import { tNow } from "@/i18n";
 
 /** Also the origin of the `/battles` socket — see `useBattle`. */
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
@@ -95,7 +96,7 @@ function toApiError(
   // message is shown to the user (AuthScreen) and must never be blank.
   const message =
     extractErrorMessage(body, fallbackMessage) ||
-    `Yêu cầu thất bại (HTTP ${status}).`;
+    tNow().auth.errors.requestFailed(status);
   return new ApiError(status, message);
 }
 

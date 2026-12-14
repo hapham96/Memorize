@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { CEFRLevel } from '@/types';
 import { DAILY_GOALS, LEVEL_BANDS, STUDY_AIMS, StudyAim } from '@/data/studyAims';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { useT } from '@/i18n';
 
 export interface LearningProfile {
   studyAim: StudyAim | null;
@@ -40,6 +41,7 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
   onSave,
   onClose,
 }) => {
+  const t = useT();
   const [studyAim, setStudyAim] = useState(initial.studyAim);
   const [cefrLevel, setCefrLevel] = useState(bandOf(initial.cefrLevel));
   const [dailyGoal, setDailyGoal] = useState(initial.dailyGoal);
@@ -66,12 +68,12 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
         >
           <div className="flex items-center justify-between">
             <h3 id="learning-profile-title" className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              Hồ sơ học tập
+              {t.profile.learningProfile}
             </h3>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t.profile.close}
               className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500"
             >
               <X className="w-5 h-5" />
@@ -79,8 +81,8 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
           </div>
 
           {section(
-            'Mục tiêu học',
-            <div role="radiogroup" aria-label="Mục tiêu học" className="grid grid-cols-3 gap-2">
+            t.profile.studyAim,
+            <div role="radiogroup" aria-label={t.profile.studyAim} className="grid grid-cols-3 gap-2">
               {STUDY_AIMS.map((aim) => (
                 <button
                   key={aim.id}
@@ -90,15 +92,15 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
                   onClick={() => setStudyAim(aim.id)}
                   className={choice(studyAim === aim.id)}
                 >
-                  {aim.emoji} {aim.label}
+                  {aim.emoji} {t.data.studyAims[aim.id].label}
                 </button>
               ))}
             </div>,
           )}
 
           {section(
-            'Trình độ hiện tại',
-            <div role="radiogroup" aria-label="Trình độ hiện tại" className="grid grid-cols-3 gap-2">
+            t.profile.currentLevel,
+            <div role="radiogroup" aria-label={t.profile.currentLevel} className="grid grid-cols-3 gap-2">
               {LEVEL_BANDS.map((band) => (
                 <button
                   key={band.value}
@@ -108,16 +110,16 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
                   onClick={() => setCefrLevel(band.value)}
                   className={choice(cefrLevel === band.value)}
                 >
-                  <span className="block">{band.label}</span>
-                  <span className="block text-[10px] font-medium opacity-70">{band.hint}</span>
+                  <span className="block">{t.data.levelBands[band.value].label}</span>
+                  <span className="block text-[10px] font-medium opacity-70">{t.data.levelBands[band.value].hint}</span>
                 </button>
               ))}
             </div>,
           )}
 
           {section(
-            'Mục tiêu mỗi ngày',
-            <div role="radiogroup" aria-label="Mục tiêu mỗi ngày" className="grid grid-cols-4 gap-2">
+            t.profile.dailyGoal,
+            <div role="radiogroup" aria-label={t.profile.dailyGoal} className="grid grid-cols-4 gap-2">
               {DAILY_GOALS.map((goal) => (
                 <button
                   key={goal.words}
@@ -127,8 +129,8 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
                   onClick={() => setDailyGoal(goal.words)}
                   className={choice(dailyGoal === goal.words)}
                 >
-                  <span className="block">{goal.words} từ</span>
-                  <span className="block text-[10px] font-medium opacity-70">{goal.hint}</span>
+                  <span className="block">{t.data.wordCount(goal.words)}</span>
+                  <span className="block text-[10px] font-medium opacity-70">{t.data.dailyGoalHint(goal.minutes)}</span>
                 </button>
               ))}
             </div>,
@@ -140,14 +142,14 @@ export const LearningProfileModal: React.FC<LearningProfileModalProps> = ({
               onClick={onClose}
               className="py-3 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm border-2 border-slate-200 dark:border-slate-600 active:scale-[0.97] transition-all"
             >
-              Huỷ
+              {t.profile.cancel}
             </button>
             <button
               type="button"
               onClick={() => onSave({ studyAim, cefrLevel, dailyGoal })}
               className="py-3 rounded-button bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm border-clay border-blue-400 shadow-clay active:scale-[0.97] transition-all"
             >
-              Lưu
+              {t.profile.save}
             </button>
           </div>
         </div>

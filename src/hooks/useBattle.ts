@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { tNow } from '@/i18n';
 import { API_BASE_URL } from '@/lib/api/client';
 import { battleReducer, initialBattleState } from '@/lib/battle';
 import type {
@@ -82,13 +83,13 @@ export function useBattle(accessToken: string) {
     async <T extends object>(event: string, payload: unknown = {}, timeoutMs = ACK_TIMEOUT_MS): Promise<T> => {
       const socket = socketRef.current;
       if (!socket?.connected) {
-        throw new BattleRequestError('offline', 'Chưa kết nối tới máy chủ Battle.');
+        throw new BattleRequestError('offline', tNow().battle.errors.offline);
       }
       let ack: Ack<T>;
       try {
         ack = (await socket.timeout(timeoutMs).emitWithAck(event, payload)) as Ack<T>;
       } catch {
-        throw new BattleRequestError('timeout', 'Máy chủ không phản hồi. Thử lại nhé.');
+        throw new BattleRequestError('timeout', tNow().battle.errors.timeout);
       }
       if (!ack.ok) throw new BattleRequestError(ack.error.code, ack.error.message);
       return ack;

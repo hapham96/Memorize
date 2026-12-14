@@ -1,0 +1,603 @@
+{
+  "added": {
+    "expected": {
+      "category": "Daily Life",
+      "definition": "dũng cảm",
+      "example": "A brave girl.",
+      "id": "15",
+      "ipa": "/breɪv/",
+      "level": "B1",
+      "meanings": [
+        {
+          "definition": "dũng cảm",
+          "definitionId": 501,
+          "example": "A brave girl.",
+          "examples": [
+            "A brave girl."
+          ],
+          "pos": "adj.",
+          "translation": ""
+        }
+      ],
+      "mnemonic": "brave = bravo",
+      "pos": "adj.",
+      "translation": "Một cô gái dũng cảm.",
+      "word": "brave"
+    },
+    "fallback": {
+      "category": "Custom",
+      "mnemonic": "brave = bravo",
+      "translation": "Một cô gái dũng cảm."
+    },
+    "response": {
+      "definitions": [
+        {
+          "createdAt": "2026-12-01T00:00:00.000Z",
+          "definition": "dũng cảm",
+          "dueAt": "2026-12-11T00:00:00.000Z",
+          "easinessFactor": 2.5,
+          "example": "A brave girl.",
+          "graduatedAt": null,
+          "id": 501,
+          "interval": 0,
+          "learningStep": 0,
+          "partOfSpeech": "adjective",
+          "repetitions": 0,
+          "status": "new",
+          "userWordId": 15
+        }
+      ],
+      "word": {
+        "audioUrl": null,
+        "cefrLevel": "B1",
+        "createdAt": "2026-12-11T00:00:00.000Z",
+        "headword": "brave",
+        "id": 15,
+        "ipaPronunciation": "/breɪv/",
+        "isFavorite": false,
+        "userId": 1,
+        "vocabularySetId": 4
+      }
+    }
+  },
+  "list": {
+    "expected": [
+      {
+        "addedAt": "2026-09-15T00:00:00.000Z",
+        "dueAt": "2026-12-11T05:00:00.000Z",
+        "graduatedAt": "2026-11-01T00:00:00.000Z",
+        "isFavorite": true,
+        "reviewDueAt": "2026-12-12T01:00:00.000Z",
+        "state": "learning",
+        "vocabularySetId": 3,
+        "word": {
+          "audioUrl": "https://local/hello.mp3",
+          "category": "IELTS",
+          "definition": "xin chào",
+          "example": "Hello there.",
+          "id": "11",
+          "ipa": "/loc/",
+          "level": "A2",
+          "meanings": [
+            {
+              "definition": "xin chào",
+              "definitionId": 101,
+              "example": "Hello there.",
+              "examples": [
+                "Hello there."
+              ],
+              "pos": "n.",
+              "translation": ""
+            },
+            {
+              "definition": "lời chào",
+              "definitionId": 102,
+              "example": "",
+              "pos": "interj.",
+              "translation": ""
+            }
+          ],
+          "mnemonic": "hê-lô",
+          "pos": "n.",
+          "translation": "Xin chào bạn.",
+          "word": "hello"
+        }
+      },
+      {
+        "addedAt": "2026-12-01T00:00:00.000Z",
+        "dueAt": "2026-12-15T00:00:00.000Z",
+        "graduatedAt": "2026-12-01T00:00:00.000Z",
+        "isFavorite": false,
+        "reviewDueAt": "2026-12-15T00:00:00.000Z",
+        "state": "mastered",
+        "vocabularySetId": 99,
+        "word": {
+          "category": "Custom",
+          "definition": "chạy",
+          "example": "",
+          "id": "12",
+          "ipa": "/rʌn/",
+          "level": "B2",
+          "meanings": [
+            {
+              "definition": "chạy",
+              "definitionId": 202,
+              "example": "",
+              "pos": "v.",
+              "translation": ""
+            }
+          ],
+          "pos": "v.",
+          "translation": "",
+          "word": "run"
+        }
+      },
+      {
+        "graduatedAt": null,
+        "isFavorite": false,
+        "reviewDueAt": null,
+        "vocabularySetId": 4,
+        "word": {
+          "category": "Daily Life",
+          "example": "",
+          "id": "13",
+          "ipa": "",
+          "level": null,
+          "pos": "n.",
+          "translation": "",
+          "word": "obscure"
+        }
+      },
+      {
+        "addedAt": "2026-12-01T00:00:00.000Z",
+        "dueAt": "2026-12-13T00:00:00.000Z",
+        "graduatedAt": "2026-12-02T00:00:00.000Z",
+        "isFavorite": false,
+        "reviewDueAt": "2026-12-13T00:00:00.000Z",
+        "state": "review",
+        "vocabularySetId": 4,
+        "word": {
+          "audioUrl": "https://a.example/weird.mp3",
+          "category": "Daily Life",
+          "definition": "kỳ lạ",
+          "example": "",
+          "id": "14",
+          "ipa": "/wɪəd/",
+          "level": null,
+          "meanings": [
+            {
+              "definition": "kỳ lạ",
+              "definitionId": 401,
+              "example": "",
+              "pos": "",
+              "translation": ""
+            },
+            {
+              "definition": "lập dị",
+              "definitionId": 402,
+              "example": "",
+              "pos": "",
+              "translation": ""
+            }
+          ],
+          "pos": "n.",
+          "translation": "",
+          "word": "weird"
+        }
+      }
+    ],
+    "fallbacks": [
+      {
+        "audioUrl": "https://local/hello.mp3",
+        "category": "Custom",
+        "definition": "chào (local)",
+        "example": "Local example.",
+        "id": "11",
+        "ipa": "/loc/",
+        "level": "A2",
+        "meanings": [
+          {
+            "definition": "chào (local)",
+            "definitionId": 101,
+            "example": "",
+            "pos": "n.",
+            "translation": "Xin chào bạn."
+          }
+        ],
+        "mnemonic": "hê-lô",
+        "pos": "n.",
+        "translation": "Xin chào bạn.",
+        "word": "hello"
+      }
+    ],
+    "response": {
+      "items": [
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-10-01T00:00:00.000Z",
+              "definition": " xin chào ",
+              "dueAt": "2026-12-12T01:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": " Hello there. ",
+              "graduatedAt": "2026-11-01T00:00:00.000Z",
+              "id": 101,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "Noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 11
+            },
+            {
+              "createdAt": "2026-09-15T00:00:00.000Z",
+              "definition": "lời chào",
+              "dueAt": "2026-12-11T05:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 102,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "interjection",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 11
+            }
+          ],
+          "headword": "hello",
+          "id": 11,
+          "ipaPronunciation": null,
+          "isFavorite": true,
+          "vocabularySetId": 3
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": " b2 ",
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "   ",
+              "dueAt": "2026-12-20T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": "x",
+              "graduatedAt": null,
+              "id": 201,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "verb",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 12
+            },
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "chạy",
+              "dueAt": "2026-12-15T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": "",
+              "graduatedAt": "2026-12-01T00:00:00.000Z",
+              "id": 202,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "v.",
+              "repetitions": 0,
+              "status": "mastered",
+              "userWordId": 12
+            }
+          ],
+          "headword": "run",
+          "id": 12,
+          "ipaPronunciation": "/rʌn/",
+          "isFavorite": false,
+          "vocabularySetId": 99
+        },
+        {
+          "audioUrl": "",
+          "cefrLevel": "C2",
+          "definitions": [],
+          "headword": "obscure",
+          "id": 13,
+          "ipaPronunciation": "",
+          "isFavorite": false,
+          "vocabularySetId": 4
+        },
+        {
+          "audioUrl": " https://a.example/weird.mp3 ",
+          "cefrLevel": "x",
+          "definitions": [
+            {
+              "createdAt": "bad",
+              "definition": "kỳ lạ",
+              "dueAt": "not a date",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 401,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": null,
+              "repetitions": 0,
+              "status": "graduated",
+              "userWordId": 14
+            },
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "lập dị",
+              "dueAt": "2026-12-13T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": "2026-12-02T00:00:00.000Z",
+              "id": 402,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "",
+              "repetitions": 0,
+              "status": "REVIEWING",
+              "userWordId": 14
+            }
+          ],
+          "headword": "weird",
+          "id": 14,
+          "ipaPronunciation": "  /wɪəd/ ",
+          "isFavorite": false,
+          "vocabularySetId": 4
+        }
+      ],
+      "pageNumber": 1,
+      "pageSize": 100,
+      "totalItems": 4,
+      "totalPages": 1
+    }
+  },
+  "partsOfSpeech": [
+    {
+      "expanded": "",
+      "input": null,
+      "normalized": null
+    },
+    {
+      "expanded": "",
+      "input": "",
+      "normalized": null
+    },
+    {
+      "expanded": "",
+      "input": "  ",
+      "normalized": null
+    },
+    {
+      "expanded": "noun",
+      "input": "noun",
+      "normalized": "n."
+    },
+    {
+      "expanded": "Noun",
+      "input": "Noun",
+      "normalized": "n."
+    },
+    {
+      "expanded": "VERB",
+      "input": " VERB ",
+      "normalized": "v."
+    },
+    {
+      "expanded": "adjective",
+      "input": "adjective",
+      "normalized": "adj."
+    },
+    {
+      "expanded": "adverb",
+      "input": "adverb",
+      "normalized": "adv."
+    },
+    {
+      "expanded": "pronoun",
+      "input": "pronoun",
+      "normalized": "pron."
+    },
+    {
+      "expanded": "preposition",
+      "input": "preposition",
+      "normalized": "prep."
+    },
+    {
+      "expanded": "conjunction",
+      "input": "conjunction",
+      "normalized": "conj."
+    },
+    {
+      "expanded": "interjection",
+      "input": "interjection",
+      "normalized": "interj."
+    },
+    {
+      "expanded": "noun",
+      "input": "n.",
+      "normalized": "n."
+    },
+    {
+      "expanded": "verb",
+      "input": "v.",
+      "normalized": "v."
+    },
+    {
+      "expanded": "adjective",
+      "input": "adj.",
+      "normalized": "adj."
+    },
+    {
+      "expanded": "adjective",
+      "input": "ADJ.",
+      "normalized": "ADJ."
+    },
+    {
+      "expanded": "phrasal verb",
+      "input": "phrasal verb",
+      "normalized": "phrasal verb"
+    },
+    {
+      "expanded": "idiom",
+      "input": "idiom",
+      "normalized": "idiom"
+    }
+  ],
+  "queue": [
+    {
+      "expected": {
+        "audioUrl": "https://local/hello.mp3",
+        "category": "Custom",
+        "definition": "lời chào",
+        "example": "Hi!",
+        "id": "11",
+        "ipa": "/loc/",
+        "level": "A1",
+        "meanings": [
+          {
+            "definition": "lời chào",
+            "definitionId": 102,
+            "example": "Hi!",
+            "examples": [
+              "Hi!"
+            ],
+            "pos": "interj.",
+            "translation": ""
+          }
+        ],
+        "mnemonic": "hê-lô",
+        "pos": "interj.",
+        "translation": "Xin chào bạn.",
+        "word": "hello"
+      },
+      "local": {
+        "audioUrl": "https://local/hello.mp3",
+        "category": "Custom",
+        "definition": "chào (local)",
+        "example": "Local example.",
+        "id": "11",
+        "ipa": "/loc/",
+        "level": "A2",
+        "meanings": [
+          {
+            "definition": "chào (local)",
+            "definitionId": 101,
+            "example": "",
+            "pos": "n.",
+            "translation": "Xin chào bạn."
+          }
+        ],
+        "mnemonic": "hê-lô",
+        "pos": "n.",
+        "translation": "Xin chào bạn.",
+        "word": "hello"
+      },
+      "row": {
+        "audioUrl": null,
+        "cefrLevel": "a1",
+        "definitions": [
+          {
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "definition": "lời chào",
+            "dueAt": "2026-12-11T00:00:00.000Z",
+            "easinessFactor": 2.5,
+            "example": "Hi!",
+            "graduatedAt": null,
+            "id": 102,
+            "interval": 0,
+            "learningStep": 0,
+            "partOfSpeech": "interjection",
+            "repetitions": 0,
+            "status": "learning",
+            "userWordId": 11
+          }
+        ],
+        "headword": "hello",
+        "ipaPronunciation": " ",
+        "userWordId": 11
+      }
+    },
+    {
+      "expected": {
+        "category": "Custom",
+        "example": "",
+        "id": "77",
+        "ipa": "",
+        "level": null,
+        "pos": "n.",
+        "translation": "",
+        "word": "novel"
+      },
+      "local": null,
+      "row": {
+        "audioUrl": null,
+        "cefrLevel": null,
+        "definitions": [],
+        "headword": "novel",
+        "ipaPronunciation": " ",
+        "userWordId": 77
+      }
+    }
+  ],
+  "representative": [
+    {
+      "dueAts": [
+        "2026-12-12T00:00:00.000Z",
+        "2026-12-11T00:00:00.000Z",
+        "2026-12-13T00:00:00.000Z"
+      ],
+      "expectedId": 901
+    },
+    {
+      "dueAts": [
+        "bad",
+        "2026-12-11T00:00:00.000Z"
+      ],
+      "expectedId": 901
+    },
+    {
+      "dueAts": [
+        "2026-12-11T00:00:00.000Z",
+        "bad"
+      ],
+      "expectedId": 900
+    },
+    {
+      "dueAts": [
+        "bad",
+        "worse"
+      ],
+      "expectedId": 900
+    },
+    {
+      "dueAts": [
+        "2026-12-11T00:00:00.000Z",
+        "2026-12-11T00:00:00.000Z"
+      ],
+      "expectedId": 900
+    },
+    {
+      "dueAts": [],
+      "expectedId": null
+    }
+  ],
+  "vocabularySets": [
+    {
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "description": null,
+      "id": 3,
+      "isDefault": false,
+      "name": "IELTS",
+      "userId": 1
+    },
+    {
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "description": "mặc định",
+      "id": 4,
+      "isDefault": true,
+      "name": "Daily Life",
+      "userId": 1
+    }
+  ]
+}

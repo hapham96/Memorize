@@ -34,6 +34,8 @@ export interface BackendSettings {
   certLevel?: number;
   /** `ielts` | `toeic` | `everyday`; `null` until answered. */
   studyAim?: string | null;
+  /** UI language, `vi` | `en`; `null` / missing while the learner has not picked one. */
+  language?: string | null;
   /** A single category name; `"custom"` is the backend's default, i.e. unset. */
   focusCategory?: string;
 }
@@ -48,9 +50,11 @@ export interface BackendSettings {
  */
 export type UpdateSettingsRequest = Omit<
   BackendSettings,
-  'cefrLevel' | 'certLevel' | 'studyAim'
+  'cefrLevel' | 'certLevel' | 'studyAim' | 'language'
 > & {
   cefrLevel?: number;
   /** Left out while unanswered, like `cefrLevel`. */
   studyAim?: string;
+  /** Left out while the learner follows the browser's language. */
+  language?: string;
 };

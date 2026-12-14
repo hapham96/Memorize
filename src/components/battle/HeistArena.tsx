@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { CheckCircle, Flame, Gem, Keyboard, Loader2, Lock, RotateCcw, Send, Shield, Swords, XCircle, type LucideIcon } from 'lucide-react';
 import { BattleRequestError, useNow } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import { msLeft } from '@/lib/battle';
 import type { HeistOutcome, HeistQuestionView, HeistView } from '@/types/battle';
 import {
@@ -40,19 +41,21 @@ export function HeistArena(props: HeistArenaProps) {
   return <HeistTable {...props} />;
 }
 
-const STAMP: Record<HeistOutcome, { label: string; icon: LucideIcon }> = {
-  steal: { label: 'Cướp!', icon: Swords },
-  defend: { label: 'Giữ được', icon: Shield },
-  retry: { label: 'Trượt', icon: RotateCcw },
-  burned: { label: 'Cháy', icon: Flame },
+// Labels come from `t.battle.heist.stamps`, keyed by the same outcome.
+const STAMP_ICON: Record<HeistOutcome, LucideIcon> = {
+  steal: Swords,
+  defend: Shield,
+  retry: RotateCcw,
+  burned: Flame,
 };
 
 /** The typed attempt's hint as letter tiles: the first letter shown, one blank per further letter. */
 function HintTiles({ hint }: { hint: string }) {
+  const t = useT();
   return (
     <p
       className="flex flex-wrap justify-center gap-x-3 gap-y-2"
-      aria-label={`Gợi ý: bắt đầu bằng ${hint.slice(0, 1)}, ${hint.replace(/\s/g, '').length} ký tự`}
+      aria-label={t.battle.heist.hint(hint.slice(0, 1), hint.replace(/\s/g, '').length)}
     >
       {hint.split(' ').map((word, w) => (
         <span key={w} aria-hidden className="flex gap-1">
@@ -86,6 +89,7 @@ interface AnswerProps {
 
 /** First attempt: one pick among the headwords. A wrong pick locks you out of this Stake. */
 function PickOptions({ question, answer, canAnswer, onAnswer }: AnswerProps) {
+  const t = useT();
   const [pick, setPick] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +100,7 @@ function PickOptions({ question, answer, canAnswer, onAnswer }: AnswerProps) {
     try {
       setVerdict(await onAnswer(option));
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không gửi được lựa chọn.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.heist.pickFailed);
     }
   }
 
@@ -126,8 +130,8 @@ function PickOptions({ question, answer, canAnswer, onAnswer }: AnswerProps) {
             >
               <span className="min-w-0 break-words">{option}</span>
               {waiting && <Loader2 className="w-4 h-4 shrink-0 animate-spin text-slate-400" aria-hidden />}
-              {good && <CheckCircle className="w-5 h-5 shrink-0 text-emerald-500" aria-label={isPick ? 'Đúng' : 'Đáp án'} />}
-              {bad && <XCircle className="w-5 h-5 shrink-0 text-red-500" aria-label="Sai" />}
+              {good && <CheckCircle className="w-5 h-5 shrink-0 text-emerald-500" aria-label={isPick ? t.battle.correct : t.battle.answer} />}
+              {bad && <XCircle className="w-5 h-5 shrink-0 text-red-500" aria-label={t.battle.wrong} />}
             </button>
           );
         })}
@@ -137,7 +141,7 @@ function PickOptions({ question, answer, canAnswer, onAnswer }: AnswerProps) {
         {!error && verdict === false && answer === null && (
           <span className="inline-flex items-center gap-1.5 text-red-500">
             <Lock className="w-4 h-4" aria-hidden />
-            Bị khoá — người khác vẫn có thể giành từ này.
+            {t.battle.heist.lockedOut}
           </span>
         )}
       </p>
@@ -147,6 +151,7 @@ function PickOptions({ question, answer, canAnswer, onAnswer }: AnswerProps) {
 
 /** Second attempt: type the headword from its hint. Wrong tries can be repeated until the time is up. */
 function TypeAnswer({ question, answer, canAnswer, onAnswer }: AnswerProps) {
+  const t = useT();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [misses, setMisses] = useState(0);
@@ -168,7 +173,7 @@ function TypeAnswer({ question, answer, canAnswer, onAnswer }: AnswerProps) {
         setText('');
       }
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không gửi được câu trả lời.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.heist.sendFailed);
     } finally {
       setSending(false);
       inputRef.current?.focus();
@@ -184,12 +189,12 @@ function TypeAnswer({ question, answer, canAnswer, onAnswer }: AnswerProps) {
           ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Gõ từ…"
+          placeholder={t.battle.heist.typePlaceholder}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           disabled={answer !== null || !canAnswer}
-          aria-label="Câu trả lời của bạn"
+          aria-label={t.battle.heist.yourAnswer}
           className={INPUT}
         />
         <button
@@ -198,12 +203,12 @@ function TypeAnswer({ question, answer, canAnswer, onAnswer }: AnswerProps) {
           disabled={sending || !text.trim() || answer !== null || !canAnswer}
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Send className="w-4 h-4" aria-hidden />}
-          Gửi
+          {t.battle.send}
         </button>
       </form>
       <p className="min-h-6 text-center text-sm font-semibold" aria-live="polite">
         {error && <span className="text-red-500">{error}</span>}
-        {!error && misses > 0 && answer === null && <span className="text-red-500">Chưa đúng — thử lại.</span>}
+        {!error && misses > 0 && answer === null && <span className="text-red-500">{t.battle.heist.tryAgain}</span>}
       </p>
     </div>
   );
@@ -211,13 +216,14 @@ function TypeAnswer({ question, answer, canAnswer, onAnswer }: AnswerProps) {
 
 /** The Stakes in play: who holds how many, the Stake being fought over, and the reveal when it closes. */
 function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaProps) {
+  const t = useT();
   const now = useNow(100);
   const question = heist.question;
   const reveal = heist.reveal;
   const names = Object.fromEntries(heist.players.map((p) => [p.userId, p.name]));
-  const who = (userId: number) => (userId === meId ? 'Bạn' : names[userId]);
+  const who = (userId: number) => (userId === meId ? t.battle.youCap : names[userId]);
 
-  if (!question) return <WaitingLine>Đang xáo các từ cược…</WaitingLine>;
+  if (!question) return <WaitingLine>{t.battle.heist.shuffling}</WaitingLine>;
 
   const left = reveal ? 0 : msLeft(question.endsAt, clockOffset, now);
   const low = !reveal && left < 5_000;
@@ -226,29 +232,29 @@ function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaP
   const winnerSeat = reveal?.winnerUserId != null ? seatFor(heist.players, reveal.winnerUserId) : null;
   const iWon = reveal != null && reveal.winnerUserId === meId;
   const locked = new Set(question.lockedUserIds);
-  const stamp = reveal ? STAMP[reveal.outcome] : null;
+  const stamp = reveal ? { label: t.battle.heist.stamps[reveal.outcome], icon: STAMP_ICON[reveal.outcome] } : null;
 
   const revealLine = !reveal
     ? null
     : reveal.outcome === 'steal'
-      ? `${who(reveal.winnerUserId!)} đã cướp từ của ${mine ? 'bạn' : names[question.ownerUserId]}!`
+      ? t.battle.heist.stoleFrom(who(reveal.winnerUserId!), mine ? null : names[question.ownerUserId])
       : reveal.outcome === 'defend'
-        ? `${who(reveal.winnerUserId!)} đã giữ được từ.`
+        ? t.battle.heist.defended(who(reveal.winnerUserId!))
         : reveal.outcome === 'retry'
-          ? 'Chưa ai đúng — từ này sẽ quay lại, lần này phải gõ.'
-          : 'Cháy — không ai giữ được từ này.';
+          ? t.battle.heist.retry
+          : t.battle.heist.burned;
 
   return (
     <div className="space-y-4">
       <BattleBand icon={Gem} title="Word Heist">
         <BandChip aria-live="polite">
           {question.attempt === 'type' && <Keyboard className="w-3.5 h-3.5" aria-hidden />}
-          {question.attempt === 'type' ? 'Cơ hội thứ hai' : `Từ ${question.index}`}
+          {question.attempt === 'type' ? t.battle.heist.secondChance : t.battle.heist.stakeNumber(question.index)}
         </BandChip>
-        <BandChip>Còn {heist.remaining}</BandChip>
+        <BandChip>{t.battle.heist.remaining(heist.remaining)}</BandChip>
         <ClockChip low={low} muted={!!reveal}>
-          <span className="sr-only">Thời gian còn lại cho từ này </span>
-          {Math.ceil(left / 1000)} s
+          <span className="sr-only">{t.battle.heist.timeLeftSr}</span>
+          {t.battle.seconds(Math.ceil(left / 1000))}
         </ClockChip>
       </BattleBand>
 
@@ -267,7 +273,7 @@ function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaP
             <p className="flex flex-wrap items-center justify-center gap-2">
               <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-sm font-extrabold text-white shadow-clay-sm', ownerSeat.bg)}>
                 {mine ? <Shield className="w-4 h-4" aria-hidden /> : <Swords className="w-4 h-4" aria-hidden />}
-                {mine ? 'Bảo vệ từ của bạn' : `Cướp từ của ${names[question.ownerUserId]}`}
+                {mine ? t.battle.heist.defendYours : t.battle.heist.stealFrom(names[question.ownerUserId])}
               </span>
               {question.partOfSpeech && (
                 <span className="rounded-full border-2 border-blue-100 dark:border-slate-600 px-2.5 py-0.5 text-[11px] font-bold text-blue-600 dark:text-blue-300">
@@ -320,12 +326,12 @@ function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaP
         <section className={`${CARD} p-4 space-y-3 h-fit`}>
           <SectionLabel className="flex items-center gap-1.5">
             <Gem className="w-3.5 h-3.5" aria-hidden />
-            Từ đang giữ
+            {t.battle.heist.held}
           </SectionLabel>
           <div
             className="flex h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-900 shadow-clay-inset"
             role="img"
-            aria-label={heist.players.map((p) => `${p.name} giữ ${p.held}`).join(', ')}
+            aria-label={heist.players.map((p) => t.battle.heist.holdsAria(p.name, p.held)).join(', ')}
           >
             {heist.players.map((p) => (
               <span
@@ -352,24 +358,24 @@ function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaP
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
                       {p.name}
-                      {p.userId === meId && <span className="ml-1 text-xs font-normal text-slate-400">(bạn)</span>}
+                      {p.userId === meId && <span className="ml-1 text-xs font-normal text-slate-400">{t.battle.youTag}</span>}
                     </p>
                     <p className="flex items-center gap-2.5 text-xs text-slate-400 tabular-nums">
-                      <span className="inline-flex items-center gap-0.5" title="Đã cướp">
+                      <span className="inline-flex items-center gap-0.5" title={t.battle.heist.stolen}>
                         <Swords className="w-3 h-3" aria-hidden />
                         {p.stolen}
-                        <span className="sr-only"> đã cướp</span>
+                        <span className="sr-only">{t.battle.heist.stolenSr}</span>
                       </span>
-                      <span className="inline-flex items-center gap-0.5" title="Đã giữ">
+                      <span className="inline-flex items-center gap-0.5" title={t.battle.heist.defendedLabel}>
                         <Shield className="w-3 h-3" aria-hidden />
                         {p.defended}
-                        <span className="sr-only"> đã giữ</span>
+                        <span className="sr-only">{t.battle.heist.defendedSr}</span>
                       </span>
-                      {p.left && <span className="font-bold">Đã rời</span>}
+                      {p.left && <span className="font-bold">{t.battle.heist.left}</span>}
                       {!reveal && locked.has(p.userId) && (
                         <span className="inline-flex items-center gap-0.5 font-bold text-red-500">
                           <Lock className="w-3 h-3" aria-hidden />
-                          Bị khoá
+                          {t.battle.heist.locked}
                         </span>
                       )}
                     </p>
@@ -377,7 +383,7 @@ function HeistTable({ heist, meId, clockOffset, canPlay, onAnswer }: HeistArenaP
                   {/* Re-keyed on the count so a newly won Stake pops. */}
                   <span key={p.held} className={clsx('shrink-0 font-display text-2xl font-extrabold tabular-nums', seat.text, p.held > 0 && 'animate-popIn')}>
                     {p.held}
-                    <span className="sr-only"> từ đang giữ</span>
+                    <span className="sr-only">{t.battle.heist.heldSr}</span>
                   </span>
                   {scored && (
                     <span aria-hidden className={clsx('absolute -top-2 right-3 font-display text-lg font-extrabold animate-battle-float-up', seat.text)}>

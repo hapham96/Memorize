@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Heart, Hourglass, Link2, Loader2, Pause, Play, Send, XCircle } from 'lucide-react';
 import { BattleRequestError, useNow } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import { msLeft } from '@/lib/battle';
 import type { ChainLink, ChainView } from '@/types/battle';
 import { BandChip, BattleBand, BTN_PRIMARY, CARD, ClockChip, INPUT, SectionLabel, TimeBar } from './BattleChrome';
@@ -17,8 +18,9 @@ interface ChainArenaProps {
 }
 
 function Lives({ lives }: { lives: number }) {
+  const t = useT();
   return (
-    <span role="img" className="flex shrink-0 gap-0.5" aria-label={`Còn ${lives} mạng`}>
+    <span role="img" className="flex shrink-0 gap-0.5" aria-label={t.battle.chain.lives(lives)}>
       {[0, 1, 2].map((i) => (
         <Heart
           key={i}
@@ -36,6 +38,7 @@ function Lives({ lives }: { lives: number }) {
  * judges every Link and times every Turn.
  */
 export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: ChainArenaProps) {
+  const t = useT();
   const now = useNow(100);
   const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
     try {
       await onSubmit(word.trim());
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không gửi được từ của bạn.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.chain.sendFailed);
       inputRef.current?.focus();
     } finally {
       setSending(false);
@@ -83,10 +86,10 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
   return (
     <div className="space-y-4">
       <BattleBand icon={Link2} title="Word Chain">
-        <BandChip>{chain.links.length} từ</BandChip>
-        <ClockChip low={left < 4_000} muted={paused} title={paused ? 'Tạm dừng trong lúc kiểm tra từ' : undefined}>
-          {paused && <Pause aria-label="Tạm dừng" />}
-          {Math.ceil(left / 1000)} s
+        <BandChip>{t.battle.wordCount(chain.links.length)}</BandChip>
+        <ClockChip low={left < 4_000} muted={paused} title={paused ? t.battle.chain.pausedTitle : undefined}>
+          {paused && <Pause aria-label={t.battle.chain.paused} />}
+          {t.battle.seconds(Math.ceil(left / 1000))}
         </ClockChip>
       </BattleBand>
 
@@ -94,7 +97,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
         <section className={`${CARD} p-4 md:p-5 space-y-4 min-w-0`}>
           <TimeBar fraction={left / chain.turnMs} low={left < 4_000} paused={paused} />
 
-          <ol ref={listRef} className="max-h-80 space-y-2 overflow-y-auto pr-1" aria-label="Chuỗi từ hiện tại">
+          <ol ref={listRef} className="max-h-80 space-y-2 overflow-y-auto pr-1" aria-label={t.battle.chain.chainLabel}>
             {chain.links.map((link, i) => {
               const newest = i === chain.links.length - 1;
               return (
@@ -117,7 +120,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
                         {link.word.slice(1)}
                       </span>
                       <span className="text-xs font-semibold text-slate-400">
-                        {link.userId === null ? 'Từ khởi đầu' : link.userId === meId ? 'bạn' : names[link.userId]}
+                        {link.userId === null ? t.battle.chain.starter : link.userId === meId ? t.battle.you : names[link.userId]}
                       </span>
                     </div>
                     {link.definition && (
@@ -135,7 +138,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
               className="space-y-3 rounded-2xl border-clay border-blue-400 bg-blue-50 dark:bg-blue-950/40 p-3 sm:p-4"
             >
               <p aria-live="polite" className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
-                Lượt của bạn — một từ bắt đầu bằng
+                {t.battle.chain.yourTurn}
                 <span className="w-10 h-10 rounded-xl bg-blue-600 text-white text-2xl flex items-center justify-center shadow-clay-sm">
                   {letter}
                 </span>
@@ -150,12 +153,12 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
                   autoCapitalize="off"
                   spellCheck={false}
                   disabled={sending}
-                  aria-label="Từ của bạn"
+                  aria-label={t.battle.chain.yourWord}
                   className={INPUT}
                 />
                 <button type="submit" className={`${BTN_PRIMARY} px-4 shrink-0`} disabled={sending || !word.trim()}>
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Send className="w-4 h-4" aria-hidden />}
-                  {sending ? 'Đang kiểm tra' : 'Gửi'}
+                  {sending ? t.battle.chain.checking : t.battle.send}
                 </button>
               </div>
               {error && (
@@ -179,7 +182,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
                   )}
                   <p>
                     <span className="font-bold text-slate-800 dark:text-slate-100">{turnName}</span>{' '}
-                    {chain.checking ? 'đang được kiểm tra từ — đồng hồ tạm dừng…' : `đang nghĩ một từ bắt đầu bằng ${letter}…`}
+                    {chain.checking ? t.battle.chain.beingChecked : t.battle.chain.thinking(letter)}
                   </p>
                 </>
               )}
@@ -188,7 +191,7 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
         </section>
 
         <section className={`${CARD} p-4 space-y-3 h-fit`}>
-          <SectionLabel>Người chơi</SectionLabel>
+          <SectionLabel>{t.battle.chain.players}</SectionLabel>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {chain.players.map((p) => {
               const playing = p.userId === chain.turnUserId;
@@ -206,21 +209,21 @@ export function ChainArena({ chain, meId, clockOffset, canPlay, onSubmit }: Chai
                   <div className="min-w-0 flex-1">
                     <p className={clsx('truncate font-bold text-slate-800 dark:text-slate-100', p.eliminated && 'line-through')}>
                       {p.name}
-                      {p.userId === meId && <span className="ml-1 text-xs font-normal text-slate-400">(bạn)</span>}
+                      {p.userId === meId && <span className="ml-1 text-xs font-normal text-slate-400">{t.battle.youTag}</span>}
                     </p>
                     <p className="flex items-center gap-1.5 text-xs text-slate-400">
                       <span className="inline-flex items-center gap-0.5 tabular-nums">
                         <Link2 className="w-3 h-3" aria-hidden />
                         {p.links}
-                        <span className="sr-only"> từ</span>
+                        <span className="sr-only">{t.battle.chain.wordsSr}</span>
                       </span>
                       {playing && !p.eliminated && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 px-1.5 font-bold text-blue-700 dark:text-blue-300">
                           <Play className="w-2.5 h-2.5 fill-current" aria-hidden />
-                          Đang chơi
+                          {t.battle.chain.playing}
                         </span>
                       )}
-                      {p.eliminated && <span className="font-bold">Bị loại</span>}
+                      {p.eliminated && <span className="font-bold">{t.battle.chain.eliminated}</span>}
                     </p>
                   </div>
                   <Lives lives={p.lives} />

@@ -1,4 +1,5 @@
 import { ActivityDay } from '@/types';
+import type { Locale } from '@/i18n/locale';
 
 /** A server day is a bare date; reading it as UTC keeps that date anywhere. */
 export function toUtcDate(day: string): Date {
@@ -10,11 +11,12 @@ export function weekdayColumn(day: string): number {
   return (toUtcDate(day).getUTCDay() + 6) % 7;
 }
 
-export const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-export function formatDay(day: string): string {
+/** A short day label: `d/m` in Vietnamese, `m/d` in English. Weekday labels live in `stats.heatmap`. */
+export function formatDay(day: string, locale: Locale = 'vi'): string {
   const date = toUtcDate(day);
-  return `${date.getUTCDate()}/${date.getUTCMonth() + 1}`;
+  const d = date.getUTCDate();
+  const m = date.getUTCMonth() + 1;
+  return locale === 'en' ? `${m}/${d}` : `${d}/${m}`;
 }
 
 export function totalReviewsIn(days: ActivityDay[]): number {

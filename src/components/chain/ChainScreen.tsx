@@ -41,6 +41,7 @@ import {
   primaryClass,
   secondaryClass,
 } from './ChainViews';
+import { useT } from '@/i18n';
 
 interface ChainScreenProps {
   start: ChainStart;
@@ -60,6 +61,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
   onWordAdded,
   onClose,
 }) => {
+  const tc = useT().chain;
   const [words, setWords] = useState<ChainPick[]>(start.kind === 'new' ? start.words : []);
   const [suggested, setSuggested] = useState<ChainSuggestions | null>(
     (start.kind === 'new' && start.suggested) || null,
@@ -86,7 +88,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
     };
   }, [savedId]);
 
-  const price = (xu: number | undefined) => (xu ? ` (${xu} xu)` : '');
+  const price = (xu: number | undefined) => (xu ? tc.xuPrice(xu) : '');
 
   /** Every paid call starts from a tap, never from an effect. */
   const run = async (label: string, work: () => Promise<void>) => {
@@ -105,7 +107,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
   };
 
   const make = (ids: number[]) =>
-    run('Memo đang nối các từ…', async () => {
+    run(tc.busy.linking, async () => {
       const result = await track(createChain(ids));
       if (!result.chain) {
         setLeftOut(result.leftOut);
@@ -119,14 +121,14 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
     });
 
   const suggest = () =>
-    run('Memo đang tìm từ hợp…', async () => {
+    run(tc.busy.finding, async () => {
       setSuggested(await suggestChainWords(words.map((w) => w.userWordId)));
       setTicked(new Set());
     });
 
   /** New words are added the ordinary way, one by one, before they join. */
   const addTicked = () =>
-    run('Đang thêm từ…', async () => {
+    run(tc.busy.adding, async () => {
       if (!suggested) return;
       for (const item of suggested.suggestions.filter((s) => ticked.has(s.headword))) {
         let userWordId = item.userWordId;
@@ -163,7 +165,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
     });
 
   const remove = () =>
-    run('Đang xoá…', async () => {
+    run(tc.busy.deleting, async () => {
       if (!chain) return;
       await track(deleteChain(chain.id));
       onClose();
@@ -183,8 +185,8 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
     <div className="space-y-3">
       <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
         {suggested.suggestions.length
-          ? `Chọn từ ghép với ${words.map((w) => w.headword).join(', ')}. Từ mới được lưu vào cùng bộ từ.`
-          : 'Chưa tìm được từ nào hợp.'}
+          ? tc.pickSuggested(words.map((w) => w.headword).join(', '))
+          : tc.noneFound}
       </p>
       {suggested.suggestions.map((item) => {
         const isTicked = ticked.has(item.headword);
@@ -229,7 +231,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
                     : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                 }`}
               >
-                {item.source === 'new' ? 'Mới' : 'Đã có'}
+                {item.source === 'new' ? tc.sourceNew : tc.sourceOwned}
               </span>
               <span className="block text-sm text-slate-600 dark:text-slate-300">
                 {item.definition}
@@ -247,24 +249,24 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
         onClick={() => void addTicked()}
         className={primaryClass}
       >
-        Thêm {ticked.size || ''} từ đã chọn
+        {tc.addTicked(ticked.size)}
       </button>
       <button type="button" onClick={() => setSuggested(null)} className={secondaryClass}>
-        Không thêm
+        {tc.skipAdding}
       </button>
     </div>
   ) : (
     <div className="space-y-3">
       <div className={`${cardClass} space-y-2`}>
         <p className="text-xs font-extrabold text-slate-500">
-          {words.length} từ (cần {MIN_CHAIN_WORDS} đến {MAX_CHAIN_WORDS})
+          {tc.wordCount(words.length, MIN_CHAIN_WORDS, MAX_CHAIN_WORDS)}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {words.map((word) => (
             <button
               key={word.userWordId}
               type="button"
-              aria-label={`Bỏ ${word.headword}`}
+              aria-label={tc.removeWord(word.headword)}
               onClick={() => setWords(words.filter((w) => w.userWordId !== word.userWordId))}
               className="flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold bg-blue-50 dark:bg-blue-950/60 border-2 border-blue-300 dark:border-blue-500/40 text-blue-700 dark:text-blue-300"
             >
@@ -277,7 +279,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
       {leftOut.length > 0 && (
         <div role="alert" className={`${cardClass} space-y-1`}>
           <p className="text-sm font-extrabold text-amber-700 dark:text-amber-300">
-            Các từ này chưa nối được thành chuỗi. Bỏ bớt hoặc bổ sung từ rồi thử lại.
+            {tc.cannotLink}
           </p>
           {leftOut.map((word) => (
             <p key={word.userWordId} className="text-sm text-slate-700 dark:text-slate-300">
@@ -293,7 +295,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
         onClick={() => void make(words.map((w) => w.userWordId))}
         className={primaryClass}
       >
-        Tạo chuỗi nhớ{price(prices?.chain)}
+        {tc.create}{price(prices?.chain)}
       </button>
       {words.length > 0 && words.length < MAX_CHAIN_WORDS && (
         <button
@@ -302,7 +304,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
           onClick={() => void suggest()}
           className={`${words.length < SUPPLEMENT_BELOW ? primaryClass : secondaryClass} flex items-center justify-center gap-1.5`}
         >
-          <Plus className="w-4 h-4" /> Bổ sung từ{price(prices?.chainWords)}
+          <Plus className="w-4 h-4" /> {tc.supplement}{price(prices?.chainWords)}
         </button>
       )}
     </div>
@@ -324,7 +326,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
       <div className="space-y-4">
         {rightPlaces !== null && (
           <p className="text-center text-sm font-extrabold text-slate-700 dark:text-slate-200">
-            Bạn xếp đúng {rightPlaces}/{chain.steps.length} vị trí. Đây là chuỗi gợi ý:
+            {tc.rightPlaces(rightPlaces, chain.steps.length)}
           </p>
         )}
         <ChainDiagram chain={chain} />
@@ -342,12 +344,12 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
             type="button"
             // Out of an exercise first, then out of the chain.
             onClick={() => (chain && view !== 'chain' ? setView('chain') : onClose())}
-            aria-label="Quay lại"
+            aria-label={tc.back}
             className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">Chuỗi nhớ</h2>
+          <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">{tc.title}</h2>
           {isViewing && (
             <button
               type="button"
@@ -355,7 +357,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
                 setIsMenuOpen(!isMenuOpen);
                 setIsDeleting(false);
               }}
-              aria-label="Thao tác khác"
+              aria-label={tc.moreActions}
               aria-expanded={isMenuOpen}
               className="ml-auto p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
             >
@@ -376,7 +378,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
               }}
               className={secondaryClass}
             >
-              Thử tự sắp xếp
+              {tc.tryOrdering}
             </button>
             <button
               type="button"
@@ -391,15 +393,15 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
               }}
               className={secondaryClass}
             >
-              Tạo lại{price(prices?.chain)}
+              {tc.recreate}{price(prices?.chain)}
             </button>
             {isDeleting ? (
               <div className="flex gap-2">
                 <button type="button" onClick={() => void remove()} className={`${secondaryClass} text-red-600`}>
-                  Xoá thật
+                  {tc.confirmDelete}
                 </button>
                 <button type="button" onClick={() => setIsDeleting(false)} className={secondaryClass}>
-                  Giữ lại
+                  {tc.keep}
                 </button>
               </div>
             ) : (
@@ -408,7 +410,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
                 onClick={() => setIsDeleting(true)}
                 className={`${secondaryClass} flex items-center justify-center gap-1.5`}
               >
-                <Trash2 className="w-4 h-4" /> Xoá chuỗi này
+                <Trash2 className="w-4 h-4" /> {tc.delete}
               </button>
             )}
           </div>
@@ -444,7 +446,7 @@ export const ChainScreen: React.FC<ChainScreenProps> = ({
             }}
             className={primaryClass}
           >
-            Luyện: điền liên kết
+            {tc.practiseLinks}
           </button>
         </div>
       )}

@@ -1,0 +1,187 @@
+{
+  "flatRemove": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "chào (local)",
+    "example": "Local example.",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "chào (local)",
+        "example": "Local example.",
+        "pos": "n.",
+        "translation": "Xin chào bạn."
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  },
+  "flatWord": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "chào (local)",
+    "example": "Local example.",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  },
+  "removeFirst": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "lời chào",
+    "example": "",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "lời chào",
+        "definitionId": 102,
+        "example": "",
+        "pos": "interj.",
+        "translation": "Chào!"
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "interj.",
+    "translation": "Chào!",
+    "word": "hello"
+  },
+  "removeUnknown": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "xin chào",
+    "example": "Hello there.",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "xin chào",
+        "definitionId": 101,
+        "example": "Hello there.",
+        "examples": [
+          "Hello there."
+        ],
+        "pos": "n.",
+        "translation": ""
+      },
+      {
+        "definition": "lời chào",
+        "definitionId": 102,
+        "example": "",
+        "pos": "interj.",
+        "translation": "Chào!"
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  },
+  "updateFirstClearingExample": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "chào",
+    "example": "",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "chào",
+        "definitionId": 101,
+        "example": "",
+        "examples": [],
+        "pos": "",
+        "translation": ""
+      },
+      {
+        "definition": "lời chào",
+        "definitionId": 102,
+        "example": "",
+        "pos": "interj.",
+        "translation": "Chào!"
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  },
+  "updateSecond": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "xin chào",
+    "example": "Hello there.",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "xin chào",
+        "definitionId": 101,
+        "example": "Hello there.",
+        "examples": [
+          "Hello there."
+        ],
+        "pos": "n.",
+        "translation": ""
+      },
+      {
+        "definition": "câu chào",
+        "definitionId": 102,
+        "example": "Hi there.",
+        "examples": [
+          "Hi there."
+        ],
+        "pos": "n.",
+        "translation": "Chào!"
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  },
+  "word": {
+    "audioUrl": "https://local/hello.mp3",
+    "category": "Custom",
+    "definition": "chào (local)",
+    "example": "Local example.",
+    "id": "11",
+    "ipa": "/loc/",
+    "level": "A2",
+    "meanings": [
+      {
+        "definition": "xin chào",
+        "definitionId": 101,
+        "example": "Hello there.",
+        "examples": [
+          "Hello there."
+        ],
+        "pos": "n.",
+        "translation": ""
+      },
+      {
+        "definition": "lời chào",
+        "definitionId": 102,
+        "example": "",
+        "pos": "interj.",
+        "translation": "Chào!"
+      }
+    ],
+    "mnemonic": "hê-lô",
+    "pos": "n.",
+    "translation": "Xin chào bạn.",
+    "word": "hello"
+  }
+}

@@ -4,23 +4,26 @@ import React, { useState } from 'react';
 import clsx from 'clsx';
 import { History, Loader2, LogIn, Plus, Swords, Trophy } from 'lucide-react';
 import { BattleRequestError, type BattleApi } from '@/hooks/useBattle';
+import { intlLocale, useLocale, useT, type Messages } from '@/i18n';
 import { MODE_LABEL, type BattleHistoryItem } from '@/types/battle';
 import { BattleIcon, BTN_PRIMARY, BTN_SECONDARY, CARD, ErrorLine, INPUT } from './BattleChrome';
 import { Mascot } from '@/components/mascot/Mascot';
 
-function poolLabel(item: BattleHistoryItem): string {
+function poolLabel(item: BattleHistoryItem, t: Messages['battle']['home']): string {
   const pool = item.wordPool;
-  if (pool.kind === 'stakes') return `${pool.stakeCount} từ mỗi người`;
-  const topics = pool.kind === 'topics' ? (pool.topicNames?.join(', ') ?? `${pool.topicIds.length} chủ đề`) : 'Ngẫu nhiên';
+  if (pool.kind === 'stakes') return t.perPlayer(pool.stakeCount);
+  const topics = pool.kind === 'topics' ? (pool.topicNames?.join(', ') ?? t.topicCount(pool.topicIds.length)) : t.random;
   return pool.cefrLevels?.length ? `${topics} · ${pool.cefrLevels.join('/')}` : topics;
 }
 
 function HistoryList({ items, meId }: { items: BattleHistoryItem[] | null; meId: number | null }) {
+  const t = useT();
+  const locale = useLocale();
   if (items === null) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-slate-400">
         <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-        Đang tải…
+        {t.battle.home.loading}
       </p>
     );
   }
@@ -28,8 +31,8 @@ function HistoryList({ items, meId }: { items: BattleHistoryItem[] | null; meId:
     return (
       <div className="clay-well p-6 text-center">
         <History className="w-8 h-8 mx-auto text-slate-400" aria-hidden />
-        <p className="mt-2 text-sm font-bold text-slate-600 dark:text-slate-300">Chưa có trận nào</p>
-        <p className="text-xs text-slate-400">Các trận đã chơi sẽ hiện ở đây.</p>
+        <p className="mt-2 text-sm font-bold text-slate-600 dark:text-slate-300">{t.battle.home.noHistory}</p>
+        <p className="text-xs text-slate-400">{t.battle.home.noHistoryHint}</p>
       </div>
     );
   }
@@ -53,9 +56,9 @@ function HistoryList({ items, meId }: { items: BattleHistoryItem[] | null; meId:
                 {mine ? `#${mine.placing}` : '—'}
               </span>
               <span className="font-bold text-slate-800 dark:text-slate-100">{MODE_LABEL[item.mode]}</span>
-              {item.mode !== 'chain' && <span className="text-xs text-slate-400">{poolLabel(item)}</span>}
+              {item.mode !== 'chain' && <span className="text-xs text-slate-400">{poolLabel(item, t.battle.home)}</span>}
               <span className="ml-auto text-xs text-slate-400 tabular-nums">
-                {new Date(item.endedAt).toLocaleString('vi-VN')}
+                {new Date(item.endedAt).toLocaleString(intlLocale(locale))}
               </span>
             </div>
             <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
@@ -82,6 +85,7 @@ interface BattleHomeProps {
 
 /** Not in a room yet: create one, join one by code, or look back at past Battles. */
 export function BattleHome({ battle, meId, history, initialCode }: BattleHomeProps) {
+  const t = useT();
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
     try {
       await action();
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Đã có lỗi xảy ra.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.genericError);
     } finally {
       setBusy(false);
     }
@@ -105,9 +109,9 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
         <div className="flex items-center gap-3">
           <BattleIcon icon={Swords} />
           <div className="flex-1 min-w-0">
-            <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">Chơi Battle</h3>
+            <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">{t.battle.home.playTitle}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Thi đấu trực tiếp với 1–3 người bạn — hoặc đặt cược từ vựng của chính mình trong Word Heist.
+              {t.battle.home.playIntro}
             </p>
           </div>
           <Mascot mood="fight" size={64} interactive={false} className="shrink-0" />
@@ -120,12 +124,12 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
           onClick={() => void run(battle.createRoom)}
         >
           <Plus className="w-5 h-5" aria-hidden />
-          Tạo phòng Battle
+          {t.battle.home.createRoom}
         </button>
 
         <div className="flex items-center gap-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400" aria-hidden>
           <span className="h-0.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700" />
-          hoặc vào bằng mã phòng
+          {t.battle.home.orJoin}
           <span className="h-0.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700" />
         </div>
 
@@ -139,9 +143,9 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Mã phòng"
+            placeholder={t.battle.home.roomCode}
             maxLength={6}
-            aria-label="Mã phòng"
+            aria-label={t.battle.home.roomCode}
             className={`${INPUT} text-center font-display text-lg uppercase tracking-[0.25em] placeholder:tracking-normal placeholder:text-sm`}
           />
           <button
@@ -150,7 +154,7 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
             disabled={!online || busy || code.trim().length !== 6}
           >
             <LogIn className="w-4 h-4" aria-hidden />
-            Vào
+            {t.battle.home.join}
           </button>
         </form>
 
@@ -160,7 +164,7 @@ export function BattleHome({ battle, meId, history, initialCode }: BattleHomePro
       <section className={`${CARD} p-5 space-y-4`}>
         <h3 className="flex items-center gap-2 font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
           <History className="w-5 h-5 text-slate-400" aria-hidden />
-          Trận gần đây
+          {t.battle.home.recent}
         </h3>
         <HistoryList items={history} meId={meId} />
       </section>

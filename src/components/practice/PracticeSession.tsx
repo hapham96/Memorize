@@ -15,6 +15,7 @@ import { soundFX } from '@/lib/audio';
 import { trackEvent } from '@/lib/analytics';
 import { Mascot } from '@/components/mascot/Mascot';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
+import { useT } from '@/i18n';
 import { PracticeQuestionView, PracticeResult } from './PracticeQuestionView';
 
 interface PracticeSessionProps {
@@ -35,12 +36,6 @@ interface PracticeSessionProps {
  */
 type Problem = 'replaced' | 'gone' | 'offline';
 
-const PROBLEM_TEXT: Record<Problem, string> = {
-  replaced: 'Buổi này đã được thay bằng buổi mới ở máy khác.',
-  gone: 'Không khôi phục được buổi luyện tập này.',
-  offline: 'Chưa gửi được, kiểm tra kết nối rồi thử lại nhé.',
-};
-
 const buttonClass =
   'w-full py-3.5 rounded-2xl border-clay font-extrabold text-sm shadow-clay active:scale-[0.98] disabled:opacity-40 transition-all';
 const primaryClass = `${buttonClass} bg-blue-600 border-blue-400 text-white`;
@@ -50,24 +45,23 @@ const secondaryClass = `${buttonClass} bg-white dark:bg-slate-800 border-slate-2
 const ScheduleNote: React.FC<{ summary: NonNullable<PracticeSitting['summary']> }> = ({
   summary: { scheduledCount, dueCount, waitingCount, nextDueAt },
 }) => {
+  const ts = useT().practice.session;
   const minutes = nextDueAt
     ? Math.max(1, Math.ceil((new Date(nextDueAt).getTime() - Date.now()) / 60_000))
     : null;
   return (
     <div className="space-y-1 text-center text-xs font-bold text-slate-600 dark:text-slate-300">
       {scheduledCount > 0 && (
-        <p>✓ {scheduledCount} từ đã vào lịch ôn, mai app nhắc bạn</p>
+        <p>{ts.scheduled(scheduledCount)}</p>
       )}
       {waitingCount > 0 && minutes !== null && (
-        <p>
-          ↻ {waitingCount} từ gặp lại sau khoảng {minutes} phút
-        </p>
+        <p>{ts.waiting(waitingCount, minutes)}</p>
       )}
       {dueCount === 0 && (
         <p className="text-slate-500 dark:text-slate-400">
           {waitingCount > 0
-            ? 'Luyện tiếp bây giờ vẫn được, nhưng chưa tính vào lịch ôn.'
-            : 'Hôm nay không còn gì đến hạn. Luyện thêm cũng được, không ảnh hưởng lịch.'}
+            ? ts.notCounted
+            : ts.nothingDue}
         </p>
       )}
     </div>
@@ -102,6 +96,7 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
   onRoundFinished,
   onClose,
 }) => {
+  const ts = useT().practice.session;
   // What the server last said, and the question still on screen — which stays
   // until the learner has seen how they did.
   const [sitting, setSitting] = useState(initial);
@@ -213,14 +208,14 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Thoát, lần sau làm tiếp"
-            title="Thoát, lần sau làm tiếp"
+            aria-label={ts.exit}
+            title={ts.exit}
             className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-            Vòng {round.number} · còn {round.remaining} từ
+            {ts.progress(round.number, round.remaining)}
           </span>
           <span className="w-9 flex justify-center">
             {isBusy && <Loader2 className="w-4 h-4 animate-spin text-blue-600" />}
@@ -241,15 +236,15 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
           role="alert"
           className="space-y-2 rounded-2xl p-4 bg-amber-50 dark:bg-amber-500/10 border-clay border-amber-300 text-center"
         >
-          <p className="text-sm font-bold text-amber-800 dark:text-amber-300">{PROBLEM_TEXT[problem]}</p>
+          <p className="text-sm font-bold text-amber-800 dark:text-amber-300">{ts.problems[problem]}</p>
           {problem === 'replaced' && (
             <button type="button" onClick={() => void handleReload()} className={primaryClass}>
-              Làm buổi mới nhất
+              {ts.latestSitting}
             </button>
           )}
           {isStopped && (
             <button type="button" onClick={onClose} className={secondaryClass}>
-              {problem === 'gone' ? 'Chọn từ cho buổi mới' : 'Thoát'}
+              {problem === 'gone' ? ts.pickForNew : ts.quit}
             </button>
           )}
         </div>
@@ -271,22 +266,22 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
             <div className="text-center">
               <Mascot mood="cheer" size={80} interactive={false} className="mx-auto" />
               <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-2">
-                {sitting.done ? 'Hết từ rồi, xong buổi!' : `Xong vòng ${round.number}`}
+                {sitting.done ? ts.allDone : ts.roundDone(round.number)}
               </h2>
               {summary && summary.xpEarned > 0 && (
                 <p className="text-sm font-extrabold text-emerald-600">
-                  +{summary.xpEarned} XP thưởng vòng
+                  {ts.roundXp(summary.xpEarned)}
                 </p>
               )}
             </div>
             {summary && <ScheduleNote summary={summary} />}
             <WordList
-              title="Đã nhớ"
+              title={ts.remembered}
               words={summary?.remembered ?? []}
               tone="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
             />
             <WordList
-              title="Còn yếu"
+              title={ts.weak}
               words={summary?.weak ?? []}
               tone="bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
             />
@@ -299,7 +294,7 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
                 disabled={isBusy}
                 className={isCaughtUp ? secondaryClass : primaryClass}
               >
-                {!isCaughtUp ? 'Học tiếp' : isWaiting ? 'Luyện tiếp' : 'Luyện thêm'}
+                {!isCaughtUp ? ts.keepLearning : isWaiting ? ts.keepPractising : ts.practiseMore}
               </button>
             )}
             {/* Coming back later keeps the sitting; otherwise it is over. */}
@@ -308,7 +303,7 @@ export const PracticeSession: React.FC<PracticeSessionProps> = ({
               onClick={isWaiting && !sitting.done ? onClose : handleFinish}
               className={isCaughtUp || sitting.done ? primaryClass : secondaryClass}
             >
-              {isWaiting && !sitting.done ? 'Tui oke, lát quay lại' : 'Tui oke'}
+              {isWaiting && !sitting.done ? ts.okLater : ts.ok}
             </button>
           </div>
         </div>

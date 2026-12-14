@@ -1,0 +1,918 @@
+{
+  "cases": [
+    {
+      "counts": {
+        "again": 3,
+        "fresh": 5
+      },
+      "name": "mixed",
+      "nextRun": [
+        3,
+        5,
+        8,
+        2,
+        4,
+        1,
+        6,
+        7
+      ],
+      "queue": [
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 10",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 10,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 1
+            }
+          ],
+          "headword": "word1",
+          "ipaPronunciation": null,
+          "userWordId": 1
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 20",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 20,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 2
+            }
+          ],
+          "headword": "word2",
+          "ipaPronunciation": null,
+          "userWordId": 2
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 30",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 30,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 3
+            },
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 31",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 31,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 3
+            }
+          ],
+          "headword": "word3",
+          "ipaPronunciation": null,
+          "userWordId": 3
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 40",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 40,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 4
+            },
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 41",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 41,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 4
+            }
+          ],
+          "headword": "word4",
+          "ipaPronunciation": null,
+          "userWordId": 4
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 50",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 50,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "mastered",
+              "userWordId": 5
+            }
+          ],
+          "headword": "word5",
+          "ipaPronunciation": null,
+          "userWordId": 5
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 60",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 60,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "unknown",
+              "userWordId": 6
+            }
+          ],
+          "headword": "word6",
+          "ipaPronunciation": null,
+          "userWordId": 6
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [],
+          "headword": "word7",
+          "ipaPronunciation": null,
+          "userWordId": 7
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 80",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 80,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 8
+            }
+          ],
+          "headword": "word8",
+          "ipaPronunciation": null,
+          "userWordId": 8
+        }
+      ]
+    },
+    {
+      "counts": {
+        "again": 9,
+        "fresh": 18
+      },
+      "name": "long",
+      "nextRun": [
+        100,
+        103,
+        106,
+        109,
+        112,
+        115,
+        118,
+        121,
+        124,
+        101,
+        104,
+        107,
+        110,
+        113,
+        116,
+        119,
+        122,
+        125,
+        102,
+        105
+      ],
+      "queue": [
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1000",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1000,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 100
+            }
+          ],
+          "headword": "word100",
+          "ipaPronunciation": null,
+          "userWordId": 100
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1010",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1010,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 101
+            }
+          ],
+          "headword": "word101",
+          "ipaPronunciation": null,
+          "userWordId": 101
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1020",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1020,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 102
+            }
+          ],
+          "headword": "word102",
+          "ipaPronunciation": null,
+          "userWordId": 102
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1030",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1030,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 103
+            }
+          ],
+          "headword": "word103",
+          "ipaPronunciation": null,
+          "userWordId": 103
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1040",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1040,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 104
+            }
+          ],
+          "headword": "word104",
+          "ipaPronunciation": null,
+          "userWordId": 104
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1050",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1050,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 105
+            }
+          ],
+          "headword": "word105",
+          "ipaPronunciation": null,
+          "userWordId": 105
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1060",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1060,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 106
+            }
+          ],
+          "headword": "word106",
+          "ipaPronunciation": null,
+          "userWordId": 106
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1070",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1070,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 107
+            }
+          ],
+          "headword": "word107",
+          "ipaPronunciation": null,
+          "userWordId": 107
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1080",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1080,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 108
+            }
+          ],
+          "headword": "word108",
+          "ipaPronunciation": null,
+          "userWordId": 108
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1090",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1090,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 109
+            }
+          ],
+          "headword": "word109",
+          "ipaPronunciation": null,
+          "userWordId": 109
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1100",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1100,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 110
+            }
+          ],
+          "headword": "word110",
+          "ipaPronunciation": null,
+          "userWordId": 110
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1110",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1110,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 111
+            }
+          ],
+          "headword": "word111",
+          "ipaPronunciation": null,
+          "userWordId": 111
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1120",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1120,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 112
+            }
+          ],
+          "headword": "word112",
+          "ipaPronunciation": null,
+          "userWordId": 112
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1130",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1130,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 113
+            }
+          ],
+          "headword": "word113",
+          "ipaPronunciation": null,
+          "userWordId": 113
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1140",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1140,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 114
+            }
+          ],
+          "headword": "word114",
+          "ipaPronunciation": null,
+          "userWordId": 114
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1150",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1150,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 115
+            }
+          ],
+          "headword": "word115",
+          "ipaPronunciation": null,
+          "userWordId": 115
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1160",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1160,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 116
+            }
+          ],
+          "headword": "word116",
+          "ipaPronunciation": null,
+          "userWordId": 116
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1170",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1170,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 117
+            }
+          ],
+          "headword": "word117",
+          "ipaPronunciation": null,
+          "userWordId": 117
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1180",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1180,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 118
+            }
+          ],
+          "headword": "word118",
+          "ipaPronunciation": null,
+          "userWordId": 118
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1190",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1190,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 119
+            }
+          ],
+          "headword": "word119",
+          "ipaPronunciation": null,
+          "userWordId": 119
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1200",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1200,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 120
+            }
+          ],
+          "headword": "word120",
+          "ipaPronunciation": null,
+          "userWordId": 120
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1210",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1210,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 121
+            }
+          ],
+          "headword": "word121",
+          "ipaPronunciation": null,
+          "userWordId": 121
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1220",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1220,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 122
+            }
+          ],
+          "headword": "word122",
+          "ipaPronunciation": null,
+          "userWordId": 122
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1230",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1230,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 123
+            }
+          ],
+          "headword": "word123",
+          "ipaPronunciation": null,
+          "userWordId": 123
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1240",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1240,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "reviewing",
+              "userWordId": 124
+            }
+          ],
+          "headword": "word124",
+          "ipaPronunciation": null,
+          "userWordId": 124
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1250",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1250,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "learning",
+              "userWordId": 125
+            }
+          ],
+          "headword": "word125",
+          "ipaPronunciation": null,
+          "userWordId": 125
+        },
+        {
+          "audioUrl": null,
+          "cefrLevel": null,
+          "definitions": [
+            {
+              "createdAt": "2026-12-01T00:00:00.000Z",
+              "definition": "nghĩa 1260",
+              "dueAt": "2026-12-11T00:00:00.000Z",
+              "easinessFactor": 2.5,
+              "example": null,
+              "graduatedAt": null,
+              "id": 1260,
+              "interval": 0,
+              "learningStep": 0,
+              "partOfSpeech": "noun",
+              "repetitions": 0,
+              "status": "new",
+              "userWordId": 126
+            }
+          ],
+          "headword": "word126",
+          "ipaPronunciation": null,
+          "userWordId": 126
+        }
+      ]
+    },
+    {
+      "counts": {
+        "again": 0,
+        "fresh": 0
+      },
+      "name": "empty",
+      "nextRun": [],
+      "queue": []
+    }
+  ],
+  "runSize": 20
+}

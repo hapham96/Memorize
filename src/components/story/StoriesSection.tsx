@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Loader2, Plus, Sparkles } from 'lucide-react';
 import { StorySummary, WeaveStory } from '@/types/story';
 import { MIN_STORY_WORDS, createStory, fetchStories, storyErrorText } from '@/lib/api/story-client';
+import { useT } from '@/i18n';
 import { soundFX } from '@/lib/audio';
 import { trackEvent } from '@/lib/analytics';
 import { cardClass, primaryClass, secondaryClass } from '@/components/chain/ChainViews';
@@ -28,6 +29,7 @@ export const StoriesSection: React.FC<StoriesSectionProps> = ({
   onOpenAddWord,
   onGetSuggestedWords,
 }) => {
+  const t = useT().story;
   const [stories, setStories] = useState<StorySummary[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [isWriting, setIsWriting] = useState(false);
@@ -67,20 +69,19 @@ export const StoriesSection: React.FC<StoriesSectionProps> = ({
   return (
     <>
       <p className="text-sm text-slate-600 dark:text-slate-300">
-        Một truyện ngắn tiếng Việt, cài các từ tiếng Anh bạn đã lưu. Đoán nghĩa theo mạch truyện,
-        chạm vào từ để xem lại.
+        {t.intro}
       </p>
 
       {hasTooFew ? (
         <div className={`${cardClass} space-y-3 text-center`}>
           <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-            Cần ít nhất {MIN_STORY_WORDS} từ để viết truyện
+            {t.needWords(MIN_STORY_WORDS)}
           </p>
           <button type="button" onClick={onGetSuggestedWords} className={`${primaryClass} flex items-center justify-center gap-1.5`}>
-            <Sparkles className="w-4 h-4" /> Lấy từ gợi ý
+            <Sparkles className="w-4 h-4" /> {t.getSuggestedWords}
           </button>
           <button type="button" onClick={onOpenAddWord} className={`${secondaryClass} flex items-center justify-center gap-1.5`}>
-            <Plus className="w-4 h-4" /> Thêm từ mới
+            <Plus className="w-4 h-4" /> {t.addWord}
           </button>
         </div>
       ) : (
@@ -91,7 +92,7 @@ export const StoriesSection: React.FC<StoriesSectionProps> = ({
           className={`${primaryClass} flex items-center justify-center gap-2`}
         >
           {isWriting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-          {isWriting ? 'Memo đang viết truyện…' : `Viết truyện mới${price ? ` (${price} xu)` : ''}`}
+          {isWriting ? t.writing : `${t.write}${price ? t.xuPrice(price) : ''}`}
         </button>
       )}
 
@@ -104,7 +105,7 @@ export const StoriesSection: React.FC<StoriesSectionProps> = ({
       {stories.length > 0 && (
         <section className={`${cardClass} space-y-1.5`}>
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-            Truyện đã lưu
+            {t.saved}
           </h3>
           {(showAll ? stories : stories.slice(0, SHOWN)).map((story) => (
             <button
@@ -130,7 +131,7 @@ export const StoriesSection: React.FC<StoriesSectionProps> = ({
               onClick={() => setShowAll(!showAll)}
               className="text-xs font-bold text-blue-600 dark:text-blue-400"
             >
-              {showAll ? 'Thu gọn' : `Xem tất cả (${stories.length})`}
+              {showAll ? t.collapse : t.showAll(stories.length)}
             </button>
           )}
         </section>

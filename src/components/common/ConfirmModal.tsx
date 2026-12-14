@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { ModalPortal } from '@/components/layout/ModalPortal';
+import { useT } from '@/i18n';
 
 interface ConfirmModalProps {
   title: string;
@@ -23,11 +24,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel,
   icon,
   onConfirm,
   onCancel,
 }) => {
+  const t = useT();
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
@@ -62,7 +64,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               onClick={onCancel}
               className="py-3 rounded-button bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm border-2 border-slate-200 dark:border-slate-600 active:scale-[0.97] transition-all"
             >
-              {cancelLabel}
+              {cancelLabel ?? t.library.confirmCancel}
             </button>
             <button
               type="button"

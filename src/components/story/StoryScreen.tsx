@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Trash2, Volume2 } from 'lucide-react';
 import { StoryStart, WeaveStory, WovenWord } from '@/types/story';
-import { STORY_NAME, deleteStory, fetchStory, storyErrorText } from '@/lib/api/story-client';
+import { deleteStory, fetchStory, storyErrorText } from '@/lib/api/story-client';
+import { useT } from '@/i18n';
 import { speakWord } from '@/lib/audio';
 import { cardClass, secondaryClass } from '@/components/chain/ChainViews';
 
@@ -22,6 +23,7 @@ const play = (word: WovenWord) => {
 
 /** One Weave Story: read it, tap a woven word to see what it means there. */
 export const StoryScreen: React.FC<StoryScreenProps> = ({ start, onClose }) => {
+  const t = useT().story;
   const [story, setStory] = useState<WeaveStory | null>(typeof start === 'number' ? null : start);
   const [openId, setOpenId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,17 +64,17 @@ export const StoryScreen: React.FC<StoryScreenProps> = ({ start, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Quay lại"
+            aria-label={t.back}
             className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-base font-black text-slate-900 dark:text-slate-100">{STORY_NAME}</h2>
+          <h2 className="text-base font-black text-slate-900 dark:text-slate-100">{t.name}</h2>
           {story && (
             <button
               type="button"
               onClick={() => setIsDeleting(!isDeleting)}
-              aria-label="Xoá truyện này"
+              aria-label={t.delete}
               aria-expanded={isDeleting}
               className="ml-auto p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500"
             >
@@ -84,10 +86,10 @@ export const StoryScreen: React.FC<StoryScreenProps> = ({ start, onClose }) => {
         {isDeleting && (
           <div className="flex gap-2">
             <button type="button" disabled={isBusy} onClick={() => void remove()} className={`${secondaryClass} text-red-600`}>
-              Xoá thật
+              {t.confirmDelete}
             </button>
             <button type="button" onClick={() => setIsDeleting(false)} className={secondaryClass}>
-              Giữ lại
+              {t.keep}
             </button>
           </div>
         )}
@@ -158,7 +160,7 @@ export const StoryScreen: React.FC<StoryScreenProps> = ({ start, onClose }) => {
             <button
               type="button"
               onClick={() => play(open)}
-              aria-label={`Nghe ${open.headword}`}
+              aria-label={t.listenTo(open.headword)}
               className="p-2.5 rounded-full bg-blue-600 text-white active:scale-95"
             >
               <Volume2 className="w-5 h-5" />

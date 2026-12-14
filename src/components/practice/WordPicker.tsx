@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CheckSquare, ChevronDown, ChevronRight, MinusSquare, Square } from 'lucide-react';
 import { UserWordListItem, VocabularySet } from '@/types';
 import { soundFX } from '@/lib/audio';
+import { useT } from '@/i18n';
 
 /**
  * What is chosen, in the terms the server takes: whole sets, single words
@@ -62,6 +63,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
   selection,
   onChange,
 }) => {
+  const tp = useT().practice;
   const [openId, setOpenId] = useState<number | null>(null);
 
   const groups = new Map<number, UserWordListItem[]>();
@@ -108,12 +110,12 @@ export const WordPicker: React.FC<WordPickerProps> = ({
   // they could not be told apart.
   const shortcutLists = [
     {
-      title: 'Yêu thích',
+      title: tp.favorites,
       isOn: selection.favorites,
       words: items.filter((item) => shortcuts.favorites.includes(String(item.word.id))),
     },
     {
-      title: 'Từ hay sai',
+      title: tp.oftenMissed,
       isOn: selection.oftenMissed,
       words: items.filter((item) => shortcuts.oftenMissedIds.includes(Number(item.word.id))),
     },
@@ -148,7 +150,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
         </li>
       ))}
       {Array.from(groups, ([setId, words]) => {
-        const name = vocabularySets.find((set) => set.id === setId)?.name ?? 'Bộ từ';
+        const name = vocabularySets.find((set) => set.id === setId)?.name ?? tp.picker.defaultSetName;
         const chosen = words.filter((item) => isWordChosen(selection, item, shortcuts)).length;
         const isWhole = selection.setIds.has(setId) && chosen === words.length;
         const SetIcon = isWhole ? CheckSquare : chosen > 0 ? MinusSquare : Square;
@@ -164,7 +166,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                 type="button"
                 role="checkbox"
                 aria-checked={isWhole ? true : chosen > 0 ? 'mixed' : false}
-                aria-label={`Chọn cả bộ ${name}`}
+                aria-label={tp.picker.chooseWholeSet(name)}
                 onClick={() => toggleSet(setId, words, isWhole)}
                 className="shrink-0 p-3"
               >

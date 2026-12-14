@@ -33,7 +33,9 @@ import {
 import { getRelatedWordSuggestions, getWordDetails } from "@/data/relatedWords";
 import { soundFX } from "@/lib/audio";
 import { trackEvent } from "@/lib/analytics";
-import { downloadVocabTemplate } from "@/lib/wordExcel";
+import { VOCAB_HEADERS, downloadVocabTemplate } from "@/lib/wordExcel";
+import { tNow, useT } from "@/i18n";
+import type { ImportRowError } from "@/i18n/messages/addWord";
 import {
   addWord,
   addWordsBulk,
@@ -242,7 +244,8 @@ interface ParsedWordRow {
   level: LevelDifficulty;
   mnemonic?: string;
   isValid: boolean;
-  errorReason?: string;
+  /** Why the row is rejected; worded at render time so it follows the locale. */
+  errorReason?: ImportRowError;
 }
 
 // Download sample Excel template — the sheet itself is built in `wordExcel`,
@@ -299,12 +302,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   onWordSynced,
   prices,
 }) => {
-  const price = (xu: number | undefined) => (xu ? ` (${xu} xu)` : "");
+  const t = useT();
+  const tw = t.addWord;
+  const price = (xu: number | undefined) => (xu ? tw.price(xu) : "");
   const [activeTab, setActiveTab] = useState<"single" | "excel">("single");
 
   const defaultSet = vocabularySets.find((s) => s.isDefault);
   // The server creates it with the first word, so a new account has none yet.
-  const defaultSetName = defaultSet?.name ?? "Bộ mặc định";
+  const defaultSetName = defaultSet?.name ?? tw.defaultSetName;
   const findSet = (name: string) =>
     vocabularySets.find((s) => s.name.toLowerCase() === name.toLowerCase());
 
@@ -314,49 +319,52 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   const EXCEL_COLUMN_GUIDE: ExcelColumnGuide[] = useMemo(
     () => [
       {
-        label: "Từ tiếng Anh (Word)",
+        label: VOCAB_HEADERS.word,
         aliases: ["Word", "Từ tiếng Anh", "Từ vựng", "English"],
-        note: "Từ cần học, ví dụ: opportunity. Được tự động chuyển thành chữ thường.",
+        note: tw.excel.columnNotes.word,
         required: true,
       },
       {
-        label: "Nghĩa của từ (Definition)",
+        label: VOCAB_HEADERS.definition,
         aliases: ["Definition", "Nghĩa của từ", "Nghĩa tiếng Việt", "Meaning"],
-        note: "Nghĩa hiển thị ở mặt sau thẻ, ví dụ: cơ hội. Viết tiếng Việt hay tiếng Anh đều được.",
+        note: tw.excel.columnNotes.definition,
         required: true,
       },
       {
-        label: "Phiên âm (IPA)",
+        label: VOCAB_HEADERS.ipa,
         aliases: ["IPA", "Phiên âm"],
-        note: "Để trống thì app tự điền /từ-của-bạn/.",
+        note: tw.excel.columnNotes.ipa,
       },
       {
-        label: "Từ loại (POS)",
+        label: VOCAB_HEADERS.pos,
         aliases: ["POS", "Từ loại", "Part of speech"],
-        note: "n., v., adj., adv., phrase... Để trống thì mặc định là n.",
+        note: tw.excel.columnNotes.pos,
       },
       {
-        label: "Ví dụ (Example)",
+        label: VOCAB_HEADERS.example,
         aliases: ["Example", "Ví dụ", "Câu ví dụ"],
-        note: "Câu ví dụ tiếng Anh chứa từ đó.",
+        note: tw.excel.columnNotes.example,
       },
       {
-        label: "Bộ từ (Category)",
+        label: VOCAB_HEADERS.category,
         aliases: ["Category", "Bộ từ", "Danh mục"],
-        note: `Tên một bộ từ bạn đã tạo${vocabularySets.length ? ` (${vocabularySets.map((s) => s.name).join(", ")})` : ""}. Để trống hoặc tên chưa có thì từ vào ${defaultSetName}.`,
+        note: tw.excel.columnNotes.category(
+          vocabularySets.map((s) => s.name),
+          defaultSetName,
+        ),
       },
       {
-        label: "Cấp độ (Level)",
+        label: VOCAB_HEADERS.level,
         aliases: ["Level", "Cấp độ", "Trình độ"],
-        note: `${LEVELS.join(", ")}. Để trống hoặc ghi sai thì mặc định là B1.`,
+        note: tw.excel.columnNotes.level(LEVELS),
       },
       {
-        label: "Mẹo nhớ (Mnemonic)",
+        label: VOCAB_HEADERS.mnemonic,
         aliases: ["Mnemonic", "Mẹo nhớ", "Ghi nhớ"],
-        note: "Mẹo ghi nhớ từ, hiển thị khi học. Không bắt buộc.",
+        note: tw.excel.columnNotes.mnemonic,
       },
     ],
-    [vocabularySets, defaultSetName],
+    [vocabularySets, defaultSetName, tw],
   );
 
   // Single word form state
@@ -571,7 +579,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     setMeanings((prev) => [
       {
         ...(prev[0] ?? createMeaning()),
-        definition: result.definition || `Nghĩa của ${result.headword}`,
+        definition: result.definition || tw.form.fallbackDefinition(result.headword),
         // Leave it blank when there is no example — blank is what surfaces the AI button.
         examples: [result.example],
       },
@@ -642,9 +650,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       const ai = await fetchAIEntry(headword, level);
 
       if (!ai) {
-        setAiNotice(
-          `AI chưa tạo được nghĩa cho “${headword}” — thử lại hoặc tự điền nhé.`,
-        );
+        setAiNotice(tw.errors.aiNoMeaning(headword));
         return;
       }
 
@@ -670,10 +676,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       // English "Failed to fetch", so that one gets the Vietnamese wording instead.
       const rejected =
         err instanceof ApiError && !err.isNetworkError && err.message;
-      setAiNotice(
-        rejected ||
-          "Không tạo được từ bằng AI — kiểm tra kết nối rồi thử lại nhé.",
-      );
+      setAiNotice(rejected || tw.errors.aiFailed);
     } finally {
       setIsGeneratingWord(false);
     }
@@ -695,7 +698,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       );
       const options = entry ? buildDefinitionOptions(entry) : [];
       if (!entry || options.length === 0) {
-        setRandomNotice("Chưa có từ gợi ý nào phù hợp.");
+        setRandomNotice(tw.errors.noRandomWord);
         return;
       }
 
@@ -719,7 +722,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       });
     } catch (err) {
       console.warn("Random word error:", err);
-      setRandomNotice("Không lấy được từ gợi ý, thử lại sau nhé.");
+      setRandomNotice(tw.errors.randomFailed);
     } finally {
       setIsRolling(false);
     }
@@ -737,7 +740,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       setNewSetName(null);
     } catch (err) {
       console.warn("Create set error:", err);
-      setSetError("Không tạo được bộ, thử lại nhé.");
+      setSetError(tw.errors.createSetFailed);
     } finally {
       setIsCreatingSet(false);
     }
@@ -946,7 +949,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       if (!example) {
         setExampleError({
           meaningId: meaning.id,
-          message: "AI chưa trả về câu ví dụ nào — thử lại nhé.",
+          message: tw.errors.noExample,
         });
         return;
       }
@@ -980,8 +983,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           err instanceof ApiError && [402, 429, 503].includes(err.status)
             ? err.message
             : definition
-          ? "Không tạo được câu ví dụ. Thử lại sau nhé."
-          : "Nhập định nghĩa trước để AI viết được ví dụ đúng nghĩa nhé.",
+          ? tw.errors.exampleFailed
+          : tw.errors.exampleNeedsDefinition,
       });
     } finally {
       setGeneratingExampleId(null);
@@ -1021,7 +1024,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       pos: pos || "n.",
       definition: firstDefinition,
       example: firstExample || "",
-      translation: `Ví dụ với ${word.trim()}.`,
+      translation: tw.form.fallbackTranslation(word.trim()),
       meanings: wordMeanings,
       level,
       category: ((vocabularySets.find((s) => s.id === setId) ?? defaultSet)?.name ??
@@ -1085,9 +1088,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       // the word had synced. A network error stays silent: it is transient and
       // the local copy already covers it.
       if (err instanceof ApiError && !err.isNetworkError) {
-        setSyncError(
-          `Đã lưu "${newWordItem.word}" trên thiết bị này, nhưng chưa đồng bộ được: ${err.message}`,
-        );
+        setSyncError(tw.errors.notSynced(newWordItem.word, err.message));
         setIsSubmitting(false);
         return;
       }
@@ -1113,7 +1114,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   const processFile = async (file: File) => {
     // Cap the input before it reaches the spreadsheet parser: the file is untrusted.
     if (file.size > MAX_IMPORT_BYTES) {
-      alert("File quá lớn (tối đa 5 MB). Vui lòng chia nhỏ file!");
+      alert(tw.excel.fileTooLarge);
       return;
     }
     setExcelFile(file);
@@ -1125,7 +1126,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       const rawData: Record<string, any>[] =
         XLSX.utils.sheet_to_json(worksheet);
       if (rawData.length > MAX_IMPORT_ROWS) {
-        alert(`File có quá nhiều dòng (tối đa ${MAX_IMPORT_ROWS}).`);
+        alert(tw.excel.tooManyRows(MAX_IMPORT_ROWS));
         return;
       }
 
@@ -1190,13 +1191,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
         const isValidDef = defVal.length > 0;
         const isValid = isValidWord && isValidDef;
 
-        let errorReason = "";
+        let errorReason: ImportRowError | undefined;
         if (!isValidWord && !isValidDef) {
-          errorReason = "Thiếu cả Từ tiếng Anh và Nghĩa của từ";
+          errorReason = "missingBoth";
         } else if (!isValidWord) {
-          errorReason = "Thiếu Từ tiếng Anh";
+          errorReason = "missingWord";
         } else if (!isValidDef) {
-          errorReason = "Thiếu Nghĩa của từ";
+          errorReason = "missingDefinition";
         }
 
         // Validate Level
@@ -1226,7 +1227,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       soundFX.playPop();
     } catch (err) {
       console.error("Error parsing Excel file:", err);
-      alert("Không thể đọc file Excel. Vui lòng kiểm tra lại định dạng file!");
+      alert(tw.excel.unreadable);
     }
   };
 
@@ -1330,7 +1331,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
             );
           }
         } else {
-          failures.push({ headword: result.headword, error: result.error ?? "Không rõ lỗi" });
+          failures.push({ headword: result.headword, error: result.error ?? tw.excel.unknownError });
         }
       });
 
@@ -1382,10 +1383,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               </div>
               <div>
                 <h3 className="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100">
-                  Thêm từ vựng mới
+                  {tw.title}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Thêm từng từ hoặc Import hàng loạt bằng Excel / CSV
+                  {tw.subtitle}
                 </p>
               </div>
             </div>
@@ -1409,7 +1410,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               }`}
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm 1 từ thủ công</span>
+              <span>{tw.tabs.single}</span>
             </button>
             <button
               type="button"
@@ -1421,7 +1422,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               }`}
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
-              <span>Import từ Excel / CSV</span>
+              <span>{tw.tabs.excel}</span>
             </button>
           </div>
 
@@ -1432,7 +1433,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Từ Tiếng Anh (English Word){" "}
+                    {tw.form.wordLabel}{" "}
                     <span className="text-red-500">*</span>
                   </label>
                   <button
@@ -1442,12 +1443,11 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 active:scale-95 disabled:opacity-50 transition-all"
                   >
                     <Dices className={`w-3.5 h-3.5 ${isRolling ? "animate-spin" : ""}`} />
-                    Gợi ý từ ngẫu nhiên
+                    {tw.form.randomWord}
                   </button>
                   {autoFilled && (
                     <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 animate-pulse">
-                      <Check className="w-3.5 h-3.5" /> Đã tự động điền từ gợi
-                      ý!
+                      <Check className="w-3.5 h-3.5" /> {tw.form.autoFilled}
                     </span>
                   )}
                 </div>
@@ -1466,7 +1466,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       setLookedUpWord("");
                     }
                   }}
-                  placeholder="ví dụ: teacher, doctor, innovate..."
+                  placeholder={tw.form.wordPlaceholder}
                   className="w-full px-4 py-2.5 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 {randomNotice && (
@@ -1481,13 +1481,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <div className="p-3.5 rounded-2xl border-clay border-blue-300 dark:border-blue-800/60 bg-blue-50 dark:bg-slate-800 shadow-clay space-y-2.5 animate-slideUp">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-blue-700 dark:text-blue-300">
                       <span className="flex items-center gap-1.5">
-                        <span>
-                          Định nghĩa của &ldquo;{lookedUpWord}&rdquo; — có thể
-                          chọn nhiều nghĩa
-                        </span>
+                        <span>{tw.form.definitionsOf(lookedUpWord)}</span>
                       </span>
                       <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/80 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 font-extrabold">
-                        {definitionOptions.length} nghĩa
+                        {tw.form.meaningCount(definitionOptions.length)}
                       </span>
                     </div>
 
@@ -1539,9 +1536,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                       <span className="flex items-center gap-1.5">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-                        <span>
-                          Không tìm thấy gợi ý cho &ldquo;{word.trim()}&rdquo;
-                        </span>
+                        <span>{tw.form.noSuggestions(word.trim())}</span>
                       </span>
                       {isLoadingSuggestions && (
                         <RefreshCw className="w-3 h-3 shrink-0 animate-spin text-amber-500" />
@@ -1557,12 +1552,12 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       {isGeneratingWord ? (
                         <>
                           <RefreshCw className="w-4 h-4 animate-spin" />
-                          <span>Đang tạo từ với AI...</span>
+                          <span>{tw.form.generatingWord}</span>
                         </>
                       ) : (
                         <>
                           <Wand2 className="w-4 h-4" />
-                          <span>Tạo từ với AI{price(prices?.wordEntry)}</span>
+                          <span>{tw.form.generateWord}{price(prices?.wordEntry)}</span>
                         </>
                       )}
                     </button>
@@ -1580,13 +1575,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       <div className="flex items-center justify-between text-[11px] font-bold text-blue-700 dark:text-blue-300">
                         <span className="flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-                          <span>Gợi ý từ Datamuse API (Gõ để tìm nhanh):</span>
+                          <span>{tw.form.suggestionsTitle}</span>
                         </span>
                         <span className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/80 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 font-extrabold">
                           {isLoadingSuggestions ? (
                             <RefreshCw className="w-3 h-3 animate-spin text-blue-500" />
                           ) : (
-                            `${suggestions.length} gợi ý`
+                            tw.form.suggestionCount(suggestions.length)
                           )}
                         </span>
                       </div>
@@ -1612,9 +1607,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       {isLoadingDetails && (
                         <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-900/40 p-2.5 rounded-xl border-clay border-blue-300 dark:border-blue-800 animate-pulse">
                           <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                          <span>
-                            Đang tự động tải Phiên âm (IPA), Từ loại & Định nghĩa...
-                          </span>
+                          <span>{tw.form.loadingDetails}</span>
                         </div>
                       )}
                     </div>
@@ -1624,7 +1617,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                 {!hasNoSuggestions && undefinedWord !== "" && undefinedWord === word.trim() && (
                   <div className="mt-2 space-y-1.5">
                     <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                      Chưa tìm được nghĩa cho &ldquo;{undefinedWord}&rdquo;. Tự điền, hoặc để AI viết.
+                      {tw.form.undefinedWord(undefinedWord)}
                     </p>
                     <button
                       type="button"
@@ -1637,7 +1630,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       ) : (
                         <Wand2 className="w-4 h-4" />
                       )}
-                      <span>Tạo từ với AI{price(prices?.wordEntry)}</span>
+                      <span>{tw.form.generateWord}{price(prices?.wordEntry)}</span>
                     </button>
                     {aiNotice && (
                       <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
@@ -1652,7 +1645,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Phiên âm (IPA)
+                    {tw.form.ipaLabel}
                   </label>
                   <input
                     type="text"
@@ -1664,7 +1657,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Từ loại (POS)
+                    {tw.form.posLabel}
                   </label>
                   <div className="relative">
                     <select
@@ -1672,11 +1665,11 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       onChange={(e) => setPos(e.target.value)}
                       className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="n.">Danh từ (n.)</option>
-                      <option value="v.">Động từ (v.)</option>
-                      <option value="adj.">Tính từ (adj.)</option>
-                      <option value="adv.">Trạng từ (adv.)</option>
-                      <option value="phrase">Cụm từ (phrase)</option>
+                      <option value="n.">{tw.form.pos.noun}</option>
+                      <option value="v.">{tw.form.pos.verb}</option>
+                      <option value="adj.">{tw.form.pos.adjective}</option>
+                      <option value="adv.">{tw.form.pos.adverb}</option>
+                      <option value="phrase">{tw.form.pos.phrase}</option>
                     </select>
                     <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
                   </div>
@@ -1687,7 +1680,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Định nghĩa (English Definition){" "}
+                    {tw.form.definitionLabel}{" "}
                     <span className="text-red-500">*</span>
                   </label>
                   <button
@@ -1696,7 +1689,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1 hover:underline"
                   >
                     <Plus className="w-3 h-3" />
-                    Thêm nghĩa
+                    {tw.form.addMeaning}
                   </button>
                 </div>
 
@@ -1707,7 +1700,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                        Nghĩa {mIndex + 1}
+                        {tw.form.meaningN(mIndex + 1)}
                       </span>
                       {meanings.length > 1 && (
                         <button
@@ -1730,7 +1723,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                           e.target.value,
                         )
                       }
-                      placeholder="ví dụ: a person who teaches, especially in a school"
+                      placeholder={tw.form.definitionPlaceholder}
                       className="w-full px-3 py-2 rounded-lg border-clay border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
 
@@ -1747,7 +1740,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                                 e.target.value,
                               )
                             }
-                            placeholder="Câu ví dụ Tiếng Anh..."
+                            placeholder={tw.form.examplePlaceholder}
                             className="flex-1 px-3 py-1.5 rounded-lg border-clay border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
                           {meaning.examples.length > 1 && (
@@ -1793,8 +1786,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             )}
                             <span>
                               {generatingExampleId === meaning.id
-                                ? "Đang viết..."
-                                : `Tạo ví dụ bằng AI${price(prices?.example)}`}
+                                ? tw.form.writingExample
+                                : `${tw.form.generateExample}${price(prices?.example)}`}
                             </span>
                           </button>
                         )}
@@ -1814,7 +1807,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Bộ từ
+                    {tw.form.setLabel}
                   </label>
                   <div className="relative">
                     <select
@@ -1830,13 +1823,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       }}
                       className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                      {!defaultSet && <option value="">{defaultSetName} (tự tạo)</option>}
+                      {!defaultSet && <option value="">{tw.form.autoCreatedSet(defaultSetName)}</option>}
                       {vocabularySets.map((set) => (
                         <option key={set.id} value={set.id}>
                           {set.name}
                         </option>
                       ))}
-                      <option value={NEW_SET_OPTION}>+ Tạo bộ mới</option>
+                      <option value={NEW_SET_OPTION}>{tw.form.newSetOption}</option>
                     </select>
                     <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
                   </div>
@@ -1853,8 +1846,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             void handleCreateSet();
                           }
                         }}
-                        placeholder="Tên bộ mới"
-                        aria-label="Tên bộ mới"
+                        placeholder={tw.form.newSetName}
+                        aria-label={tw.form.newSetName}
                         className="min-w-0 flex-1 px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
@@ -1863,7 +1856,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                         disabled={!newSetName.trim() || isCreatingSet}
                         className="shrink-0 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold disabled:opacity-40"
                       >
-                        Tạo
+                        {tw.form.createSet}
                       </button>
                     </div>
                   )}
@@ -1876,7 +1869,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Cấp độ (Level)
+                    {tw.form.levelLabel}
                   </label>
                   <div className="relative">
                     <select
@@ -1901,13 +1894,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               <div>
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 mb-1">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Mẹo ghi nhớ (Mnemonic / Tip)</span>
+                  <span>{tw.form.mnemonicLabel}</span>
                 </label>
                 <input
                   type="text"
                   value={mnemonic}
                   onChange={(e) => setMnemonic(e.target.value)}
-                  placeholder="ví dụ: Tea (trà) + cher (chờ) -> vừa uống trà vừa chờ giáo viên"
+                  placeholder={tw.form.mnemonicPlaceholder}
                   className="w-full px-3 py-2 rounded-xl border-clay border-blue-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-clay-inset text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1930,7 +1923,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   onClick={handleModalClose}
                   className="flex-1 py-2.5 rounded-xl border-clay border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
                 >
-                  {syncError ? "Đóng" : "Hủy"}
+                  {syncError ? tw.close : tw.cancel}
                 </button>
                 <button
                   type="submit"
@@ -1940,10 +1933,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <Plus className="w-4 h-4" />
                   <span>
                     {isSubmitting
-                      ? "Đang lưu..."
+                      ? tw.form.saving
                       : syncError
-                        ? "Đã lưu trên máy"
-                        : "Lưu từ mới"}
+                        ? tw.form.savedLocally
+                        : tw.form.save}
                   </span>
                 </button>
               </div>
@@ -1961,10 +1954,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                      File mẫu Excel chuẩn (.xlsx)
+                      {tw.excel.templateTitle}
                     </h4>
                     <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                      Tải file mẫu có sẵn tiêu đề & từ ví dụ
+                      {tw.excel.templateHint}
                     </p>
                   </div>
                 </div>
@@ -1975,7 +1968,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold border border-emerald-300 dark:border-slate-700 hover:bg-emerald-100 dark:hover:bg-slate-700 transition-all flex items-center gap-1"
                   >
                     <HelpCircle className="w-3.5 h-3.5" />
-                    <span>{showGuide ? "Ẩn hướng dẫn" : "Xem hướng dẫn"}</span>
+                    <span>{showGuide ? tw.excel.hideGuide : tw.excel.showGuide}</span>
                     {showGuide ? (
                       <ChevronUp className="w-3.5 h-3.5" />
                     ) : (
@@ -1989,7 +1982,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-clay-sm transition-all flex items-center gap-1.5 active:scale-95"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Tải file mẫu Excel</span>
+                    <span>{tw.excel.downloadTemplate}</span>
                   </button>
                 </div>
               </div>
@@ -2000,26 +1993,24 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                     <h5 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                       <FileText className="w-4 h-4 text-blue-500" />
-                      <span>
-                        Hướng dẫn định dạng file Excel / CSV chính xác
-                      </span>
+                      <span>{tw.excel.guideTitle}</span>
                     </h5>
                   </div>
 
                   <p className="leading-relaxed">
-                    Dòng đầu tiên của file phải là{" "}
+                    {tw.excel.guideIntro.p1}{" "}
                     <span className="font-bold text-blue-600 dark:text-blue-400">
-                      Tiêu đề cột (Header)
+                      {tw.excel.guideIntro.header}
                     </span>
-                    , mỗi dòng sau là một từ. App chỉ đọc{" "}
-                    <span className="font-semibold">sheet đầu tiên</span> và hỗ
-                    trợ <code className="text-emerald-600">.xlsx</code>,{" "}
+                    {tw.excel.guideIntro.p2}{" "}
+                    <span className="font-semibold">{tw.excel.guideIntro.firstSheet}</span>{" "}
+                    {tw.excel.guideIntro.p3}{" "}
+                    <code className="text-emerald-600">.xlsx</code>,{" "}
                     <code className="text-emerald-600">.xls</code>,{" "}
-                    <code className="text-emerald-600">.csv</code>. Thứ tự cột
-                    không quan trọng, cột thừa sẽ được bỏ qua — tên cột chỉ cần{" "}
-                    <span className="font-semibold">chứa</span> một trong các từ
-                    khóa dưới đây (không phân biệt hoa/thường, tiếng Anh hay
-                    tiếng Việt đều được):
+                    <code className="text-emerald-600">.csv</code>
+                    {tw.excel.guideIntro.p4}{" "}
+                    <span className="font-semibold">{tw.excel.guideIntro.contains}</span>{" "}
+                    {tw.excel.guideIntro.p5}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
@@ -2053,21 +2044,23 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
 
                   <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border-clay border-amber-300 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
                     <p>
-                      <span className="font-bold">Lưu ý:</span> dòng thiếu{" "}
-                      <span className="font-semibold">Từ tiếng Anh</span> hoặc{" "}
-                      <span className="font-semibold">Nghĩa của từ</span> sẽ bị
-                      đánh dấu lỗi và không được import — bạn vẫn xem trước được
-                      toàn bộ danh sách trước khi lưu.
+                      <span className="font-bold">{tw.excel.guideNote.label}</span>{" "}
+                      {tw.excel.guideNote.p1}{" "}
+                      <span className="font-semibold">{tw.excel.guideNote.word}</span>{" "}
+                      {tw.excel.guideNote.or}{" "}
+                      <span className="font-semibold">{tw.excel.guideNote.definition}</span>{" "}
+                      {tw.excel.guideNote.p2}
                     </p>
                     <p>
-                      File Excel xuất ra từ mục{" "}
-                      <span className="font-semibold">Kho từ vựng</span> dùng
-                      đúng bộ cột này nên import ngược lại được ngay; hai cột{" "}
-                      <span className="font-semibold">Trạng thái</span> và{" "}
-                      <span className="font-semibold">Ngày thêm</span> sẽ được
-                      bỏ qua. File tải về từ bản cũ (còn cột{" "}
-                      <span className="font-semibold">Nghĩa tiếng Việt</span>)
-                      vẫn import được bình thường.
+                      {tw.excel.exportNote.p1}{" "}
+                      <span className="font-semibold">{tw.excel.exportNote.library}</span>{" "}
+                      {tw.excel.exportNote.p2}{" "}
+                      <span className="font-semibold">{tw.excel.exportNote.status}</span>{" "}
+                      {tw.excel.exportNote.and}{" "}
+                      <span className="font-semibold">{tw.excel.exportNote.added}</span>{" "}
+                      {tw.excel.exportNote.p3}{" "}
+                      <span className="font-semibold">{tw.excel.exportNote.oldColumn}</span>
+                      {tw.excel.exportNote.p4}
                     </p>
                   </div>
                 </div>
@@ -2102,14 +2095,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                      Kéo thả file Excel (.xlsx, .xls) hoặc CSV vào đây
+                      {tw.excel.dropTitle}
                     </h4>
                     <p className="text-xs text-slate-500 mt-1">
-                      Hoặc bấm vào để duyệt file từ máy tính của bạn
+                      {tw.excel.dropHint}
                     </p>
                   </div>
                   <div className="px-3 py-1 bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 shadow-clay-sm">
-                    Hỗ trợ: .xlsx, .xls, .csv
+                    {tw.excel.supported}
                   </div>
                 </div>
               ) : (
@@ -2125,7 +2118,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       </h5>
                       <p className="text-[11px] text-slate-500">
                         {(excelFile.size / 1024).toFixed(1)} KB •{" "}
-                        {parsedRows.length} dòng dữ liệu
+                        {tw.excel.rowCount(parsedRows.length)}
                       </p>
                     </div>
                   </div>
@@ -2135,7 +2128,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-red-600 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all flex items-center gap-1"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Chọn file khác</span>
+                    <span>{tw.excel.chooseAnother}</span>
                   </button>
                 </div>
               )}
@@ -2146,16 +2139,15 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   {/* Stats Header */}
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Kết quả xem trước ({parsedRows.length} bản ghi):
+                      {tw.excel.previewTitle(parsedRows.length)}
                     </span>
                     <div className="flex gap-2">
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> {validCount} hợp lệ
+                        <CheckCircle2 className="w-3 h-3" /> {tw.excel.validCount(validCount)}
                       </span>
                       {invalidCount > 0 && (
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" /> {invalidCount} lỗi
-                          / bỏ qua
+                          <AlertCircle className="w-3 h-3" /> {tw.excel.invalidCount(invalidCount)}
                         </span>
                       )}
                     </div>
@@ -2166,12 +2158,12 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold sticky top-0 border-b border-slate-200 dark:border-slate-700">
                         <tr>
-                          <th className="py-2 px-3">STT</th>
-                          <th className="py-2 px-3">Từ (Word)</th>
-                          <th className="py-2 px-3">Nghĩa của từ</th>
-                          <th className="py-2 px-3">POS</th>
-                          <th className="py-2 px-3">Bộ từ</th>
-                          <th className="py-2 px-3 text-right">Trạng thái</th>
+                          <th className="py-2 px-3">{tw.excel.table.index}</th>
+                          <th className="py-2 px-3">{tw.excel.table.word}</th>
+                          <th className="py-2 px-3">{tw.excel.table.definition}</th>
+                          <th className="py-2 px-3">{tw.excel.table.pos}</th>
+                          <th className="py-2 px-3">{tw.excel.table.set}</th>
+                          <th className="py-2 px-3 text-right">{tw.excel.table.status}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -2190,14 +2182,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             <td className="py-2 px-3 font-bold text-slate-900 dark:text-slate-100">
                               {row.word || (
                                 <span className="text-red-500 italic">
-                                  (Trống)
+                                  {tw.excel.empty}
                                 </span>
                               )}
                             </td>
                             <td className="py-2 px-3 font-medium">
                               {row.definition || (
                                 <span className="text-red-500 italic">
-                                  (Trống)
+                                  {tw.excel.empty}
                                 </span>
                               )}
                             </td>
@@ -2207,7 +2199,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             <td className="py-2 px-3">
                               {row.category && !findSet(row.category) ? (
                                 <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
-                                  Chưa có bộ &ldquo;{row.category}&rdquo; → {defaultSetName}
+                                  {tw.excel.unknownSet(row.category, defaultSetName)}
                                 </span>
                               ) : (
                                 <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 text-[10px] font-semibold border-clay border-blue-300 dark:border-blue-800">
@@ -2218,16 +2210,15 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             <td className="py-2 px-3 text-right">
                               {row.isValid ? (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Hợp
-                                  lệ
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> {tw.excel.valid}
                                 </span>
                               ) : (
                                 <span
                                   className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400"
-                                  title={row.errorReason}
+                                  title={row.errorReason && tw.excel.rowErrors[row.errorReason]}
                                 >
                                   <AlertCircle className="w-3.5 h-3.5" />{" "}
-                                  {row.errorReason}
+                                  {row.errorReason && tw.excel.rowErrors[row.errorReason]}
                                 </span>
                               )}
                             </td>
@@ -2238,8 +2229,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   </div>
                   {parsedRows.length > 50 && (
                     <p className="text-center text-[11px] text-slate-500 font-medium pt-1">
-                      Đang hiển thị xem trước 50 / {parsedRows.length} từ vựng.
-                      Tất cả {validCount} từ hợp lệ sẽ được import.
+                      {tw.excel.previewLimit(50, parsedRows.length, validCount)}
                     </p>
                   )}
                 </div>
@@ -2249,7 +2239,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                 <div className="rounded-2xl border-clay border-red-300 dark:border-red-800 bg-red-50/60 dark:bg-red-950/20 p-3 space-y-1.5">
                   <p className="flex items-center gap-1.5 text-[11px] font-bold text-red-700 dark:text-red-300">
                     <AlertCircle className="w-3.5 h-3.5" />
-                    {bulkFailures.length} từ không đồng bộ được lên server (vẫn được lưu tạm trên máy):
+                    {tw.excel.syncFailures(bulkFailures.length)}
                   </p>
                   <ul className="text-[11px] text-red-600 dark:text-red-400 space-y-0.5 max-h-24 overflow-y-auto">
                     {bulkFailures.map((f, i) => (
@@ -2268,7 +2258,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   onClick={handleModalClose}
                   className="flex-1 py-2.5 rounded-xl border-clay border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
                 >
-                  {bulkFailures.length > 0 ? "Đóng" : "Hủy"}
+                  {bulkFailures.length > 0 ? tw.close : tw.cancel}
                 </button>
                 <button
                   type="button"
@@ -2286,7 +2276,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                     <UploadCloud className="w-4 h-4" />
                   )}
                   <span>
-                    {isBulkSubmitting ? "Đang import..." : `Import ${validCount} từ hợp lệ`}
+                    {isBulkSubmitting ? tw.excel.importing : tw.excel.importValid(validCount)}
                   </span>
                 </button>
               </div>

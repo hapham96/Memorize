@@ -1,5 +1,6 @@
 import { ArgumentChain, ChainSummary, LeftOutWord, WordSuggestion } from "@/types/chain";
 import { ApiError, deleteAsync, getAsync, postAsync } from "./client";
+import { tNow } from "@/i18n";
 
 const auth = { auth: true };
 
@@ -43,8 +44,9 @@ export function chainErrorText(err: unknown): string {
   const status = err instanceof ApiError ? err.status : 0;
   // The server words "not enough xu" for the User.
   if (status === 402) return (err as ApiError).message;
-  if (status === 429) return 'Hết lượt AI hôm nay rồi, mai thử lại nhé.';
-  if (status === 422) return 'Có từ không còn trong kho. Quay lại chọn từ khác nhé.';
-  if (status === 404) return 'Chuỗi này không còn nữa.';
-  return 'Chưa làm được, kiểm tra kết nối rồi thử lại nhé.';
+  const t = tNow().chain.errors;
+  if (status === 429) return t.outOfAi;
+  if (status === 422) return t.wordGone;
+  if (status === 404) return t.chainGone;
+  return t.generic;
 }

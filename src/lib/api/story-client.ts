@@ -1,10 +1,10 @@
 import { StorySummary, WeaveStory } from "@/types/story";
+import { tNow } from "@/i18n";
 import { ApiError, deleteAsync, getAsync, postAsync } from "./client";
 
 const auth = { auth: true };
 
 export const MIN_STORY_WORDS = 4;
-export const STORY_NAME = "Truyện chêm · Diglot Weave";
 
 /** A paid AI call. The server chooses the words. */
 export async function createStory(): Promise<WeaveStory> {
@@ -24,11 +24,12 @@ export async function deleteStory(id: number): Promise<void> {
 }
 
 export function storyErrorText(err: unknown): string {
+  const t = tNow().story.errors;
   const status = err instanceof ApiError ? err.status : 0;
   // The server words "not enough xu" for the User.
   if (status === 402) return (err as ApiError).message;
-  if (status === 429) return "Hết lượt tạo truyện hôm nay rồi, mai thử lại nhé.";
-  if (status === 422) return `Cần ít nhất ${MIN_STORY_WORDS} từ để viết truyện.`;
-  if (status === 404) return "Truyện này không còn nữa.";
-  return "Chưa làm được, kiểm tra kết nối rồi thử lại nhé.";
+  if (status === 429) return t.outOfStories;
+  if (status === 422) return t.tooFewWords(MIN_STORY_WORDS);
+  if (status === 404) return t.storyGone;
+  return t.generic;
 }

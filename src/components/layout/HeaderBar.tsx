@@ -6,6 +6,7 @@ import { soundFX } from '@/lib/audio';
 import { Flame, Zap, Settings, Coins } from 'lucide-react';
 import { LearningProgress, UserProgress } from '@/types';
 import { Mascot } from '@/components/mascot/Mascot';
+import { useT } from '@/i18n';
 
 interface HeaderBarProps {
   progress: UserProgress;
@@ -27,6 +28,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   xuBalance = null,
   onOpenWallet,
 }) => {
+  const t = useT();
   const levelPercent = learning ? (learning.xpIntoLevel / learning.xpPerLevel) * 100 : 0;
 
   // Today counting for the streak is worth a moment: a "+1" floats up and a
@@ -62,7 +64,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </div>
         <div className="hidden sm:block min-w-0">
           <h2 className="text-[11px] text-slate-500 dark:text-slate-300 font-semibold flex items-center gap-1">
-            <span>Xin chào!</span>
+            <span>{t.nav.header.greeting}</span>
             <Mascot mood="wave" size={16} interactive={false} />
           </h2>
           <p className="text-sm md:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
@@ -77,10 +79,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <div
           title={
             activeToday
-              ? 'Hôm nay đã giữ chuỗi'
+              ? t.nav.header.streakKept
               : learning?.streak
-              ? 'Học 1 từ để giữ chuỗi hôm nay'
-              : 'Học hôm nay để bắt đầu chuỗi'
+              ? t.nav.header.streakKeep
+              : t.nav.header.streakStart
           }
           className={`relative h-9 flex items-center gap-1.5 px-2.5 md:px-3 rounded-full border text-xs font-extrabold shadow-clay-sm hover:scale-105 transition-all duration-300 ease-glass ${
             activeToday
@@ -104,7 +106,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               exit={{ y: -10, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 18 }}
             >
-              {learning ? `${learning.streak}d` : '–'}
+              {learning ? t.nav.header.streakShort(learning.streak) : '–'}
             </motion.span>
           </AnimatePresence>
           <AnimatePresence>
@@ -118,7 +120,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 exit={{ x: '-50%', y: 14, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 16 }}
               >
-                +1 ngày 🔥
+                {t.nav.header.plusOneDay}
               </motion.span>
             )}
           </AnimatePresence>
@@ -130,8 +132,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           onClick={onOpenProgress}
           aria-label={
             learning
-              ? `Cấp ${learning.level}, ${learning.xpIntoLevel} trên ${learning.xpPerLevel} XP. Mở thống kê`
-              : 'Mở thống kê'
+              ? t.nav.header.levelXp(learning.level, learning.xpIntoLevel, learning.xpPerLevel)
+              : t.nav.header.openStats
           }
           className="h-9 flex flex-col justify-center gap-1 px-2.5 md:px-3 rounded-full bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/10 text-blue-700 dark:text-blue-200 text-xs font-extrabold shadow-clay-sm hover:scale-105 transition-transform duration-200 ease-glass cursor-pointer"
         >
@@ -153,7 +155,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onOpenWallet}
-            aria-label={`${xuBalance} xu. Mở ví`}
+            aria-label={t.nav.header.wallet(xuBalance)}
             className="h-9 flex items-center gap-1.5 px-2.5 md:px-3 rounded-full bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/10 text-amber-700 dark:text-amber-300 text-xs font-extrabold shadow-clay-sm hover:scale-105 transition-transform duration-200 ease-glass cursor-pointer tabular-nums"
           >
             <Coins className="w-4 h-4 text-amber-500" />
@@ -164,7 +166,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <button
           onClick={onOpenSettings}
           className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/10 shadow-clay-sm hover:-translate-y-0.5 hover:shadow-clay transition-all duration-200 ease-glass text-slate-600 dark:text-slate-300 cursor-pointer active:scale-95 active:shadow-clay-inset"
-          aria-label="Settings"
+          aria-label={t.nav.header.settings}
         >
           <Settings className="w-4 h-4" />
         </button>

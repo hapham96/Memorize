@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import clsx from 'clsx';
 import { CheckCircle, Lock, XCircle } from 'lucide-react';
 import { BattleRequestError } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import type { AnswerResult, QuestionResult, QuestionView } from '@/types/battle';
 
 interface MatchBoardProps {
@@ -27,6 +28,7 @@ const TILE_TAKEN = 'border-blue-100 dark:border-slate-700 bg-slate-100 dark:bg-s
  * wrong match costs points but leaves the pair open. Remount per question.
  */
 export function MatchBoard({ question, reveal, meId, names, canAnswer, onMatch }: MatchBoardProps) {
+  const t = useT();
   const match = question.match!;
   const [selected, setSelected] = useState<string | null>(null);
   const [wrong, setWrong] = useState<{ headwordId: string; definitionId: string } | null>(null);
@@ -49,22 +51,22 @@ export function MatchBoard({ question, reveal, meId, names, canAnswer, onMatch }
       const result = await onMatch(headwordId, definitionId);
       if (result.correct) {
         setSelected(null);
-        setMessage({ text: `Ghép đúng! +${result.pointsDelta}`, good: true });
+        setMessage({ text: t.battle.match.matched(result.pointsDelta), good: true });
       } else {
         setWrong({ headwordId, definitionId });
-        setMessage({ text: `Không phải cặp này ${result.pointsDelta}`, good: false });
+        setMessage({ text: t.battle.match.notAPair(result.pointsDelta), good: false });
         window.setTimeout(() => setWrong(null), 600);
       }
     } catch (err) {
       // Most often someone else claimed it a moment earlier.
       setSelected(null);
-      setMessage({ text: err instanceof BattleRequestError ? err.message : 'Không gửi được lượt ghép.', good: false });
+      setMessage({ text: err instanceof BattleRequestError ? err.message : t.battle.match.sendFailed, good: false });
     } finally {
       setSending(false);
     }
   }
 
-  const claimLabel = (userId: number) => (userId === meId ? 'bạn' : (names[userId] ?? 'ai đó'));
+  const claimLabel = (userId: number) => (userId === meId ? t.battle.you : (names[userId] ?? t.battle.someone));
 
   return (
     <div className="space-y-4">
@@ -155,7 +157,7 @@ export function MatchBoard({ question, reveal, meId, names, canAnswer, onMatch }
         )}
       >
         {message && (message.good ? <CheckCircle className="w-4 h-4 shrink-0" aria-hidden /> : <XCircle className="w-4 h-4 shrink-0" aria-hidden />)}
-        {message?.text ?? (open ? (selected ? 'Giờ chọn định nghĩa của nó.' : 'Chọn một từ.') : '')}
+        {message?.text ?? (open ? (selected ? t.battle.match.pickDefinition : t.battle.match.pickWord) : '')}
       </p>
     </div>
   );

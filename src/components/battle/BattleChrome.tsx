@@ -3,6 +3,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { AlertCircle, Crown, Loader2, LogOut, type LucideIcon } from 'lucide-react';
+import { useT } from '@/i18n';
 
 /*
  * Shared Vocabulary Battle chrome: the clay surfaces, buttons and countdowns
@@ -182,6 +183,7 @@ export interface StandingRow {
 
 /** Battle Points table. Placings are shared on ties, as the backend ranks them. */
 export function Standings({ rows, meId, compact = false }: { rows: StandingRow[]; meId: number | null; compact?: boolean }) {
+  const t = useT();
   return (
     <ol className="space-y-1.5">
       {rows.map((row) => {
@@ -206,15 +208,15 @@ export function Standings({ rows, meId, compact = false }: { rows: StandingRow[]
                 first ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300',
               )}
             >
-              <span className="sr-only">Hạng </span>
+              <span className="sr-only">{t.battle.chrome.rank}</span>
               {first && !compact && <Crown className="w-3.5 h-3.5" aria-hidden />}
               {row.placing}
             </span>
             <span className={clsx('min-w-0 flex-1 truncate text-slate-800 dark:text-slate-100', me ? 'font-extrabold' : 'font-semibold')}>
               {row.name}
-              {me && <span className="ml-1.5 text-xs font-normal text-slate-400">(bạn)</span>}
+              {me && <span className="ml-1.5 text-xs font-normal text-slate-400">{t.battle.youTag}</span>}
             </span>
-            {row.left && <LogOut className="w-3.5 h-3.5 shrink-0 text-slate-400" aria-label="Đã rời trận" />}
+            {row.left && <LogOut className="w-3.5 h-3.5 shrink-0 text-slate-400" aria-label={t.battle.chrome.left} />}
             {row.delta != null && row.delta !== 0 && (
               <span
                 className={clsx(
@@ -235,7 +237,7 @@ export function Standings({ rows, meId, compact = false }: { rows: StandingRow[]
               )}
             >
               {row.points}
-              <span className="sr-only"> điểm</span>
+              <span className="sr-only">{t.battle.chrome.points}</span>
             </span>
           </li>
         );

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, LogIn, MonitorSmartphone, Swords, WifiOff } from 'lucide-react';
 import { useBattle } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import { fetchBattleHistory, fetchBattleTopics } from '@/lib/api/battle-client';
 import type { BattleHistoryItem, BattleTopic, StakePick } from '@/types/battle';
 import { BattleArena } from './BattleArena';
@@ -28,6 +29,7 @@ interface BattleGameProps {
  * Battle can cause is the recap's explicit "add word" button.
  */
 export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initialCode = '', onClose, onSessionExpired }) => {
+  const t = useT();
   const battle = useBattle(accessToken);
   const { state } = battle;
   const [topics, setTopics] = useState<BattleTopic[] | null>(null);
@@ -58,7 +60,7 @@ export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initi
 
   /** Leaves the room before closing, so the others see a seat free up rather than a member gone offline. */
   const handleClose = async () => {
-    if (room?.status === 'in_battle' && !window.confirm('Rời khỏi trận đấu đang diễn ra?')) return;
+    if (room?.status === 'in_battle' && !window.confirm(t.battle.game.confirmLeave)) return;
     if (room && state.connection === 'connected') {
       setIsLeaving(true);
       try {
@@ -75,10 +77,10 @@ export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initi
     body = (
       <div className={`${CARD} p-6 max-w-md mx-auto text-center space-y-4`}>
         <LogIn className="w-10 h-10 mx-auto text-blue-500" aria-hidden />
-        <h3 className="font-extrabold text-lg text-slate-900 dark:text-slate-100">Phiên đăng nhập đã hết hạn</h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Đăng nhập lại để tiếp tục chơi Battle.</p>
+        <h3 className="font-extrabold text-lg text-slate-900 dark:text-slate-100">{t.battle.game.expiredTitle}</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t.battle.game.expiredBody}</p>
         <button type="button" onClick={onSessionExpired} className={`${BTN_PRIMARY} w-full py-3`}>
-          Đăng nhập lại
+          {t.battle.game.signInAgain}
         </button>
       </div>
     );
@@ -86,9 +88,9 @@ export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initi
     body = (
       <div className={`${CARD} p-6 max-w-md mx-auto text-center space-y-3`}>
         <MonitorSmartphone className="w-10 h-10 mx-auto text-slate-400" aria-hidden />
-        <h3 className="font-extrabold text-lg text-slate-900 dark:text-slate-100">Đang chơi ở nơi khác</h3>
+        <h3 className="font-extrabold text-lg text-slate-900 dark:text-slate-100">{t.battle.game.replacedTitle}</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Trận Battle đã chuyển sang một tab hoặc thiết bị khác. Mở lại Battle Game để chơi tại đây.
+          {t.battle.game.replacedBody}
         </p>
       </div>
     );
@@ -106,7 +108,7 @@ export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initi
             ) : (
               <WifiOff className="w-4 h-4 shrink-0" aria-hidden />
             )}
-            {state.connection === 'connecting' ? 'Đang kết nối máy chủ Battle…' : 'Mất kết nối — đang kết nối lại…'}
+            {state.connection === 'connecting' ? t.battle.game.connecting : t.battle.game.reconnecting}
           </div>
         )}
         {!room && <BattleHome battle={battle} meId={meId} history={history} initialCode={initialCode} />}
@@ -125,13 +127,13 @@ export const BattleGame: React.FC<BattleGameProps> = ({ accessToken, meId, initi
           type="button"
           onClick={() => void handleClose()}
           disabled={isLeaving}
-          aria-label="Quay lại"
+          aria-label={t.battle.game.back}
           className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-60"
         >
           {isLeaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowLeft className="w-5 h-5" />}
         </button>
         <Swords className="w-5 h-5 text-blue-600" aria-hidden />
-        <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-slate-100">Battle Game</h2>
+        <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-slate-100">{t.battle.game.title}</h2>
       </div>
       {body}
     </div>

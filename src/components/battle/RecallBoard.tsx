@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import clsx from 'clsx';
 import { CheckCircle, Loader2, XCircle } from 'lucide-react';
 import { BattleRequestError } from '@/hooks/useBattle';
+import { useT } from '@/i18n';
 import type { AnswerResult, QuestionResult, QuestionView } from '@/types/battle';
 import { ErrorLine } from './BattleChrome';
 
@@ -20,6 +21,7 @@ interface RecallBoardProps {
  * questionId) so the pick resets.
  */
 export function RecallBoard({ question, reveal, canAnswer, onAnswer }: RecallBoardProps) {
+  const t = useT();
   const recall = question.recall!;
   const [pick, setPick] = useState<string | null>(null);
   const [result, setResult] = useState<AnswerResult | null>(null);
@@ -32,7 +34,7 @@ export function RecallBoard({ question, reveal, canAnswer, onAnswer }: RecallBoa
     try {
       setResult(await onAnswer(option));
     } catch (err) {
-      setError(err instanceof BattleRequestError ? err.message : 'Không gửi được câu trả lời.');
+      setError(err instanceof BattleRequestError ? err.message : t.battle.recall.sendFailed);
     }
   }
 
@@ -77,13 +79,13 @@ export function RecallBoard({ question, reveal, canAnswer, onAnswer }: RecallBoa
               {good && (
                 <span className="flex shrink-0 items-center gap-1 text-xs font-extrabold text-emerald-600 dark:text-emerald-300">
                   <CheckCircle className="w-4 h-4" aria-hidden />
-                  {isPick ? 'Đúng' : 'Đáp án'}
+                  {isPick ? t.battle.correct : t.battle.answer}
                 </span>
               )}
               {bad && (
                 <span className="flex shrink-0 items-center gap-1 text-xs font-extrabold text-red-500">
                   <XCircle className="w-4 h-4" aria-hidden />
-                  Sai
+                  {t.battle.wrong}
                 </span>
               )}
             </button>
@@ -103,10 +105,10 @@ export function RecallBoard({ question, reveal, canAnswer, onAnswer }: RecallBoa
             )}
           >
             {result.correct ? <CheckCircle className="w-4 h-4" aria-hidden /> : <XCircle className="w-4 h-4" aria-hidden />}
-            {result.correct ? `Chính xác! +${result.pointsDelta}` : `Sai rồi ${result.pointsDelta}`}
+            {result.correct ? t.battle.recall.correctPoints(result.pointsDelta) : t.battle.recall.wrongPoints(result.pointsDelta)}
           </p>
         )}
-        {!error && !result && reveal && <p className="text-slate-400">Hết giờ — chưa trả lời.</p>}
+        {!error && !result && reveal && <p className="text-slate-400">{t.battle.recall.timeUp}</p>}
       </div>
     </div>
   );
