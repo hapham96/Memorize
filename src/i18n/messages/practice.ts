@@ -2,7 +2,6 @@
 const vi = {
   title: 'Luyện tập',
   sections: {
-    words: 'Luyện bộ từ',
     chains: 'Chuỗi nhớ',
     stories: 'Truyện chêm · Diglot Weave',
   },
@@ -55,22 +54,15 @@ const vi = {
   addWord: 'Thêm từ',
   favorites: 'Yêu thích',
   oftenMissed: 'Từ hay sai',
-  oftenMissedWhat: 'Từ hay sai là gì?',
   oftenMissedHelp:
     'Từ hay sai là từ bạn quên từ 2 lần trở lên trong 30 ngày qua. Trả lời đúng chưa làm nó mất ngay: nó tự rời danh sách khi 30 ngày gần nhất còn dưới 2 lần quên.',
-  resumeTitle: 'Làm tiếp buổi đang dở',
   resumeDetail: (words: number, round: number) => `${words} từ · vòng ${round}`,
-  reviewWaiting: (n: number) => `${n} từ đang chờ ôn`,
-  reviewNow: 'Ôn ngay →',
-  chooseWords: 'Chọn từ muốn luyện',
   chooseChainWords: (max: number) => `Chọn từ cho chuỗi nhớ (tối đa ${max})`,
   findingWords: 'Đang tìm từ hợp…',
   suggestChain: 'Gợi ý chuỗi cho tôi',
   xuPrice: (xu: number) => ` (${xu} xu)`,
   pickWordsMyself: 'Tự chọn từ',
   menu: {
-    wordsLoading: 'Chọn từ và cách luyện',
-    wordsReady: (n: number) => `${n} từ sẵn sàng · chọn từ và cách luyện`,
     chainsSubtitle: 'Nối vài từ thành câu chuyện nguyên nhân → kết quả',
     battle: 'Battle',
     battleSubtitle: 'Đấu từ vựng trực tiếp với 1–3 bạn bè',
@@ -84,12 +76,33 @@ const vi = {
   unfinishedAsk: 'Bạn còn một buổi đang dở. Làm tiếp hay bắt đầu buổi mới?',
   continue: 'Làm tiếp',
   newSitting: 'Buổi mới',
-  pickAtLeastOne: 'Chọn ít nhất 1 từ hoặc 1 bộ để bắt đầu',
   practiseNow: (n: number) => `Luyện ngay · ${n} từ`,
+
+  /** The card with the one main button. */
+  card: {
+    resume: 'Làm tiếp',
+    reviewFirst: 'Ôn trước để khỏi quên',
+    review: (n: number) => `Ôn ${n} từ`,
+    waitingForYou: (n: number) => `${n} từ đang chờ bạn`,
+    learn: (n: number) => `Học ngay · ${n} từ`,
+    comingBack: (n: number, time: string) => `${n} từ quay lại sau ${time}`,
+    nothingDue: 'Hôm nay không còn từ nào đến hạn',
+    extra: (n: number) => `Luyện thêm · ${n} từ`,
+    done: 'Xong rồi 🎉',
+    notCounted: 'Không tính vào lịch ôn',
+    auto: 'Tự động',
+  },
 
   /** WordPicker. */
   picker: {
     defaultSetName: 'Bộ từ',
+    search: 'Tìm từ hoặc nghĩa…',
+    pickDue: (n: number) => `Chọn ${n} từ nên luyện`,
+    due: 'Nên luyện',
+    dueCount: (n: number) => `${n} nên luyện`,
+    showingAll: 'Không có từ nào khớp trạng thái đã chọn, đang hiện tất cả.',
+    noMatch: 'Không tìm thấy từ nào.',
+    tapToPick: 'Chạm vào từ để chọn',
     chooseWholeSet: (name: string) => `Chọn cả bộ ${name}`,
   },
 
@@ -145,7 +158,6 @@ const vi = {
 const en: typeof vi = {
   title: 'Practice',
   sections: {
-    words: 'Practise words',
     chains: 'Memory chains',
     stories: 'Diglot Weave',
   },
@@ -197,22 +209,15 @@ const en: typeof vi = {
   addWord: 'Add words',
   favorites: 'Favorites',
   oftenMissed: 'Often missed',
-  oftenMissedWhat: 'What are often-missed words?',
   oftenMissedHelp:
     "Often-missed words are ones you forgot 2 or more times in the last 30 days. A right answer doesn't remove one right away: it leaves the list once the last 30 days hold fewer than 2 misses.",
-  resumeTitle: 'Resume unfinished session',
   resumeDetail: (words, round) => `${words} ${words === 1 ? 'word' : 'words'} · round ${round}`,
-  reviewWaiting: (n) => `${n} ${n === 1 ? 'word' : 'words'} waiting for review`,
-  reviewNow: 'Review now →',
-  chooseWords: 'Choose words to practise',
   chooseChainWords: (max) => `Choose words for a memory chain (up to ${max})`,
   findingWords: 'Finding words that fit…',
   suggestChain: 'Suggest a chain for me',
   xuPrice: (xu) => ` (${xu} xu)`,
   pickWordsMyself: 'Pick words myself',
   menu: {
-    wordsLoading: 'Choose words and how to practise',
-    wordsReady: (n) => `${n} ${n === 1 ? 'word' : 'words'} ready · choose words and how to practise`,
     chainsSubtitle: 'Link a few words into a cause → effect story',
     battle: 'Battle',
     battleSubtitle: 'Live vocabulary duels with 1–3 friends',
@@ -226,11 +231,31 @@ const en: typeof vi = {
   unfinishedAsk: 'You have an unfinished session. Continue it or start a new one?',
   continue: 'Continue',
   newSitting: 'New session',
-  pickAtLeastOne: 'Choose at least 1 word or 1 set to start',
   practiseNow: (n) => `Practise now · ${n} ${n === 1 ? 'word' : 'words'}`,
+
+  card: {
+    resume: 'Continue',
+    reviewFirst: 'Review first, before they slip',
+    review: (n) => `Review ${n} ${n === 1 ? 'word' : 'words'}`,
+    waitingForYou: (n) => `${n} ${n === 1 ? 'word is' : 'words are'} waiting for you`,
+    learn: (n) => `Learn now · ${n} ${n === 1 ? 'word' : 'words'}`,
+    comingBack: (n, time) => `${n} ${n === 1 ? 'word comes' : 'words come'} back in ${time}`,
+    nothingDue: 'Nothing else is due today',
+    extra: (n) => `Extra practice · ${n} ${n === 1 ? 'word' : 'words'}`,
+    done: 'All done 🎉',
+    notCounted: "Doesn't count toward your schedule",
+    auto: 'Auto',
+  },
 
   picker: {
     defaultSetName: 'Word set',
+    search: 'Search words or meanings…',
+    pickDue: (n) => `Select ${n} ${n === 1 ? 'word' : 'words'} to practise`,
+    due: 'Practise',
+    dueCount: (n) => `${n} to practise`,
+    showingAll: 'No word has the chosen statuses, so all are shown.',
+    noMatch: 'No words found.',
+    tapToPick: 'Tap words to select them',
     chooseWholeSet: (name) => `Select the whole set ${name}`,
   },
 

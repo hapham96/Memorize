@@ -1,57 +1,57 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CheckSquare, ChevronDown, ChevronRight, MinusSquare, Square } from 'lucide-react';
-import { UserWordListItem, VocabularySet } from '@/types';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckSquare, ChevronDown, ChevronRight, Heart, MinusSquare, Search, Square } from 'lucide-react';
+import { SRSState, UserWordListItem, VocabularySet } from '@/types';
 import { soundFX } from '@/lib/audio';
 import { useT } from '@/i18n';
 
-/**
- * What is chosen, in the terms the server takes: whole sets, single words
- * outside them, and words unticked out of whatever would include them.
- */
-export interface WordSelection {
-  setIds: Set<number>;
-  wordIds: Set<number>;
-  excludedIds: Set<number>;
-  favorites: boolean;
-  oftenMissed: boolean;
+/** The ids of the ticked words. */
+export type WordSelection = ReadonlySet<number>;
+
+export const EMPTY_SELECTION: WordSelection = new Set();
+
+const STATES: SRSState[] = ['new', 'learning', 'review', 'mastered'];
+/** Words already in the day-based schedule are hidden until asked for. */
+const DEFAULT_STATES: SRSState[] = ['new', 'learning'];
+const STATES_KEY = 'practice-picker-states';
+
+function loadStates(): SRSState[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STATES_KEY) ?? '');
+    if (Array.isArray(stored)) return STATES.filter((state) => stored.includes(state));
+  } catch {
+    // Nothing stored yet, or storage is unavailable.
+  }
+  return DEFAULT_STATES;
 }
 
-export const EMPTY_SELECTION: WordSelection = {
-  setIds: new Set(),
-  wordIds: new Set(),
-  excludedIds: new Set(),
-  favorites: false,
-  oftenMissed: false,
-};
+const idOf = (item: UserWordListItem) => Number(item.word.id);
+const stateOf = (item: UserWordListItem): SRSState => item.state ?? 'new';
 
-/** The words behind the two shortcut chips. */
-export interface ShortcutWords {
-  favorites: string[];
-  oftenMissedIds: number[];
-}
+// Not `bg-slate-*`: the glass look thins those, and rows scrolling under a
+// pinned bar would show through it.
+const solidClass = 'bg-[rgb(var(--slate-50))] dark:bg-[rgb(var(--slate-900))]';
+/** The page's top padding, which a pinned bar has to cover too. */
+const PAGE_PADDING = 16;
 
-export function isWordChosen(
-  selection: WordSelection,
-  item: UserWordListItem,
-  { favorites, oftenMissedIds }: ShortcutWords,
-): boolean {
-  const id = Number(item.word.id);
-  if (selection.excludedIds.has(id)) return false;
-  return (
-    selection.wordIds.has(id) ||
-    (item.vocabularySetId !== undefined && selection.setIds.has(item.vocabularySetId)) ||
-    (selection.favorites && favorites.includes(String(id))) ||
-    (selection.oftenMissed && oftenMissedIds.includes(id))
-  );
-}
+const chipClass = (isActive: boolean) =>
+  `flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-all ${
+    isActive
+      ? 'bg-blue-600 text-white border-blue-400 shadow-clay-sm'
+      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'
+  }`;
 
 interface WordPickerProps {
-  /** Words the server knows. */
+  /** The words that can be picked. */
   items: UserWordListItem[];
   vocabularySets: VocabularySet[];
-  shortcuts: ShortcutWords;
+  favorites: string[];
+  oftenMissedIds: number[];
+  /** The words worth practising now: listed first and labelled. */
+  learnDueIds: number[];
+  /** Whether one button can tick all of those. */
+  canPickDue?: boolean;
   selection: WordSelection;
   onChange: (selection: WordSelection) => void;
 }
@@ -59,171 +59,275 @@ interface WordPickerProps {
 export const WordPicker: React.FC<WordPickerProps> = ({
   items,
   vocabularySets,
-  shortcuts,
+  favorites,
+  oftenMissedIds,
+  learnDueIds,
+  canPickDue = false,
   selection,
   onChange,
 }) => {
-  const tp = useT().practice;
-  const [openId, setOpenId] = useState<number | null>(null);
+  const t = useT();
+  const tp = t.practice;
+  const [query, setQuery] = useState('');
+  const [states, setStates] = useState(loadStates);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyMissed, setOnlyMissed] = useState(false);
+  const [openIds, setOpenIds] = useState<ReadonlySet<number>>(new Set());
+  // Set rows stick right under the filters, whose height depends on the wrapping.
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [filtersHeight, setFiltersHeight] = useState(0);
+
+  useEffect(() => {
+    const element = filtersRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setFiltersHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const changeStates = (next: SRSState[]) => {
+    setStates(next);
+    try {
+      localStorage.setItem(STATES_KEY, JSON.stringify(next));
+    } catch {
+      // Only the memory of the choice is lost.
+    }
+  };
+
+  const due = new Set(learnDueIds);
+  const missed = new Set(oftenMissedIds);
+  const liked = new Set(favorites);
+  const search = query.trim().toLowerCase();
+
+  const narrowed = items.filter(
+    (item) =>
+      (!onlyFavorites || liked.has(String(item.word.id))) &&
+      (!onlyMissed || missed.has(idOf(item))),
+  );
+  // A search looks in every status: a word typed by name must be found.
+  const matching = search
+    ? narrowed.filter((item) =>
+        `${item.word.word} ${item.word.definition ?? ''}`.toLowerCase().includes(search),
+      )
+    : narrowed.filter((item) => states.includes(stateOf(item)));
+  const isFallback = !search && matching.length === 0 && narrowed.length > 0;
+  const shown = isFallback ? narrowed : matching;
 
   const groups = new Map<number, UserWordListItem[]>();
-  items.forEach((item) => {
-    if (item.vocabularySetId === undefined) return;
-    const words = groups.get(item.vocabularySetId) ?? [];
+  shown.forEach((item) => {
+    const key = item.vocabularySetId ?? 0;
+    const words = groups.get(key) ?? [];
     words.push(item);
-    groups.set(item.vocabularySetId, words);
+    groups.set(key, words);
   });
+  groups.forEach((words) =>
+    words.sort((a, b) => Number(due.has(idOf(b))) - Number(due.has(idOf(a)))),
+  );
 
-  const copy = (): WordSelection => ({
-    ...selection,
-    setIds: new Set(selection.setIds),
-    wordIds: new Set(selection.wordIds),
-    excludedIds: new Set(selection.excludedIds),
-  });
-
-  const toggleSet = (setId: number, words: UserWordListItem[], isWhole: boolean) => {
+  /** Ticks all of these, or unticks them when all already are. */
+  const toggle = (words: UserWordListItem[]) => {
     soundFX.playPop();
-    const next = copy();
-    if (isWhole) next.setIds.delete(setId);
-    else next.setIds.add(setId);
-    words.forEach((item) => {
-      next.wordIds.delete(Number(item.word.id));
-      next.excludedIds.delete(Number(item.word.id));
-    });
+    const next = new Set(selection);
+    const isAll = words.every((item) => next.has(idOf(item)));
+    words.forEach((item) => (isAll ? next.delete(idOf(item)) : next.add(idOf(item))));
     onChange(next);
   };
 
-  const toggleWord = (item: UserWordListItem) => {
-    const id = Number(item.word.id);
-    const next = copy();
-    if (isWordChosen(selection, item, shortcuts)) {
-      next.wordIds.delete(id);
-      next.excludedIds.add(id);
-    } else {
-      next.excludedIds.delete(id);
-      if (!isWordChosen(next, item, shortcuts)) next.wordIds.add(id);
+  const dueItems = items.filter((item) => due.has(idOf(item)));
+  const isAllDue = dueItems.length > 0 && dueItems.every((item) => selection.has(idOf(item)));
+  const toggleDue = () => {
+    // Nothing ticked may stay hidden behind a filter.
+    if (!isAllDue) {
+      changeStates(
+        STATES.filter((s) => states.includes(s) || dueItems.some((item) => stateOf(item) === s)),
+      );
+      setOnlyFavorites(false);
+      setOnlyMissed(false);
+      setQuery('');
     }
-    onChange(next);
+    toggle(dueItems);
   };
-
-  // What the shortcut chips brought in, listed by name: inside a large set
-  // they could not be told apart.
-  const shortcutLists = [
-    {
-      title: tp.favorites,
-      isOn: selection.favorites,
-      words: items.filter((item) => shortcuts.favorites.includes(String(item.word.id))),
-    },
-    {
-      title: tp.oftenMissed,
-      isOn: selection.oftenMissed,
-      words: items.filter((item) => shortcuts.oftenMissedIds.includes(Number(item.word.id))),
-    },
-  ].filter((list) => list.isOn && list.words.length > 0);
 
   return (
-    <ul className="space-y-1.5">
-      {shortcutLists.map((list) => (
-        <li key={list.title}>
-          <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">{list.title}</p>
-          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
-            {list.words.map((item) => {
-              const isChosen = isWordChosen(selection, item, shortcuts);
-              return (
-                <button
-                  key={String(item.word.id)}
-                  type="button"
-                  aria-pressed={isChosen}
-                  onClick={() => toggleWord(item)}
-                  title={item.word.definition}
-                  className={`px-2.5 py-1 rounded-full text-xs font-bold border-2 ${
-                    isChosen
-                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 text-blue-700 dark:text-blue-300'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-400 line-through'
-                  }`}
-                >
-                  {item.word.word}
-                </button>
-              );
-            })}
-          </div>
-        </li>
-      ))}
-      {Array.from(groups, ([setId, words]) => {
-        const name = vocabularySets.find((set) => set.id === setId)?.name ?? tp.picker.defaultSetName;
-        const chosen = words.filter((item) => isWordChosen(selection, item, shortcuts)).length;
-        const isWhole = selection.setIds.has(setId) && chosen === words.length;
-        const SetIcon = isWhole ? CheckSquare : chosen > 0 ? MinusSquare : Square;
-        const isOpen = openId === setId;
-        return (
-          <li
-            key={setId}
-            className="rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40"
+    <div>
+      <div
+        ref={filtersRef}
+        className={`sticky -top-4 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-2 space-y-2 border-b border-blue-200 dark:border-slate-700 ${solidClass}`}
+      >
+        <label className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3">
+          <Search aria-hidden className="w-4 h-4 shrink-0 text-slate-400" />
+          {/* 16px, or iOS zooms the page on focus. */}
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={tp.picker.search}
+            aria-label={tp.picker.search}
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-slate-900 dark:text-slate-100 outline-none"
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {STATES.map((state) => (
+            <button
+              key={state}
+              type="button"
+              aria-pressed={states.includes(state)}
+              onClick={() =>
+                changeStates(
+                  states.includes(state) ? states.filter((s) => s !== state) : [...states, state],
+                )
+              }
+              className={chipClass(states.includes(state))}
+            >
+              {t.library.states[state]}
+              <span className="opacity-70">
+                {items.filter((item) => stateOf(item) === state).length}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={onlyFavorites}
+            onClick={() => setOnlyFavorites(!onlyFavorites)}
+            className={chipClass(onlyFavorites)}
           >
-            {/* The box ticks the whole set; the rest of the row opens it. */}
-            <div className="flex items-center">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={isWhole ? true : chosen > 0 ? 'mixed' : false}
-                aria-label={tp.picker.chooseWholeSet(name)}
-                onClick={() => toggleSet(setId, words, isWhole)}
-                className="shrink-0 p-3"
+            <Heart className="w-3.5 h-3.5" /> {tp.favorites}
+          </button>
+          <button
+            type="button"
+            aria-pressed={onlyMissed}
+            onClick={() => setOnlyMissed(!onlyMissed)}
+            className={chipClass(onlyMissed)}
+          >
+            {tp.oftenMissed}
+          </button>
+        </div>
+      </div>
+
+        {canPickDue && dueItems.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={isAllDue}
+            onClick={toggleDue}
+            className="mt-2 w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-2 border-amber-400 text-sm font-extrabold text-amber-700 dark:text-amber-300"
+          >
+            {isAllDue ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+            {tp.picker.pickDue(dueItems.length)}
+          </button>
+        )}
+
+      {onlyMissed && (
+        <p className="pt-2 text-xs text-slate-500 dark:text-slate-400">{tp.oftenMissedHelp}</p>
+      )}
+      {isFallback && (
+        <p className="pt-2 text-xs text-slate-500 dark:text-slate-400">{tp.picker.showingAll}</p>
+      )}
+      {shown.length === 0 && (
+        <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          {tp.picker.noMatch}
+        </p>
+      )}
+
+      <ul>
+        {Array.from(groups, ([setId, words]) => {
+          const name =
+            vocabularySets.find((set) => set.id === setId)?.name ?? tp.picker.defaultSetName;
+          const chosen = words.filter((item) => selection.has(idOf(item))).length;
+          const dueCount = words.filter((item) => due.has(idOf(item))).length;
+          const SetIcon = chosen === words.length ? CheckSquare : chosen > 0 ? MinusSquare : Square;
+          const isOpen = Boolean(search) || openIds.has(setId);
+          return (
+            <li key={setId}>
+              {/* The box ticks the words shown; the rest of the row opens. */}
+              <div
+                style={{ top: filtersHeight - PAGE_PADDING }}
+                className={`sticky z-10 flex items-center border-b border-slate-200 dark:border-slate-700 ${solidClass}`}
               >
-                <SetIcon className={`w-5 h-5 ${chosen > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpenId(isOpen ? null : setId)}
-                aria-expanded={isOpen}
-                className="min-w-0 flex-1 flex items-center gap-2 py-3 pr-3 text-left select-none"
-              >
-                <span className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {name}
-                </span>
-                <span className="shrink-0 text-xs text-slate-400">
-                  {chosen}/{words.length}
-                </span>
-                <span className="ml-auto shrink-0 text-slate-500">
-                  {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                </span>
-              </button>
-            </div>
-            {isOpen && (
-              <ul className="max-h-56 overflow-y-auto border-t-2 border-slate-200 dark:border-slate-700 p-1.5">
-                {words.map((item) => {
-                  const isChosen = isWordChosen(selection, item, shortcuts);
-                  const WordIcon = isChosen ? CheckSquare : Square;
-                  return (
-                    <li key={String(item.word.id)}>
-                      <label className="relative flex items-center gap-2 px-1.5 py-1.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 select-none">
-                        {/* The native box can't be themed: hidden, but still
-                            what the keyboard and screen readers use. */}
-                        <input
-                          type="checkbox"
-                          checked={isChosen}
-                          onChange={() => toggleWord(item)}
-                          className="peer sr-only"
-                        />
-                        <WordIcon
-                          aria-hidden
-                          className={`w-5 h-5 shrink-0 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 ${
-                            isChosen ? 'text-blue-600' : 'text-slate-400'
-                          }`}
-                        />
-                        <span className="shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                          {item.word.word}
-                        </span>
-                        <span className="truncate text-xs text-slate-400">{item.word.definition}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={chosen === words.length ? true : chosen > 0 ? 'mixed' : false}
+                  aria-label={tp.picker.chooseWholeSet(name)}
+                  onClick={() => toggle(words)}
+                  className="shrink-0 py-3 pr-3"
+                >
+                  <SetIcon className={`w-5 h-5 ${chosen > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => {
+                    const next = new Set(openIds);
+                    if (!next.delete(setId)) next.add(setId);
+                    setOpenIds(next);
+                  }}
+                  className="min-w-0 flex-1 flex items-center gap-2 py-3 text-left select-none"
+                >
+                  <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    {name}
+                  </span>
+                  <span className="shrink-0 text-xs text-slate-400">
+                    {chosen > 0 ? `${chosen}/` : ''}
+                    {words.length}
+                    {dueCount > 0 ? ` · ${tp.picker.dueCount(dueCount)}` : ''}
+                  </span>
+                  <span className="ml-auto shrink-0 text-slate-500">
+                    {isOpen ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4" />
+                    )}
+                  </span>
+                </button>
+              </div>
+              {isOpen && (
+                <ul>
+                  {words.map((item) => {
+                    const isChosen = selection.has(idOf(item));
+                    const isDue = due.has(idOf(item));
+                    const WordIcon = isChosen ? CheckSquare : Square;
+                    return (
+                      <li key={String(item.word.id)}>
+                        <label className="relative flex items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-800 cursor-pointer select-none">
+                          {/* The native box can't be themed: hidden, but still
+                              what the keyboard and screen readers use. */}
+                          <input
+                            type="checkbox"
+                            checked={isChosen}
+                            onChange={() => toggle([item])}
+                            className="peer sr-only"
+                          />
+                          <WordIcon
+                            aria-hidden
+                            className={`w-5 h-5 shrink-0 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 ${
+                              isChosen ? 'text-blue-600' : 'text-slate-400'
+                            }`}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
+                              {item.word.word}
+                            </span>
+                            <span className="block truncate text-xs text-slate-400">
+                              {item.word.definition}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 text-[11px] font-extrabold ${
+                              isDue ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                            }`}
+                          >
+                            {isDue ? tp.picker.due : t.library.states[stateOf(item)]}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 };

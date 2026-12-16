@@ -80,6 +80,14 @@ export interface PracticeChoices {
   oftenMissedIds: number[];
   /** Words waiting for the home review: practice leaves them out. */
   reviewDueIds: number[];
+  /** Words to practise now: a due new or learning meaning. */
+  learnDueIds: number[];
+  /** Words being learnt that are not due yet. */
+  waitingCount: number;
+  /** When the first waiting word is due. */
+  nextLearnAt: string | null;
+  /** The words of "Luyện thêm". */
+  extraIds: number[];
   /** Whether multiple choice and match can be offered. */
   canChoose: boolean;
 }
