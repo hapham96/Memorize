@@ -7,13 +7,10 @@ import {
   BookText,
   ChevronDown,
   ChevronRight,
-  Heart,
-  Info,
   Link2,
   Loader2,
   Play,
   Plus,
-  RotateCcw,
   Sparkles,
   Swords,
 } from 'lucide-react';
@@ -31,7 +28,7 @@ import { ChainStart } from '@/types/chain';
 import { useT } from '@/i18n';
 import { StoriesSection } from '@/components/story/StoriesSection';
 import { StoryStart } from '@/types/story';
-import { EMPTY_SELECTION, WordPicker, WordSelection, isWordChosen } from './WordPicker';
+import { EMPTY_SELECTION, WordPicker, WordSelection } from './WordPicker';
 
 /** 'menu' is the list of the activities; the rest are the screens behind it. */
 export type PracticeSection = 'menu' | 'words' | 'chains' | 'stories';
@@ -68,6 +65,15 @@ const MODES: { id: PracticeMode; needsChoices?: boolean }[] = [
   { id: 'typing' },
 ];
 
+/** A sitting with nothing left to do right now is not worth carrying on. */
+const canCarryOn = (sitting: PracticeSitting | null): sitting is PracticeSitting =>
+  Boolean(sitting && (sitting.question || (sitting.summary?.dueCount ?? 0) > 0));
+
+const clock = (ms: number) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
 /** Fewer than this is too few to make choices from. */
 const MIN_WORDS_TO_PRACTISE = 4;
 
@@ -79,6 +85,10 @@ const mainButtonClass =
   'w-full py-4 rounded-2xl bg-blue-600 border-clay border-blue-400 text-white font-extrabold shadow-clay-lg flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-40 transition-all';
 const secondButtonClass =
   'w-full py-3 rounded-2xl bg-white dark:bg-slate-800 border-2 border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all';
+
+const reviewButtonClass =
+  'w-full py-4 rounded-2xl bg-amber-600 border-clay border-amber-400 text-white font-extrabold shadow-clay-lg flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-40 transition-all';
+const linkClass = 'py-2 flex items-center gap-1 text-sm font-bold text-blue-600 dark:text-blue-300';
 
 const chipClass = (isActive: boolean) =>
   `flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-all disabled:opacity-40 ${
@@ -119,8 +129,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   const [showModes, setShowModes] = useState(false);
   // The chip last tapped, whose explanation shows under the chips; null is "Tự động".
   const [describedMode, setDescribedMode] = useState<PracticeMode | null>(null);
-  const [showMissedHelp, setShowMissedHelp] = useState(false);
-  const [isAsking, setIsAsking] = useState(false);
+  /** The words asked for while there is a sitting to carry on. */
+  const [pending, setPending] = useState<number[] | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +139,9 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   latestRef.current = { allWords, vocabularySets };
   const whenSavedRef = useRef(whenSaved);
   whenSavedRef.current = whenSaved;
+
+  // Read again when the countdown ends or the app comes back to the front.
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
@@ -142,6 +155,15 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         console.warn('Could not load words for practice:', err);
         if (isCurrent) setError(tp.errors.loadLibrary);
       });
+
+    return () => {
+      isCurrent = false;
+    };
+    // `allWords.length`: a word added while the tab is open belongs in the list.
+  }, [allWords.length]);
+
+  useEffect(() => {
+    let isCurrent = true;
     // Waits, so a run just closed is not still counted as waiting for review.
     whenSavedRef
       .current()
@@ -161,17 +183,47 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     return () => {
       isCurrent = false;
     };
-    // `allWords.length`: a word added while the tab is open belongs in the list.
-  }, [allWords.length]);
+  }, [allWords.length, reload]);
 
-  const shortcuts = { favorites, oftenMissedIds: choices?.oftenMissedIds ?? [] };
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setReload((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  const nextLearnAt = choices?.nextLearnAt ? new Date(choices.nextLearnAt).getTime() : null;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (nextLearnAt === null) return;
+    let askedAt = 0;
+    const tick = () => {
+      const time = Date.now();
+      setNow(time);
+      // Asks again, not too often: this clock may run ahead of the server's.
+      if (time >= nextLearnAt && time - askedAt > 5000) {
+        askedAt = time;
+        setReload((n) => n + 1);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [nextLearnAt]);
+
+  const oftenMissedIds = choices?.oftenMissedIds ?? [];
+  const learnDueIds = choices?.learnDueIds ?? [];
   // Words waiting for review are not listed: their meaning would be read just
   // before it is asked for.
   const reviewDue = new Set(choices?.reviewDueIds ?? []);
   const practisable = (items ?? []).filter((item) => !reviewDue.has(Number(item.word.id)));
-  const chosen = practisable.filter((item) => isWordChosen(selection, item, shortcuts));
-  const chosenCount = chosen.length;
-  const chainWords = practisable.filter((item) => isWordChosen(chainSelection, item, shortcuts));
+  const chosenIds = practisable
+    .map((item) => Number(item.word.id))
+    .filter((id) => selection.has(id));
+  const chosenCount = chosenIds.length;
+  const chainWords = practisable.filter((item) => chainSelection.has(Number(item.word.id)));
   const canChain = chainWords.length > 0 && chainWords.length <= MAX_CHAIN_WORDS;
   const canStart = chosenCount > 0 && (modes === null || modes.length > 0) && !isStarting;
 
@@ -181,7 +233,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
    */
   const suggestChain = async () => {
     const missed = practisable.filter((item) =>
-      shortcuts.oftenMissedIds.includes(Number(item.word.id)),
+      oftenMissedIds.includes(Number(item.word.id)),
     );
     const learning = practisable.filter((item) => item.state === 'learning');
     const pool = missed.length ? missed : learning.length ? learning : practisable;
@@ -208,16 +260,12 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     onOpenSitting(unfinished);
   };
 
-  const begin = async () => {
+  const begin = async (userWordIds: number[]) => {
     setError(null);
     setIsStarting(true);
     try {
       const sitting = await startPractice({
-        vocabularySetIds: Array.from(selection.setIds),
-        userWordIds: Array.from(selection.wordIds),
-        excludedUserWordIds: Array.from(selection.excludedIds),
-        favorites: selection.favorites,
-        oftenMissed: selection.oftenMissed,
+        userWordIds,
         ...(modes ? { modes } : {}),
       });
       trackEvent('practice_start', {
@@ -237,17 +285,17 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   };
 
   /** Asks first when there is a sitting to carry on, maybe from another device. */
-  const handleStart = async () => {
+  const handleStart = async (userWordIds: number[]) => {
     soundFX.playPop();
     setIsStarting(true);
     const current = await fetchPracticeSitting().catch(() => null);
     setUnfinished(current);
-    if (current) {
-      setIsAsking(true);
+    if (canCarryOn(current)) {
+      setPending(userWordIds);
       setIsStarting(false);
       return;
     }
-    await begin();
+    await begin(userWordIds);
   };
 
   const review = async () => {
@@ -328,194 +376,48 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     </div>
   );
 
-  const wordCard = (
-    title: string,
+  const picker = (
     selection: WordSelection,
     setSelection: (next: WordSelection) => void,
-  ) => (
-    <section className={sectionClass}>
-      <h3 className={titleClass}>{title}</h3>
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          aria-pressed={selection.favorites}
-          onClick={() => {
-            // Ticking the chip brings back favorites unticked earlier.
-            const excludedIds = new Set(selection.excludedIds);
-            if (!selection.favorites) favorites.forEach((id) => excludedIds.delete(Number(id)));
-            setSelection({ ...selection, excludedIds, favorites: !selection.favorites });
-          }}
-          className={chipClass(selection.favorites)}
-        >
-          <Heart className="w-3.5 h-3.5" /> {tp.favorites}
-          {choices && <span className="opacity-70">{choices.favoriteCount}</span>}
+    canPickDue: boolean,
+  ) =>
+    items === null || !areChoicesSettled ? (
+      !error && <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" />
+    ) : (
+      <WordPicker
+        items={practisable}
+        vocabularySets={vocabularySets}
+        favorites={favorites}
+        oftenMissedIds={oftenMissedIds}
+        learnDueIds={learnDueIds}
+        canPickDue={canPickDue}
+        selection={selection}
+        onChange={setSelection}
+      />
+    );
+
+  const askCard = pending && (
+    <div className={`${sectionClass} flex flex-col items-center text-center`}>
+      <p className={titleClass}>{tp.unfinishedAsk}</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={resume} className={chipClass(true)}>
+          {tp.continue}
         </button>
         <button
           type="button"
-          aria-pressed={selection.oftenMissed}
-          disabled={!choices?.oftenMissedCount && !selection.oftenMissed}
           onClick={() => {
-            const excludedIds = new Set(selection.excludedIds);
-            if (!selection.oftenMissed) {
-              shortcuts.oftenMissedIds.forEach((id) => excludedIds.delete(id));
-            }
-            setSelection({ ...selection, excludedIds, oftenMissed: !selection.oftenMissed });
+            setPending(null);
+            void begin(pending);
           }}
-          className={chipClass(selection.oftenMissed)}
+          className={chipClass(false)}
         >
-          {tp.oftenMissed}
-          {choices && <span className="opacity-70">{choices.oftenMissedCount}</span>}
+          {tp.newSitting}
         </button>
-        {Boolean(choices?.oftenMissedCount) && (
-          <button
-            type="button"
-            aria-label={tp.oftenMissedWhat}
-            aria-expanded={showMissedHelp}
-            onClick={() => setShowMissedHelp(!showMissedHelp)}
-            className={chipClass(false)}
-          >
-            <Info className="w-3.5 h-3.5" />
-          </button>
-        )}
       </div>
-      {/* Said out loud: a right answer does not take a word off the list. */}
-      {showMissedHelp && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {tp.oftenMissedHelp}
-        </p>
-      )}
-      {items === null || !areChoicesSettled ? (
-        !error && <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" />
-      ) : (
-        <WordPicker
-          items={practisable}
-          vocabularySets={vocabularySets}
-          shortcuts={shortcuts}
-          selection={selection}
-          onChange={setSelection}
-        />
-      )}
-    </section>
+    </div>
   );
 
-  const wordsSection = (
-    <>
-      {unfinished && (
-        <button
-          type="button"
-          onClick={resume}
-          className="w-full flex items-center gap-3 p-4 rounded-card bg-emerald-600 border-clay border-emerald-400 text-white shadow-clay-lg text-left active:scale-[0.98] transition-all"
-        >
-          <RotateCcw className="w-6 h-6 shrink-0" />
-          <span>
-            <span className="block font-extrabold">{tp.resumeTitle}</span>
-            <span className="block text-xs text-emerald-100">
-              {tp.resumeDetail(unfinished.wordCount, unfinished.round.number)}
-            </span>
-          </span>
-        </button>
-      )}
-
-      {reviewDue.size > 0 && (
-        <button
-          type="button"
-          onClick={() => void review()}
-          disabled={isStarting}
-          className="w-full flex items-center justify-between gap-2 p-4 rounded-card bg-amber-50 dark:bg-amber-500/10 border-clay border-amber-300 text-left text-sm font-extrabold text-amber-800 dark:text-amber-300 active:scale-[0.98] transition-all"
-        >
-          <span>{tp.reviewWaiting(reviewDue.size)}</span>
-          <span>{tp.reviewNow}</span>
-        </button>
-      )}
-
-      {needsMoreWords ? (
-        tooFewWords
-      ) : (
-        <>
-          {wordCard(tp.chooseWords, selection, setSelection)}
-
-          <section className={sectionClass}>
-            <button
-              type="button"
-              aria-expanded={showModes}
-              onClick={() => setShowModes(!showModes)}
-              className="w-full flex items-center gap-2 text-left"
-            >
-              <span className={titleClass}>{tp.howToPractise}</span>
-              <span className="ml-auto text-xs font-bold text-slate-500 dark:text-slate-400">
-                {modes ? tp.modeCount(modes.length) : tp.autoChip}
-              </span>
-              {showModes ? (
-                <ChevronDown className="w-4 h-4 text-slate-500" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-slate-500" />
-              )}
-            </button>
-            {showModes && (
-              <>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  aria-pressed={modes === null}
-                  onClick={() => {
-                    setModes(null);
-                    setDescribedMode(null);
-                  }}
-                  className={chipClass(modes === null)}
-                >
-                  {tp.autoChip}
-                </button>
-                {MODES.map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    aria-pressed={modes?.includes(mode.id) ?? false}
-                    disabled={mode.needsChoices && choices !== null && !choices.canChoose}
-                    onClick={() => {
-                      toggleMode(mode.id);
-                      setDescribedMode(mode.id);
-                    }}
-                    title={tp.modes[mode.id].hint}
-                    className={chipClass(modes?.includes(mode.id) ?? false)}
-                  >
-                    {tp.modes[mode.id].label}
-                  </button>
-                ))}
-              </div>
-              <p
-                aria-live="polite"
-                className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 rounded-xl px-3 py-2"
-              >
-                {describedMode ? (
-                  <>
-                    <span className="font-extrabold text-slate-800 dark:text-slate-100">
-                      {tp.modes[describedMode].label}:
-                    </span>{' '}
-                    {tp.modes[describedMode].hint}
-                  </>
-                ) : (
-                  <>
-                    <span className="font-extrabold text-slate-800 dark:text-slate-100">{tp.autoLabel}</span>{' '}
-                    {tp.autoModeHint}
-                  </>
-                )}
-              </p>
-              {choices && !choices.canChoose && (
-                <p className="text-xs text-slate-400">{tp.needsFourWords}</p>
-              )}
-              </>
-            )}
-          </section>
-        </>
-      )}
-    </>
-  );
-
-  const chainPicker = wordCard(
-    tp.chooseChainWords(MAX_CHAIN_WORDS),
-    chainSelection,
-    setChainSelection,
-  );
+  const chainPicker = picker(chainSelection, setChainSelection, false);
 
   const chainsSection = hasNoWords ? (
     emptyLibrary
@@ -555,6 +457,157 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     onChangeSection(next);
   };
 
+  // The one thing to do next, so nothing has to be worked out.
+  const extraIds = choices?.extraIds ?? [];
+  const next: {
+    above: string;
+    label: string;
+    tone: string;
+    run: () => void;
+    isExtra?: boolean;
+    isOver?: boolean;
+  } | null = !choices
+    ? null
+    : canCarryOn(unfinished)
+      ? {
+          above: tp.resumeDetail(unfinished.wordCount, unfinished.round.number),
+          label: tp.card.resume,
+          tone: mainButtonClass,
+          run: resume,
+        }
+      : reviewDue.size > 0
+        ? {
+            above: tp.card.reviewFirst,
+            label: tp.card.review(reviewDue.size),
+            tone: reviewButtonClass,
+            run: () => void review(),
+          }
+        : learnDueIds.length > 0
+          ? {
+              above: tp.card.waitingForYou(learnDueIds.length),
+              label: tp.card.learn(learnDueIds.length),
+              tone: mainButtonClass,
+              run: () => void handleStart(learnDueIds),
+            }
+          : {
+              above:
+                nextLearnAt === null
+                  ? tp.card.nothingDue
+                  : tp.card.comingBack(choices.waitingCount, clock(nextLearnAt - now)),
+              label: extraIds.length ? tp.card.extra(extraIds.length) : tp.card.done,
+              tone: secondButtonClass,
+              run: () => void handleStart(extraIds),
+              isExtra: extraIds.length > 0,
+              isOver: extraIds.length === 0,
+            };
+
+  const modeChips = (
+    <>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          aria-pressed={modes === null}
+          onClick={() => {
+            setModes(null);
+            setDescribedMode(null);
+          }}
+          className={chipClass(modes === null)}
+        >
+          {tp.autoChip}
+        </button>
+        {MODES.map((mode) => (
+          <button
+            key={mode.id}
+            type="button"
+            aria-pressed={modes?.includes(mode.id) ?? false}
+            disabled={mode.needsChoices && choices !== null && !choices.canChoose}
+            onClick={() => {
+              toggleMode(mode.id);
+              setDescribedMode(mode.id);
+            }}
+            title={tp.modes[mode.id].hint}
+            className={chipClass(modes?.includes(mode.id) ?? false)}
+          >
+            {tp.modes[mode.id].label}
+          </button>
+        ))}
+      </div>
+      <p
+        aria-live="polite"
+        className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 rounded-xl px-3 py-2"
+      >
+        {describedMode ? (
+          <>
+            <span className="font-extrabold text-slate-800 dark:text-slate-100">
+              {tp.modes[describedMode].label}:
+            </span>{' '}
+            {tp.modes[describedMode].hint}
+          </>
+        ) : (
+          <>
+            <span className="font-extrabold text-slate-800 dark:text-slate-100">{tp.autoLabel}</span>{' '}
+            {tp.autoModeHint}
+          </>
+        )}
+      </p>
+      {choices && !choices.canChoose && (
+        <p className="text-xs text-slate-400">{tp.needsFourWords}</p>
+      )}
+    </>
+  );
+
+  const startCard = needsMoreWords ? (
+    tooFewWords
+  ) : (
+    <section className={sectionClass}>
+      {next ? (
+        <>
+          <p className="text-center text-sm font-bold text-slate-500 dark:text-slate-400">
+            {next.above}
+          </p>
+          {askCard || (
+            <button
+              type="button"
+              onClick={next.run}
+              disabled={isStarting || next.isOver}
+              className={next.tone}
+            >
+              {isStarting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Play className="w-5 h-5 fill-current" />
+              )}
+              {next.label}
+            </button>
+          )}
+          {next.isExtra && (
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+              {tp.card.notCounted}
+            </p>
+          )}
+        </>
+      ) : (
+        !areChoicesSettled && <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" />
+      )}
+      <div className="flex flex-wrap justify-between gap-x-3">
+        <button type="button" onClick={() => openSection('words')} className={linkClass}>
+          {tp.pickWordsMyself}
+          <ChevronRight className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          aria-expanded={showModes}
+          onClick={() => setShowModes(!showModes)}
+          className={linkClass}
+        >
+          {tp.howToPractise}: {modes ? tp.modeCount(modes.length) : tp.card.auto}
+          {showModes ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+      </div>
+      {showModes && modeChips}
+    </section>
+  );
+
   const goBack = () => {
     if (isChainPicker) leaveChainPicking();
     else openSection('menu');
@@ -589,33 +642,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
   const menuSection = (
     <>
-      {unfinished && (
-        <button
-          type="button"
-          onClick={resume}
-          className="w-full flex items-center gap-3 p-4 rounded-card bg-emerald-600 border-clay border-emerald-400 text-white shadow-clay-lg text-left active:scale-[0.98] transition-all"
-        >
-          <RotateCcw className="w-6 h-6 shrink-0" />
-          <span>
-            <span className="block font-extrabold">{tp.resumeTitle}</span>
-            <span className="block text-xs text-emerald-100">
-              {tp.resumeDetail(unfinished.wordCount, unfinished.round.number)}
-            </span>
-          </span>
-        </button>
-      )}
+      {startCard}
 
-      {menuRow(
-        <BookOpen className="w-6 h-6" />,
-        'bg-blue-600',
-        tp.sections.words,
-        items === null
-          ? tp.menu.wordsLoading
-          : needsMoreWords
-            ? tp.needAtLeast(MIN_WORDS_TO_PRACTISE)
-            : tp.menu.wordsReady(practisable.length),
-        () => openSection('words'),
-      )}
       {menuRow(
         <Link2 className="w-6 h-6" />,
         'bg-violet-500',
@@ -655,7 +683,11 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
             className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100"
           >
             <ArrowLeft className="w-5 h-5" />
-            {isChainPicker ? tp.chainPickerTitle : tp.sections[section]}
+            {isChainPicker
+              ? tp.chainPickerTitle
+              : section === 'words'
+                ? tp.pickWordsMyself
+                : tp.sections[section]}
           </button>
         )}
       </div>
@@ -666,7 +698,11 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         }`}
       >
         {section === 'words' ? (
-          wordsSection
+          needsMoreWords ? (
+            tooFewWords
+          ) : (
+            picker(selection, setSelection, true)
+          )
         ) : section === 'chains' ? (
           chainsSection
         ) : section === 'stories' ? (
@@ -713,33 +749,12 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
                 </button>
               )}
             </>
-          ) : isAsking ? (
-            <div className={`${sectionClass} flex flex-col items-center text-center`}>
-              <p className={titleClass}>{tp.unfinishedAsk}</p>
-              <div className="flex gap-2">
-                <button type="button" onClick={resume} className={chipClass(true)}>
-                  {tp.continue}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAsking(false);
-                    void begin();
-                  }}
-                  className={chipClass(false)}
-                >
-                  {tp.newSitting}
-                </button>
-              </div>
-            </div>
-          ) : chosenCount === 0 ? (
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-              {tp.pickAtLeastOne}
-            </p>
+          ) : pending ? (
+            askCard
           ) : (
             <button
               type="button"
-              onClick={() => void handleStart()}
+              onClick={() => void handleStart(chosenIds)}
               disabled={!canStart}
               className={mainButtonClass}
             >
@@ -748,7 +763,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
               ) : (
                 <Play className="w-5 h-5 fill-white" />
               )}
-              {tp.practiseNow(chosenCount)}
+              {chosenCount ? tp.practiseNow(chosenCount) : tp.picker.tapToPick}
             </button>
           )}
         </div>
