@@ -3,31 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
+import { copyText } from '@/lib/clipboard';
 import { detectDevice, type DevicePlatform } from '@/lib/device';
 import { getMessages, useT, type Locale } from '@/i18n';
-
-/** Clipboard API where the web view allows it, the old `execCommand` where not. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.opacity = '0';
-    document.body.appendChild(field);
-    field.select();
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      document.body.removeChild(field);
-    }
-  }
-}
 
 // "Continue here" holds for the visit, across the landing page and the app.
 const DISMISSED_KEY = 'in_app_bar_dismissed';
