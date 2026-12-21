@@ -16,6 +16,8 @@ const HOME_SCREEN_STEPS = [
 interface NotificationPromptProps {
   /** An iPhone/iPad browser tab: push only works from the home-screen app. */
   needsHomeScreen: boolean;
+  /** Asked in the middle of the first sitting, about the words just studied. */
+  midSitting?: boolean;
   /** Must call the browser's prompt from this click. */
   onAccept: () => void;
   onLater: () => void;
@@ -27,6 +29,7 @@ interface NotificationPromptProps {
  */
 export const NotificationPrompt: React.FC<NotificationPromptProps> = ({
   needsHomeScreen,
+  midSitting = false,
   onAccept,
   onLater,
 }) => {
@@ -35,8 +38,9 @@ export const NotificationPrompt: React.FC<NotificationPromptProps> = ({
   useEffect(() => {
     trackEvent('notification_prompt_shown', {
       variant: needsHomeScreen ? 'home_screen' : 'permission',
+      moment: midSitting ? 'mid_sitting' : 'after_sitting',
     });
-  }, [needsHomeScreen]);
+  }, [needsHomeScreen, midSitting]);
 
   return (
     <ModalPortal>
@@ -46,12 +50,14 @@ export const NotificationPrompt: React.FC<NotificationPromptProps> = ({
             <Bell className="w-7 h-7" />
           </div>
           <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-            {t.notifications.title}
+            {midSitting ? t.notifications.midSittingTitle : t.notifications.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             {needsHomeScreen
               ? t.notifications.homeScreenBody
-              : t.notifications.permissionBody}
+              : midSitting
+                ? t.notifications.midSittingBody
+                : t.notifications.permissionBody}
           </p>
           {needsHomeScreen && (
             <ol className="space-y-2 text-left">

@@ -46,6 +46,15 @@ export function shouldAskForNotifications(
   return !lastAskedAt || Date.now() - Date.parse(lastAskedAt) >= ASK_AGAIN_AFTER_MS;
 }
 
+/**
+ * The question in the middle of a first sitting (ADR 0040). Only where the
+ * browser can answer it now: an iPhone/iPad tab needs the home-screen steps,
+ * which do not belong in the middle of a lesson.
+ */
+export function shouldAskMidSitting(permission: NotificationPermissionState): boolean {
+  return permission === 'default' && shouldAskForNotifications(permission);
+}
+
 export function markNotificationsAsked(): void {
   const state = loadNotificationPrompt();
   saveNotificationPrompt({

@@ -64,6 +64,7 @@ import {
   needsHomeScreenForPush,
   reportUnsupportedBrowser,
   shouldAskForNotifications,
+  shouldAskMidSitting,
   shouldShowNotificationRow,
 } from '@/lib/notification-prompt';
 
@@ -225,6 +226,8 @@ export default function Home() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   /** It is a good moment to ask about notifications. */
   const [isAskingNotifications, setIsAskingNotifications] = useState(false);
+  /** The first sitting's question comes while it is still running. */
+  const [isAskingMidSitting, setIsAskingMidSitting] = useState(false);
   /** Words graded in the run or sitting on screen. */
   const gradedWordsRef = useRef(new Set<string>());
   const [showNotificationRow, setShowNotificationRow] = useState(false);
@@ -916,7 +919,19 @@ export default function Home() {
     // The first run's result screen goes first; it asks when it closes.
     if (isFirstRunResultPendingRef.current) return;
     reportUnsupportedBrowser(permission);
-    if (shouldAskForNotifications(permission)) setIsAskingNotifications(true);
+    if (shouldAskForNotifications(permission)) {
+      setIsAskingMidSitting(false);
+      setIsAskingNotifications(true);
+    }
+  };
+
+  /** The third graded word of the first sitting: ask now, about those words. */
+  const askMidFirstSitting = () => {
+    if (!isFirstRunRef.current || !settings.notifications) return;
+    if (gradedWordsRef.current.size !== GRADED_WORDS_TO_ASK) return;
+    if (!shouldAskMidSitting(notificationPermission)) return;
+    setIsAskingMidSitting(true);
+    setIsAskingNotifications(true);
   };
 
   /**
@@ -1009,6 +1024,7 @@ export default function Home() {
   const closeNotificationPrompt = () => {
     markNotificationsAsked();
     setIsAskingNotifications(false);
+    setIsAskingMidSitting(false);
   };
 
   /**
@@ -1094,6 +1110,7 @@ export default function Home() {
 
   const handleRateFlashcardWord = async (word: Word, rating: ReviewQuality) => {
     gradedWordsRef.current.add(word.id);
+    askMidFirstSitting();
     const currentSRS = srsMap[word.id] || {
       wordId: word.id,
       interval: 0,
@@ -1438,6 +1455,23 @@ export default function Home() {
     );
   }
 
+  const notificationPrompt = isAskingNotifications ? (
+    <NotificationPrompt
+      needsHomeScreen={needsHomeScreenForPush()}
+      midSitting={isAskingMidSitting}
+      onAccept={() => {
+        trackEvent('notification_prompt_accept');
+        closeNotificationPrompt();
+        void askBrowserPermission('prompt');
+      }}
+      onLater={() => {
+        // The iPhone instructions only have "Đã hiểu": nothing was declined.
+        if (!needsHomeScreenForPush()) trackEvent('notification_prompt_later');
+        closeNotificationPrompt();
+      }}
+    />
+  ) : null;
+
   if (isQueueRun) {
     return (
       <MobileContainer>
@@ -1454,6 +1488,7 @@ export default function Home() {
           }}
           onFinish={handleSessionFinished}
         />
+        {notificationPrompt}
       </MobileContainer>
     );
   }
@@ -1743,21 +1778,7 @@ export default function Home() {
         />
       )}
 
-      {isAskingNotifications && (
-        <NotificationPrompt
-          needsHomeScreen={needsHomeScreenForPush()}
-          onAccept={() => {
-            trackEvent('notification_prompt_accept');
-            closeNotificationPrompt();
-            void askBrowserPermission('prompt');
-          }}
-          onLater={() => {
-            // The iPhone instructions only have "Đã hiểu": nothing was declined.
-            if (!needsHomeScreenForPush()) trackEvent('notification_prompt_later');
-            closeNotificationPrompt();
-          }}
-        />
-      )}
+      {notificationPrompt}
 
       {isWalletOpen && wallet?.enabled && (
         <WalletModal wallet={wallet} onClose={() => setIsWalletOpen(false)} />
