@@ -179,7 +179,7 @@ export default function LandingPage() {
       </header>
 
       <div className="max-w-md mx-auto px-4">
-        <InAppBrowserBar />
+        <InAppBrowserBar locale="vi" />
       </div>
 
       <main className="max-w-5xl mx-auto px-4 pb-16">

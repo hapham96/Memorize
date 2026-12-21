@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { detectDevice, type DevicePlatform } from '@/lib/device';
-import { useT } from '@/i18n';
+import { getMessages, useT, type Locale } from '@/i18n';
 
 /** Clipboard API where the web view allows it, the old `execCommand` where not. */
 async function copyText(text: string): Promise<boolean> {
@@ -45,8 +45,11 @@ function wasDismissed(): boolean {
  * browser (see `CONTEXT.md`: In-App Browser), where push and install cannot
  * work. It never blocks: "Continue here" just closes it.
  */
-export const InAppBrowserBar: React.FC = () => {
-  const t = useT().onboarding.inAppBar;
+export const InAppBrowserBar: React.FC<{ locale?: Locale }> = ({ locale }) => {
+  // The landing page is Vietnamese only and has no language switch, so it fixes
+  // the language; the app screen follows the learner's.
+  const followed = useT();
+  const t = (locale ? getMessages(locale) : followed).onboarding.inAppBar;
   const [platform, setPlatform] = useState<DevicePlatform | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [copied, setCopied] = useState(false);
