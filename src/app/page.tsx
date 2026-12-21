@@ -10,6 +10,7 @@ import {
   Swords,
   Volume2,
 } from 'lucide-react';
+import { InAppBrowserBar } from '@/components/auth/InAppBrowserBar';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
 import {
   APP_URL,
@@ -176,6 +177,10 @@ export default function LandingPage() {
           Đăng nhập
         </Link>
       </header>
+
+      <div className="max-w-md mx-auto px-4">
+        <InAppBrowserBar />
+      </div>
 
       <main className="max-w-5xl mx-auto px-4 pb-16">
         {/* Hero */}
