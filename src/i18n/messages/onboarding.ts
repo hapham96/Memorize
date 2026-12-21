@@ -7,6 +7,16 @@ const vi = {
     getStarted: 'Bắt đầu',
     haveAccount: 'Tôi đã có tài khoản',
   },
+  /** InAppBrowserBar: shown on the first screen inside Facebook, Zalo, TikTok… */
+  inAppBar: {
+    title: (browser: string) => `Mở bằng ${browser} để nhận nhắc ôn`,
+    why: 'Trình duyệt trong app này không bật được thông báo nhắc ôn. Mở bằng trình duyệt thường để không quên từ.',
+    how: (browser: string) =>
+      `Bấm dấu “…” ở góc màn hình, chọn “Mở bằng trình duyệt” (${browser}). Hoặc sao chép link rồi dán vào ${browser}.`,
+    copyLink: 'Sao chép link',
+    copied: 'Đã sao chép',
+    continueHere: 'Tiếp tục ở đây',
+  },
   /** StudyAimModal. */
   studyAim: {
     welcomeTitle: 'Chào mừng bạn đến với Memoraise!',
@@ -51,6 +61,15 @@ const en: typeof vi = {
     body: "Five minutes a day. The app reminds you to review the right words, just before you'd forget them.",
     getStarted: 'Get started',
     haveAccount: 'I already have an account',
+  },
+  inAppBar: {
+    title: (browser: string) => `Open in ${browser} to get review reminders`,
+    why: "This app's built-in browser can't turn on reminders. Open MemoRaise in your regular browser so you don't forget your words.",
+    how: (browser: string) =>
+      `Tap the “…” menu in the corner and choose “Open in browser” (${browser}). Or copy the link and paste it into ${browser}.`,
+    copyLink: 'Copy link',
+    copied: 'Copied',
+    continueHere: 'Continue here',
   },
   studyAim: {
     welcomeTitle: 'Welcome to Memoraise!',
