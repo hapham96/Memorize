@@ -144,6 +144,7 @@ import {
 } from '@/lib/api/progress-client';
 import { patchCachedFavorite } from '@/lib/api/word-client';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
+import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import { getNotificationPermission } from '@/lib/notifications';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import {
@@ -1230,13 +1231,21 @@ export default function Home() {
 
   const { permission: notificationPermission, requestPermission: requestNotificationPermission } =
     useNotificationPermission(session?.userId ?? null);
+  const { canInstall: canInstallApp, install: installApp } = useInstallPrompt();
 
   // Read from storage again once the popup closes: that is when it counts as asked.
   useEffect(() => {
     const device = detectDevice();
     setReminderBrowser(device.platform === 'ios' ? 'Safari' : 'Chrome');
-    setReminderRow(isReminderRowDue() ? reminderRowKind(device, notificationPermission) : null);
-  }, [sessionUserId, notificationPermission, isAskingNotifications, isRunCelebration, firstRunResult]);
+    setReminderRow(isReminderRowDue() ? reminderRowKind(device, notificationPermission, canInstallApp) : null);
+  }, [
+    sessionUserId,
+    notificationPermission,
+    isAskingNotifications,
+    isRunCelebration,
+    firstRunResult,
+    canInstallApp,
+  ]);
 
   /** Every way of turning reminders on, so each answer is counted with its source. */
   const askBrowserPermission = async (source: 'prompt' | 'home_row' | 'settings') => {
@@ -1606,6 +1615,7 @@ export default function Home() {
           reminderBrowser={reminderBrowser}
           onReminderRowAction={(kind) => {
             if (kind === 'install') setInstallScreenSource('reminder_row');
+            else if (kind === 'install_android') void installApp('reminder_row');
             else {
               // A popup from the row counts toward the limit of two.
               markNotificationsAsked();
@@ -1689,6 +1699,7 @@ export default function Home() {
 
       {isSettingsOpen && (
         <SettingsModal
+          onInstallApp={canInstallApp ? () => void installApp('settings') : undefined}
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
           onResetProgress={handleResetProgress}

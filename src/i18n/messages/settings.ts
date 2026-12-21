@@ -24,6 +24,7 @@ const vi = {
   reminders: 'Nhắc ôn tập',
   remindersHint: 'Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00',
   enableBrowserNotifications: 'Bật thông báo trình duyệt',
+  installApp: 'Cài app ra màn hình chính',
   notificationsBlocked:
     'Trình duyệt đang chặn thông báo. Mở cài đặt trình duyệt để cho phép thì mới nhận được nhắc nhở.',
   notificationsUnsupported: 'Trình duyệt không hỗ trợ thông báo nên không nhắc được.',
@@ -74,6 +75,7 @@ const en: typeof vi = {
   reminders: 'Review reminders',
   remindersHint: 'Up to 2 review reminders a day, plus a streak reminder at 8 PM',
   enableBrowserNotifications: 'Allow browser notifications',
+  installApp: 'Add the app to your home screen',
   notificationsBlocked:
     'Your browser is blocking notifications. Allow them in your browser settings to get reminders.',
   notificationsUnsupported: 'This browser doesn’t support notifications, so reminders can’t be sent.',

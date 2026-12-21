@@ -58,7 +58,7 @@ interface HomeDashboardProps {
   /** Safari or Chrome: what the "open in a browser" line names. */
   reminderBrowser: string;
   /** "install" opens the steps; "enable" must call the browser's prompt from this click. */
-  onReminderRowAction: (kind: 'install' | 'enable') => void;
+  onReminderRowAction: (kind: 'install' | 'enable' | 'install_android') => void;
   onCloseReminderRow: (kind: ReminderRowKind) => void;
   /** A run was just completed: Memo cheers for it. */
   justFinishedRun?: boolean;
