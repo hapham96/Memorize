@@ -461,14 +461,28 @@ export function clearWordLibraryCache(): void {
 export interface NotificationPromptState {
   asks: number;
   lastAskedAt: string | null;
-  /** The home screen's "Bật nhắc" row was closed for good. */
+  /** The old "Bật nhắc" row was closed for good; kept so that stays true. */
   rowDismissed: boolean;
+  /** The first sitting ended, so the Reminder Row may show. */
+  rowUnlocked: boolean;
+  /** How many times the Reminder Row's ✕ was used; the third hides it for good. */
+  rowCloses: number;
+  /** The Reminder Row stays hidden until this time. */
+  rowHiddenUntil: string | null;
   /** `notification_unsupported` was already sent. */
   unsupportedReported: boolean;
 }
 
 export function loadNotificationPrompt(): NotificationPromptState {
-  const empty = { asks: 0, lastAskedAt: null, rowDismissed: false, unsupportedReported: false };
+  const empty: NotificationPromptState = {
+    asks: 0,
+    lastAskedAt: null,
+    rowDismissed: false,
+    rowUnlocked: false,
+    rowCloses: 0,
+    rowHiddenUntil: null,
+    unsupportedReported: false,
+  };
   try {
     const data = readScoped(STORAGE_KEYS.NOTIFICATION_PROMPT);
     return data ? { ...empty, ...JSON.parse(data) } : empty;

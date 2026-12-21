@@ -58,15 +58,19 @@ import {
 import { fetchWallet, Wallet } from '@/lib/api/wallet-client';
 import {
   GRADED_WORDS_TO_ASK,
-  dismissNotificationRow,
+  closeReminderRow,
+  isReminderRowDue,
+  reminderRowKind,
+  unlockReminderRow,
+  type ReminderRowKind,
   markNotificationsAsked,
   isIosHomeScreenApp,
   needsHomeScreenForPush,
   reportUnsupportedBrowser,
   shouldAskForNotifications,
   shouldAskMidSitting,
-  shouldShowNotificationRow,
 } from '@/lib/notification-prompt';
+import { detectDevice } from '@/lib/device';
 
 import {
   ActiveTab,
@@ -231,7 +235,10 @@ export default function Home() {
   const [isAskingMidSitting, setIsAskingMidSitting] = useState(false);
   /** Words graded in the run or sitting on screen. */
   const gradedWordsRef = useRef(new Set<string>());
-  const [showNotificationRow, setShowNotificationRow] = useState(false);
+  const [reminderRow, setReminderRow] = useState<ReminderRowKind | null>(null);
+  const [reminderBrowser, setReminderBrowser] = useState('Chrome');
+  /** The iPhone/iPad home-screen steps, opened from the Reminder Row. */
+  const [isShowingInstallSteps, setIsShowingInstallSteps] = useState(false);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   /** The Suggested Words on offer, while the learner is picking. */
   const [starterOffer, setStarterOffer] = useState<{
@@ -953,11 +960,13 @@ export default function Home() {
 
   /** A run closed, finished or not. */
   const askIfEnoughGraded = () => {
+    if (gradedWordsRef.current.size >= GRADED_WORDS_TO_ASK) unlockReminderRow();
     if (gradedWordsRef.current.size >= GRADED_WORDS_TO_ASK) maybeAskForNotifications();
   };
 
   /** Called when any run is completed, not when it is abandoned. */
   const handleSessionFinished = () => {
+    unlockReminderRow();
     setIsRunCelebration(true);
     void burstConfetti('big');
     soundFX.playLevelUp();
@@ -1215,8 +1224,10 @@ export default function Home() {
 
   // Read from storage again once the popup closes: that is when it counts as asked.
   useEffect(() => {
-    setShowNotificationRow(shouldShowNotificationRow(notificationPermission));
-  }, [sessionUserId, notificationPermission, isAskingNotifications]);
+    const device = detectDevice();
+    setReminderBrowser(device.platform === 'ios' ? 'Safari' : 'Chrome');
+    setReminderRow(isReminderRowDue() ? reminderRowKind(device, notificationPermission) : null);
+  }, [sessionUserId, notificationPermission, isAskingNotifications, isRunCelebration, firstRunResult]);
 
   /** Every way of turning reminders on, so each answer is counted with its source. */
   const askBrowserPermission = async (source: 'prompt' | 'home_row' | 'settings') => {
@@ -1472,6 +1483,13 @@ export default function Home() {
         closeNotificationPrompt();
       }}
     />
+  ) : isShowingInstallSteps ? (
+    // Stands in until the install screen of its own; closing declines nothing.
+    <NotificationPrompt
+      needsHomeScreen
+      onAccept={() => setIsShowingInstallSteps(false)}
+      onLater={() => setIsShowingInstallSteps(false)}
+    />
   ) : null;
 
   if (isQueueRun) {
@@ -1582,11 +1600,19 @@ export default function Home() {
           moreWordCount={moreWordCount}
           onGetMoreWords={requestMoreWords}
           justFinishedRun={isRunCelebration}
-          showNotificationRow={showNotificationRow && settings.notifications}
-          onEnableNotifications={() => void askBrowserPermission('home_row')}
-          onDismissNotificationRow={() => {
-            dismissNotificationRow();
-            setShowNotificationRow(false);
+          reminderRow={settings.notifications ? reminderRow : null}
+          reminderBrowser={reminderBrowser}
+          onReminderRowAction={(kind) => {
+            if (kind === 'install') setIsShowingInstallSteps(true);
+            else {
+              // A popup from the row counts toward the limit of two.
+              markNotificationsAsked();
+              void askBrowserPermission('home_row');
+            }
+          }}
+          onCloseReminderRow={() => {
+            closeReminderRow();
+            setReminderRow(null);
           }}
         />
       )}

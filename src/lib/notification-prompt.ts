@@ -1,9 +1,12 @@
 import { trackEvent } from '@/lib/analytics';
+import type { DeviceInfo } from '@/lib/device';
 import { NotificationPermissionState } from '@/lib/notifications';
 import { loadNotificationPrompt, saveNotificationPrompt } from '@/lib/storage';
 
 const ASK_AGAIN_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_ASKS = 2;
+const ROW_HIDDEN_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_ROW_CLOSES = 3;
 
 /** A run left early still earns the question once this many words were graded. */
 export const GRADED_WORDS_TO_ASK = 3;
@@ -64,14 +67,48 @@ export function markNotificationsAsked(): void {
   });
 }
 
-export function dismissNotificationRow(): void {
-  saveNotificationPrompt({ ...loadNotificationPrompt(), rowDismissed: true });
+/** What the Reminder Row says; one at a time, the first that applies. */
+export type ReminderRowKind = 'open_browser' | 'install' | 'enable';
+
+/**
+ * Which line the Reminder Row would show on this device, or none. Nothing for
+ * an account that already allowed or blocked reminders, nor for a browser that
+ * can never push (a desktop one without support).
+ */
+export function reminderRowKind(
+  device: DeviceInfo,
+  permission: NotificationPermissionState,
+): ReminderRowKind | null {
+  if (permission === 'granted' || permission === 'denied') return null;
+  if (device.inAppBrowser) return 'open_browser';
+  if (device.platform === 'ios' && !device.installed) return 'install';
+  return permission === 'default' ? 'enable' : null;
 }
 
-/** The home screen's row: only after a popup, while the browser is still undecided. */
-export function shouldShowNotificationRow(permission: NotificationPermissionState): boolean {
-  const { asks, rowDismissed } = loadNotificationPrompt();
-  return permission === 'default' && asks > 0 && !rowDismissed;
+/** The first sitting reached its end: from now on Home may carry the row. */
+export function unlockReminderRow(): void {
+  const state = loadNotificationPrompt();
+  if (!state.rowUnlocked) saveNotificationPrompt({ ...state, rowUnlocked: true });
+}
+
+/** Unlocked, not hidden for now, not closed for good. */
+export function isReminderRowDue(now = Date.now()): boolean {
+  const state = loadNotificationPrompt();
+  // `rowDismissed` is the old row's "closed for good".
+  if (state.rowDismissed || state.rowCloses >= MAX_ROW_CLOSES) return false;
+  // An account that was already asked had its first sitting.
+  if (!state.rowUnlocked && state.asks === 0) return false;
+  return !state.rowHiddenUntil || now >= Date.parse(state.rowHiddenUntil);
+}
+
+/** The ✕: hidden for 7 days; the third close is for good. */
+export function closeReminderRow(now = Date.now()): void {
+  const state = loadNotificationPrompt();
+  saveNotificationPrompt({
+    ...state,
+    rowCloses: state.rowCloses + 1,
+    rowHiddenUntil: new Date(now + ROW_HIDDEN_FOR_MS).toISOString(),
+  });
 }
 
 /** At a moment we would have asked, in a browser that cannot: counted once. */
