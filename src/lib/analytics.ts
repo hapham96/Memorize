@@ -86,3 +86,12 @@ export function setAnalyticsUser(userId: number | null) {
     ...DEBUG_PARAMS,
   });
 }
+
+/**
+ * Sets GA4 user properties, which ride on every later event of this browser.
+ * Each must be registered as a custom dimension (scope: user) to show in
+ * reports.
+ */
+export function setAnalyticsUserProperties(properties: GtagParams) {
+  gtag('set', 'user_properties', properties);
+}

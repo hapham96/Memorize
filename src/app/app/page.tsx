@@ -99,6 +99,7 @@ import {
 } from '@/lib/api/settings-client';
 import { ApiError } from '@/lib/api/client';
 import { setAnalyticsUser, trackEvent } from '@/lib/analytics';
+import { useDeviceReporting } from '@/hooks/useDeviceReporting';
 import { getCurrentSession, getDisplayName, logout, refreshProfile } from '@/lib/api/auth-client';
 import { AuthSession } from '@/types/auth';
 import {
@@ -774,6 +775,7 @@ export default function Home() {
   useEffect(() => {
     setAnalyticsUser(sessionUserId);
   }, [sessionUserId]);
+  useDeviceReporting(sessionUserId);
 
   const queueCounts = useMemo(
     () => (reviewQueue === null ? null : countQueue(reviewQueue)),
