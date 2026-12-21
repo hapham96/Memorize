@@ -6,6 +6,7 @@ import { Mascot } from '@/components/mascot/Mascot';
 import { SITE_NAME } from '@/lib/site';
 import { Locale, useT } from '@/i18n';
 import { LanguageSwitch } from '@/components/common/LanguageSwitch';
+import { InAppBrowserBar } from './InAppBrowserBar';
 
 interface OnboardingScreenProps {
   /** Both exits lead to the auth screen — the app cannot be used signed out. */
@@ -26,12 +27,15 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const t = useT();
   return (
   <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between p-6 bg-blue-50 dark:bg-slate-900">
+    <div>
     <div className="flex items-center gap-2.5 pt-2">
       <Mascot mood="icon" size="sm" interactive={false} />
       <span className="font-extrabold text-lg text-slate-900 dark:text-slate-100 tracking-tight font-display">
         {SITE_NAME}
       </span>
       <LanguageSwitch value={language} onChange={onChangeLanguage} size="compact" className="ml-auto" />
+    </div>
+    <InAppBrowserBar />
     </div>
 
     <div className="my-auto py-8 flex flex-col items-center text-center">
