@@ -29,8 +29,19 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+// "Continue here" holds for the visit, across the landing page and the app.
+const DISMISSED_KEY = 'in_app_bar_dismissed';
+
+function wasDismissed(): boolean {
+  try {
+    return sessionStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Shown on the first screen when the app was opened inside another app's
+ * Shown on the first screens (the landing page and the app's sign-up screen) when the app was opened inside another app's
  * browser (see `CONTEXT.md`: In-App Browser), where push and install cannot
  * work. It never blocks: "Continue here" just closes it.
  */
@@ -43,7 +54,7 @@ export const InAppBrowserBar: React.FC = () => {
   // The browser is only readable after hydration.
   useEffect(() => {
     const info = detectDevice();
-    if (!info.inAppBrowser) return;
+    if (!info.inAppBrowser || wasDismissed()) return;
     setPlatform(info.platform);
     trackEvent('in_app_bar_shown', { platform: info.platform });
   }, []);
@@ -61,6 +72,11 @@ export const InAppBrowserBar: React.FC = () => {
 
   const handleContinue = () => {
     trackEvent('in_app_bar_continue', { platform });
+    try {
+      sessionStorage.setItem(DISMISSED_KEY, '1');
+    } catch {
+      // Private mode: the bar just comes back on the next screen.
+    }
     setDismissed(true);
   };
 
