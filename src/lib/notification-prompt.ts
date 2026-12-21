@@ -69,7 +69,7 @@ export function markNotificationsAsked(): void {
 }
 
 /** What the Reminder Row says; one at a time, the first that applies. */
-export type ReminderRowKind = 'open_browser' | 'install' | 'enable';
+export type ReminderRowKind = 'open_browser' | 'install' | 'enable' | 'install_android';
 
 /**
  * Which line the Reminder Row would show on this device, or none. Nothing for
@@ -79,8 +79,12 @@ export type ReminderRowKind = 'open_browser' | 'install' | 'enable';
 export function reminderRowKind(
   device: DeviceInfo,
   permission: NotificationPermissionState,
+  /** Chrome offered its install box, so the app can be added in one tap. */
+  canInstallPrompt = false,
 ): ReminderRowKind | null {
-  if (permission === 'granted' || permission === 'denied') return null;
+  // Push already works here; adding the app is a last, optional line.
+  if (permission === 'granted') return canInstallPrompt ? 'install_android' : null;
+  if (permission === 'denied') return null;
   if (device.inAppBrowser) return 'open_browser';
   if (needsInstallScreen(device)) return 'install';
   return permission === 'default' ? 'enable' : null;

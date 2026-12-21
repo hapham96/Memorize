@@ -12,7 +12,7 @@ interface ReminderRowProps {
   /** Safari or Chrome, for the "open in a browser" line. */
   browser: string;
   /** "install" opens the steps; "enable" must call the browser's prompt from this click. */
-  onAction: (kind: 'install' | 'enable') => void;
+  onAction: (kind: 'install' | 'enable' | 'install_android') => void;
   onClose: (kind: ReminderRowKind) => void;
 }
 
@@ -39,9 +39,20 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({ kind, browser, onActio
     onAction(kind);
   };
 
-  const Icon = kind === 'open_browser' ? ExternalLink : kind === 'install' ? SquarePlus : Bell;
+  const Icon =
+    kind === 'open_browser'
+      ? ExternalLink
+      : kind === 'install' || kind === 'install_android'
+        ? SquarePlus
+        : Bell;
   const text =
-    kind === 'open_browser' ? t.rowOpenBrowser(browser) : kind === 'install' ? t.rowInstall : t.notifyRow;
+    kind === 'open_browser'
+      ? t.rowOpenBrowser(browser)
+      : kind === 'install'
+        ? t.rowInstall
+        : kind === 'install_android'
+          ? t.rowInstallAndroid
+          : t.notifyRow;
   const action =
     kind === 'open_browser'
       ? copied
@@ -49,7 +60,9 @@ export const ReminderRow: React.FC<ReminderRowProps> = ({ kind, browser, onActio
         : t.rowCopyLink
       : kind === 'install'
         ? t.rowInstallAction
-        : t.notifyEnable;
+        : kind === 'install_android'
+          ? t.rowInstallAndroidAction
+          : t.notifyEnable;
 
   return (
     <div className="flex items-center gap-3 py-2 pl-4 pr-2 rounded-[24px] bg-white dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 shadow-clay-sm">

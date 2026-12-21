@@ -18,6 +18,7 @@ import {
   KeyRound,
   ShieldCheck,
   Info,
+  SquarePlus,
 } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT } from '@/lib/accent';
 import { SocialLinks, SupportContacts } from '@/components/common/ContactLinks';
@@ -42,6 +43,8 @@ interface SettingsModalProps {
   pushStatus?: PushSubscriptionStatus;
   /** Opens the account editor, where the password is changed. */
   onOpenAccount?: () => void;
+  /** Chrome's install box; set only while it is on offer. */
+  onInstallApp?: () => void;
 }
 
 /** A group heading, so the sections read as a list of topics. */
@@ -129,6 +132,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRequestNotificationPermission,
   pushStatus = 'idle',
   onOpenAccount,
+  onInstallApp,
 }) => {
   const t = useT();
   const s = t.settings;
@@ -262,6 +266,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               checked={settings.notifications}
               onToggle={handleToggleNotifications}
             />
+
+            {onInstallApp && (
+              <button
+                onClick={onInstallApp}
+                className="w-full p-3 rounded-xl bg-blue-50 dark:bg-slate-800 border-clay border-blue-200 dark:border-slate-700 text-[11px] font-bold text-blue-700 dark:text-blue-300 flex items-center justify-center gap-2 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors"
+              >
+                <SquarePlus className="w-4 h-4" />
+                <span>{s.installApp}</span>
+              </button>
+            )}
 
             {settings.notifications && (
               <>
