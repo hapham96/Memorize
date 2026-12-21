@@ -33,6 +33,7 @@ import { EditProfileModal } from '@/components/profile/EditProfileModal';
 
 import { AddWordModal } from '@/components/dashboard/AddWordModal';
 import { NotificationPrompt } from '@/components/notifications/NotificationPrompt';
+import { InstallScreen } from '@/components/notifications/InstallScreen';
 import { WalletModal } from '@/components/wallet/WalletModal';
 import { WordLibrarySection } from '@/components/profile/WordLibrarySection';
 import { LibraryScreen } from '@/components/profile/LibraryScreen';
@@ -65,7 +66,8 @@ import {
   type ReminderRowKind,
   markNotificationsAsked,
   isIosHomeScreenApp,
-  needsHomeScreenForPush,
+  markInstallScreenShown,
+  shouldShowInstallScreenNow,
   reportUnsupportedBrowser,
   shouldAskForNotifications,
   shouldAskMidSitting,
@@ -238,7 +240,9 @@ export default function Home() {
   const [reminderRow, setReminderRow] = useState<ReminderRowKind | null>(null);
   const [reminderBrowser, setReminderBrowser] = useState('Chrome');
   /** The iPhone/iPad home-screen steps, opened from the Reminder Row. */
-  const [isShowingInstallSteps, setIsShowingInstallSteps] = useState(false);
+  const [installScreenSource, setInstallScreenSource] = useState<
+    'first_sitting' | 'reminder_row' | null
+  >(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   /** The Suggested Words on offer, while the learner is picking. */
   const [starterOffer, setStarterOffer] = useState<{
@@ -1003,6 +1007,11 @@ export default function Home() {
     setFirstRunResult(null);
     isFirstRunResultPendingRef.current = false;
     maybeAskForNotifications();
+    // An iPhone/iPad tab cannot be asked: it gets the install steps, once.
+    if (shouldShowInstallScreenNow(detectDevice())) {
+      markInstallScreenShown();
+      setInstallScreenSource('first_sitting');
+    }
   };
 
   /**
@@ -1470,7 +1479,6 @@ export default function Home() {
 
   const notificationPrompt = isAskingNotifications ? (
     <NotificationPrompt
-      needsHomeScreen={needsHomeScreenForPush()}
       midSitting={isAskingMidSitting}
       onAccept={() => {
         trackEvent('notification_prompt_accept');
@@ -1478,18 +1486,12 @@ export default function Home() {
         void askBrowserPermission('prompt');
       }}
       onLater={() => {
-        // The iPhone instructions only have "Đã hiểu": nothing was declined.
-        if (!needsHomeScreenForPush()) trackEvent('notification_prompt_later');
+        trackEvent('notification_prompt_later');
         closeNotificationPrompt();
       }}
     />
-  ) : isShowingInstallSteps ? (
-    // Stands in until the install screen of its own; closing declines nothing.
-    <NotificationPrompt
-      needsHomeScreen
-      onAccept={() => setIsShowingInstallSteps(false)}
-      onLater={() => setIsShowingInstallSteps(false)}
-    />
+  ) : installScreenSource ? (
+    <InstallScreen source={installScreenSource} onLater={() => setInstallScreenSource(null)} />
   ) : null;
 
   if (isQueueRun) {
@@ -1603,7 +1605,7 @@ export default function Home() {
           reminderRow={settings.notifications ? reminderRow : null}
           reminderBrowser={reminderBrowser}
           onReminderRowAction={(kind) => {
-            if (kind === 'install') setIsShowingInstallSteps(true);
+            if (kind === 'install') setInstallScreenSource('reminder_row');
             else {
               // A popup from the row counts toward the limit of two.
               markNotificationsAsked();

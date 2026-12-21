@@ -469,6 +469,10 @@ export interface NotificationPromptState {
   rowCloses: number;
   /** The Reminder Row stays hidden until this time. */
   rowHiddenUntil: string | null;
+  /** The iPhone install screen was shown at the end of the first sitting. */
+  installScreenShown: boolean;
+  /** `installed_app_open` was already sent. */
+  installedReported: boolean;
   /** `notification_unsupported` was already sent. */
   unsupportedReported: boolean;
 }
@@ -481,6 +485,8 @@ export function loadNotificationPrompt(): NotificationPromptState {
     rowUnlocked: false,
     rowCloses: 0,
     rowHiddenUntil: null,
+    installScreenShown: false,
+    installedReported: false,
     unsupportedReported: false,
   };
   try {
