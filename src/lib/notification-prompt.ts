@@ -42,7 +42,8 @@ export function shouldAskForNotifications(
   permission: NotificationPermissionState,
 ): boolean {
   if (permission === 'granted' || permission === 'denied') return false;
-  if (permission === 'unsupported' && !needsHomeScreenForPush()) return false;
+  // An iPhone/iPad tab has its own install screen, which is not a popup.
+  if (permission === 'unsupported') return false;
 
   const { asks, lastAskedAt } = loadNotificationPrompt();
   if (asks >= MAX_ASKS) return false;
@@ -81,7 +82,7 @@ export function reminderRowKind(
 ): ReminderRowKind | null {
   if (permission === 'granted' || permission === 'denied') return null;
   if (device.inAppBrowser) return 'open_browser';
-  if (device.platform === 'ios' && !device.installed) return 'install';
+  if (needsInstallScreen(device)) return 'install';
   return permission === 'default' ? 'enable' : null;
 }
 
@@ -109,6 +110,29 @@ export function closeReminderRow(now = Date.now()): void {
     rowCloses: state.rowCloses + 1,
     rowHiddenUntil: new Date(now + ROW_HIDDEN_FOR_MS).toISOString(),
   });
+}
+
+/** An iPhone/iPad in Safari, not yet on the home screen: the install steps apply. */
+export function needsInstallScreen(device: DeviceInfo): boolean {
+  return device.platform === 'ios' && !device.installed && !device.inAppBrowser;
+}
+
+/** The end of the first sitting: the install screen, once. */
+export function shouldShowInstallScreenNow(device: DeviceInfo): boolean {
+  return needsInstallScreen(device) && !loadNotificationPrompt().installScreenShown;
+}
+
+export function markInstallScreenShown(): void {
+  saveNotificationPrompt({ ...loadNotificationPrompt(), installScreenShown: true });
+}
+
+/** First open from the home screen on an iPhone/iPad: the install worked. */
+export function reportInstalledOpen(device: DeviceInfo): void {
+  if (device.platform !== 'ios' || !device.installed) return;
+  const state = loadNotificationPrompt();
+  if (state.installedReported) return;
+  trackEvent('installed_app_open');
+  saveNotificationPrompt({ ...state, installedReported: true });
 }
 
 /** At a moment we would have asked, in a browser that cannot: counted once. */
