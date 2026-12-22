@@ -1,5 +1,6 @@
 import { SRSData, SRSState } from '@/types';
 import { ReviewQuality } from '@/types/word';
+import { startOfDayIn } from '@/lib/dueDay';
 
 /**
  * SuperMemo SM-2 Spaced Repetition Algorithm
@@ -49,17 +50,13 @@ export function calculateNextSRS(
     newState = 'review';
   }
 
-  const now = new Date();
-  const nextDate = new Date();
-  nextDate.setDate(now.getDate() + newInterval);
-
   return {
     ...currentSRS,
     interval: newInterval,
     easeFactor: newEF,
     repetitions: newRepetitions,
-    lastReviewed: now.toISOString(),
-    nextReviewDate: nextDate.toISOString(),
+    lastReviewed: new Date().toISOString(),
+    nextReviewDate: startOfDayIn(newInterval).toISOString(),
     state: newState,
   };
 }

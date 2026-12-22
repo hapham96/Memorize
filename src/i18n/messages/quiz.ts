@@ -26,6 +26,7 @@ const vi = {
   /** FirstRunResultModal. */
   firstRun: {
     title: (n: number) => `Bạn vừa học ${n} từ đầu tiên!`,
+    tomorrow: (n: number) => `Mai: ôn lại ${n} từ này`,
     nextReview: (when: string) => `Lần ôn tiếp theo: ${when}`,
     scheduled: 'Memo đã lên lịch ôn cho bạn',
     explain:
@@ -59,6 +60,7 @@ const en: typeof vi = {
   coachRate: 'Be honest: words you forget come back sooner.',
   firstRun: {
     title: (n) => `You just learnt your first ${n} ${n === 1 ? 'word' : 'words'}!`,
+    tomorrow: (n) => `Tomorrow: review ${n === 1 ? 'this word' : `these ${n} words`}`,
     nextReview: (when) => `Next review: ${when}`,
     scheduled: 'Memo has scheduled your reviews',
     explain:

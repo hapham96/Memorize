@@ -4,23 +4,30 @@ import React from 'react';
 import { ArrowRight, CalendarClock } from 'lucide-react';
 import { ModalPortal } from '@/components/layout/ModalPortal';
 import { Mascot } from '@/components/mascot/Mascot';
-import { describeDueDay } from '@/lib/dueDay';
+import { daysFromToday, describeDueDay, startOfDayIn } from '@/lib/dueDay';
 import { useT } from '@/i18n';
 
 export interface FirstRunResult {
   remembered: number;
   unsure: number;
   forgot: number;
-  /** "ngày mai", "hôm nay", or a date; null when no schedule came back. */
-  nextReview: string | null;
+  /** When these words come back, and how many do that day; null without a schedule. */
+  nextReview: { words: number; days: number } | null;
 }
 
-/** The soonest of the run's next review dates: "hôm nay", "ngày mai" or `dd/mm`. */
-export function describeNextReview(dates: string[]): string | null {
-  const soonest = dates
-    .filter((date) => !Number.isNaN(Date.parse(date)))
-    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
-  return describeDueDay(soonest);
+/**
+ * The soonest day after today that words of this run come back. A word still
+ * being learnt is due again within minutes, but what a learner needs to hear is
+ * when to return, so today counts as tomorrow.
+ */
+export function summariseNextReview(dates: string[]): FirstRunResult['nextReview'] {
+  const days = dates.flatMap((date) => {
+    const away = daysFromToday(date);
+    return away === null ? [] : [Math.max(away, 1)];
+  });
+  if (days.length === 0) return null;
+  const soonest = Math.min(...days);
+  return { words: days.filter((day) => day === soonest).length, days: soonest };
 }
 
 interface FirstRunResultModalProps {
@@ -43,6 +50,12 @@ const TILES: { key: keyof Omit<FirstRunResult, 'nextReview'>; className: string 
 export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result, onClose }) => {
   const t = useT();
   const total = result.remembered + result.unsure + result.forgot;
+  const next = result.nextReview;
+  const nextReviewLine = !next
+    ? t.quiz.firstRun.scheduled
+    : next.days === 1
+    ? t.quiz.firstRun.tomorrow(next.words)
+    : t.quiz.firstRun.nextReview(describeDueDay(startOfDayIn(next.days).toISOString()) ?? '');
 
   return (
     <ModalPortal>
@@ -72,7 +85,7 @@ export const FirstRunResultModal: React.FC<FirstRunResultModalProps> = ({ result
           <div className="rounded-2xl bg-blue-50 dark:bg-blue-950/40 p-4 space-y-2">
             <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-slate-100">
               <CalendarClock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              {result.nextReview ? t.quiz.firstRun.nextReview(result.nextReview) : t.quiz.firstRun.scheduled}
+              {nextReviewLine}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {t.quiz.firstRun.explain}
