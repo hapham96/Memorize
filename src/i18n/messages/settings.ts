@@ -22,7 +22,7 @@ const vi = {
 
   notifications: 'Thông báo',
   reminders: 'Nhắc ôn tập',
-  remindersHint: 'Tối đa 2 nhắc ôn mỗi ngày, thêm nhắc giữ chuỗi lúc 20:00',
+  remindersHint: 'Nhắc ôn từ 19:00, thêm nhắc giữ chuỗi lúc 20:00',
   enableBrowserNotifications: 'Bật thông báo trình duyệt',
   installApp: 'Cài app ra màn hình chính',
   notificationsBlocked:
@@ -73,7 +73,7 @@ const en: typeof vi = {
 
   notifications: 'Notifications',
   reminders: 'Review reminders',
-  remindersHint: 'Up to 2 review reminders a day, plus a streak reminder at 8 PM',
+  remindersHint: 'Review reminders from 7 PM, plus a streak reminder at 8 PM',
   enableBrowserNotifications: 'Allow browser notifications',
   installApp: 'Add the app to your home screen',
   notificationsBlocked:

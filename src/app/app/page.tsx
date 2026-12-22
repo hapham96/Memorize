@@ -43,7 +43,7 @@ import { StartLearningModal } from '@/components/auth/StartLearningModal';
 import {
   FirstRunResult,
   FirstRunResultModal,
-  describeNextReview,
+  summariseNextReview,
 } from '@/components/quiz/FirstRunResultModal';
 import type { StarterTopic } from '@/data/starterTopics';
 import {
@@ -990,7 +990,7 @@ export default function Home() {
           remembered: tally.remembered,
           unsure: tally.unsure,
           forgot: tally.forgot,
-          nextReview: describeNextReview(Array.from(tally.due.values())),
+          nextReview: summariseNextReview(Array.from(tally.due.values())),
         });
       });
       return;

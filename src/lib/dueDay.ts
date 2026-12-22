@@ -18,6 +18,14 @@ export function daysFromToday(iso: string | null | undefined, now = Date.now()):
 }
 
 /**
+ * The first minute of the Vietnam day `days` from today: when the server makes a
+ * word due that is scheduled in days.
+ */
+export function startOfDayIn(days: number, now = Date.now()): Date {
+  return new Date((toVnDay(now) + days) * DAY_MS - VN_OFFSET_MS);
+}
+
+/**
  * "today", "tomorrow", or a short day/month date, in the active UI language — a
  * past date reads as today, since it is due now.
  */
