@@ -7,7 +7,7 @@ import { Word } from '@/types';
 import { ReviewQuality } from '@/types/word';
 import { speakWord, soundFX } from '@/lib/audio';
 import { vibrate } from '@/lib/celebrate';
-import { getWordMeanings } from '@/lib/word';
+import { getWordMeanings, shownMeaning } from '@/lib/word';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
 import { tNow, useT } from '@/i18n';
@@ -138,6 +138,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   // otherwise point past the end for a word with fewer senses.
   const safeMeaningIndex = Math.min(meaningIndex, Math.max(meanings.length - 1, 0));
   const currentMeaning = meanings[safeMeaningIndex];
+  const shown = shownMeaning(currentMeaning);
 
   // Every new card starts on its primary sense.
   useEffect(() => {
@@ -411,8 +412,13 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                       </span>
                     )}
                     <h3 className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400">
-                      {currentMeaning?.definition || currentWord.definition}
+                      {shown.large}
                     </h3>
+                    {shown.small && (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {shown.small}
+                      </p>
+                    )}
                     {currentMeaning?.example && (
                       <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border-blue-100">
                         <span className="font-bold">{t.quiz.example}</span>{" "}

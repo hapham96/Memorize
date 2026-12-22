@@ -1,5 +1,7 @@
 export type WordDefinitionRequest = {
   definition: string;
+  /** The meaning in Vietnamese. */
+  meaningVi?: string;
   partOfSpeech?: string;
   example?: string;
 };
@@ -10,6 +12,8 @@ export type WordDefinitionRequest = {
  */
 export type UpdateWordDefinitionRequest = {
   definition: string;
+  /** `''` clears it. Changing only this keeps the word's schedule. */
+  meaningVi: string;
   partOfSpeech: string;
   example: string;
 };
@@ -38,6 +42,7 @@ export type BackendWordDefinition = {
   /** The parent word row this definition belongs to. */
   userWordId: number;
   definition: string;
+  meaningVi: string | null;
   partOfSpeech: string | null;
   example: string | null;
   /**

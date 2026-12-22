@@ -59,6 +59,8 @@ export interface WordMeaning {
   /** Part of speech in the app's short form (`n.`, `v.`); empty when unknown. */
   pos: string;
   definition: string;
+  /** The meaning in Vietnamese; `shownMeaning` decides what goes where. */
+  meaningVi?: string;
   /** English example sentence, `''` when the meaning has none. */
   example: string;
   /** Vietnamese translation of `example`, `''` when the meaning has none. */
@@ -82,6 +84,8 @@ export interface Word {
    * none; `getWordMeanings` is what readers should go through.
    */
   definition?: string;
+  /** The primary sense's meaning in Vietnamese, when it has one. */
+  meaningVi?: string;
   example: string;
   translation: string;
   /** Every sense the word carries, primary first. Absent on older stored words. */

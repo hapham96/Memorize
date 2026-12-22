@@ -59,6 +59,7 @@ export interface StarterWord {
   headword: string;
   partOfSpeech: string;
   definition: string;
+  meaningVi: string;
 }
 
 /**
@@ -117,7 +118,12 @@ export async function addStarterTopic(topic: StarterTopic): Promise<number> {
       ipaPronunciation: word.ipa,
       cefrLevel: word.cefrLevel,
       definitions: [
-        { definition: word.definition, partOfSpeech: word.partOfSpeech, example: word.example },
+        {
+          definition: word.definition,
+          meaningVi: word.meaningVi,
+          partOfSpeech: word.partOfSpeech,
+          example: word.example,
+        },
       ],
     })),
   });

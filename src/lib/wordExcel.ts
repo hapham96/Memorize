@@ -12,6 +12,7 @@ import { SRSState, Word } from '@/types';
 export const VOCAB_HEADERS = {
   word: 'Từ tiếng Anh (Word)',
   definition: 'Nghĩa của từ (Definition)',
+  meaningVi: 'Nghĩa tiếng Việt (Vietnamese)',
   ipa: 'Phiên âm (IPA)',
   pos: 'Từ loại (POS)',
   example: 'Ví dụ (Example)',
@@ -33,6 +34,7 @@ export const VOCAB_EXPORT_EXTRA_HEADERS = {
 const COLUMN_WIDTHS: Record<string, number> = {
   [VOCAB_HEADERS.word]: 22,
   [VOCAB_HEADERS.definition]: 45,
+  [VOCAB_HEADERS.meaningVi]: 32,
   [VOCAB_HEADERS.ipa]: 18,
   [VOCAB_HEADERS.pos]: 12,
   [VOCAB_HEADERS.example]: 42,
@@ -74,6 +76,7 @@ export function wordsToSheetRows(items: ExportableWord[]): Record<string, string
   return items.map(({ word, state, addedAt }) => ({
     [VOCAB_HEADERS.word]: word.word ?? '',
     [VOCAB_HEADERS.definition]: word.definition ?? '',
+    [VOCAB_HEADERS.meaningVi]: word.meaningVi ?? '',
     [VOCAB_HEADERS.ipa]: word.ipa ?? '',
     [VOCAB_HEADERS.pos]: word.pos ?? '',
     [VOCAB_HEADERS.example]: word.example ?? '',
@@ -121,7 +124,8 @@ export function exportWordsToExcel(
 const TEMPLATE_ROWS: Record<string, string>[] = [
   {
     [VOCAB_HEADERS.word]: 'resilient',
-    [VOCAB_HEADERS.definition]: 'kiên cường, phục hồi nhanh',
+    [VOCAB_HEADERS.definition]: 'able to recover quickly after something difficult',
+    [VOCAB_HEADERS.meaningVi]: 'kiên cường, phục hồi nhanh',
     [VOCAB_HEADERS.ipa]: '/rɪˈzɪl.jənt/',
     [VOCAB_HEADERS.pos]: 'adj.',
     [VOCAB_HEADERS.example]: 'He is resilient in the face of hardship.',
@@ -131,7 +135,8 @@ const TEMPLATE_ROWS: Record<string, string>[] = [
   },
   {
     [VOCAB_HEADERS.word]: 'perseverance',
-    [VOCAB_HEADERS.definition]: 'sự kiên trì, nhẫn nại',
+    [VOCAB_HEADERS.definition]: 'continued effort even when something is hard',
+    [VOCAB_HEADERS.meaningVi]: 'sự kiên trì, nhẫn nại',
     [VOCAB_HEADERS.ipa]: '/ˌpɜː.sɪˈvɪə.rəns/',
     [VOCAB_HEADERS.pos]: 'n.',
     [VOCAB_HEADERS.example]: 'Perseverance is key to success.',
@@ -141,7 +146,8 @@ const TEMPLATE_ROWS: Record<string, string>[] = [
   },
   {
     [VOCAB_HEADERS.word]: 'ubiquitous',
-    [VOCAB_HEADERS.definition]: 'có mặt ở khắp nơi',
+    [VOCAB_HEADERS.definition]: 'seeming to be everywhere',
+    [VOCAB_HEADERS.meaningVi]: 'có mặt ở khắp nơi',
     [VOCAB_HEADERS.ipa]: '/juːˈbɪk.wɪ.təs/',
     [VOCAB_HEADERS.pos]: 'adj.',
     [VOCAB_HEADERS.example]: 'Smartphones are ubiquitous today.',

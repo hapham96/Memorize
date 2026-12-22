@@ -74,6 +74,9 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
                         {word.partOfSpeech}
                       </span>
                     </span>
+                    <span className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                      {word.meaningVi}
+                    </span>
                     <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                       {word.definition}
                     </span>

@@ -1,6 +1,21 @@
 import { Word, WordMeaning } from '@/types';
 
 /**
+ * How a meaning reads everywhere: Vietnamese large with the English definition
+ * small below, or English in the large place when there is no Vietnamese.
+ */
+export function shownMeaning(meaning?: {
+  definition?: string;
+  meaningVi?: string | null;
+}): { large: string; small: string } {
+  const definition = meaning?.definition ?? '';
+  const meaningVi = meaning?.meaningVi?.trim();
+  return meaningVi && meaningVi !== definition.trim()
+    ? { large: meaningVi, small: definition }
+    : { large: definition, small: '' };
+}
+
+/**
  * The senses a card should render, primary first.
  *
  * `Word.meanings` only exists on words that came back from the backend (or were
@@ -16,6 +31,7 @@ export function getWordMeanings(word: Word): WordMeaning[] {
     {
       pos: word.pos ?? '',
       definition: word.definition || '',
+      meaningVi: word.meaningVi,
       example: word.example || '',
       translation: word.translation || '',
     },
@@ -38,6 +54,7 @@ function withPrimarySense(word: Word, meanings: WordMeaning[]): Word {
     ...word,
     meanings,
     definition: primary.definition,
+    meaningVi: primary.meaningVi,
     example: primary.example,
     // Only the sense's own text is authoritative here — `translation` and `pos`
     // have local-only sources (the add form, the POS fallback) that an empty
@@ -59,7 +76,7 @@ export function removeWordMeaning(word: Word, definitionId: number): Word {
 export function updateWordMeaning(
   word: Word,
   definitionId: number,
-  patch: { definition: string; pos: string; example: string },
+  patch: { definition: string; meaningVi?: string; pos: string; example: string },
 ): Word {
   const meanings = getWordMeanings(word).map((meaning) =>
     meaning.definitionId === definitionId

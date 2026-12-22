@@ -386,7 +386,8 @@ export function saveCategories(categories: VocabularySet[]): void {
  * v4: rows gained `vocabularySetId`, which the set filter reads.
  */
 // 5: rows carry `graduatedAt`, and `addedAt` is the earliest meaning's.
-const WORD_LIBRARY_CACHE_VERSION = 5;
+// 6: meanings carry `meaningVi`.
+const WORD_LIBRARY_CACHE_VERSION = 6;
 
 export interface WordLibraryCache {
   version: number;
