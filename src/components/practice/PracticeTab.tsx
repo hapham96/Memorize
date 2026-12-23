@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Link2,
+  ListChecks,
   Loader2,
   Play,
   Plus,
@@ -49,6 +50,8 @@ interface PracticeTabProps {
   onOpenStory: (start: StoryStart) => void;
   /** Null while xu is switched off. */
   prices: XuPrices | null;
+  /** Memory chain, Diglot Weave and Battle; a new account has not got them yet. */
+  showExtras: boolean;
   /** A review run of the words waiting for one; resolves to why none started. */
   onStartReview: () => Promise<string | null>;
   /** Resolves once the answers still on their way to the server have arrived. */
@@ -112,6 +115,7 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
   onOpenChain,
   onOpenStory,
   prices,
+  showExtras,
 }) => {
   const tp = useT().practice;
   const ts = useT().story;
@@ -590,10 +594,12 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
         !areChoicesSettled && <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" />
       )}
       <div className="flex flex-wrap justify-between gap-x-3">
-        <button type="button" onClick={() => openSection('words')} className={linkClass}>
-          {tp.pickWordsMyself}
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        {showExtras && (
+          <button type="button" onClick={() => openSection('words')} className={linkClass}>
+            {tp.pickWordsMyself}
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={showModes}
@@ -640,10 +646,8 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
     </button>
   );
 
-  const menuSection = (
+  const extraRows = (
     <>
-      {startCard}
-
       {menuRow(
         <Link2 className="w-6 h-6" />,
         'bg-violet-500',
@@ -668,6 +672,37 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
           onOpenBattle();
         },
       )}
+    </>
+  );
+
+  /** What stands under the card for a new account, so it is not alone. */
+  const plainRows = (
+    <>
+      {menuRow(
+        <ListChecks className="w-6 h-6" />,
+        'bg-violet-500',
+        tp.pickWordsMyself,
+        tp.menu.pickSubtitle,
+        () => openSection('words'),
+      )}
+      {menuRow(
+        <Plus className="w-6 h-6" />,
+        'bg-amber-500',
+        tp.addNewWord,
+        tp.menu.addSubtitle,
+        () => {
+          soundFX.playPop();
+          onOpenAddWord();
+        },
+      )}
+    </>
+  );
+
+  const menuSection = (
+    <>
+      {startCard}
+
+      {showExtras ? extraRows : plainRows}
     </>
   );
 

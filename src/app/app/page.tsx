@@ -789,6 +789,16 @@ export default function Home() {
   }, [sessionUserId]);
   useDeviceReporting(sessionUserId);
 
+  // An account made before the server knew about this has no answer yet, and
+  // sees everything.
+  const showExtras = session?.showExtras !== false;
+  // They come with the first review of a later day, so ask again on the way
+  // into the tab that shows them.
+  useEffect(() => {
+    const current = getCurrentSession();
+    if (current && !showExtras && activeTab === 'learn') void syncProfile(current);
+  }, [activeTab, showExtras]);
+
   const queueCounts = useMemo(
     () => (reviewQueue === null ? null : countQueue(reviewQueue)),
     [reviewQueue],
@@ -1649,6 +1659,7 @@ export default function Home() {
           onOpenChain={setChainStart}
           onOpenStory={setStoryStart}
           prices={wallet?.enabled ? wallet.prices : null}
+          showExtras={showExtras}
           onStartReview={() => startQueueReview(true)}
           whenSaved={() => Promise.allSettled(Array.from(pendingSubmitsRef.current))}
         />
@@ -1796,6 +1807,7 @@ export default function Home() {
 
       {isGuideOpen && (
         <AppGuideModal
+          showExtras={showExtras}
           onClose={() => setIsGuideOpen(false)}
           onAddFirstWord={() => {
             setIsGuideOpen(false);

@@ -63,6 +63,8 @@ const vi = {
   xuPrice: (xu: number) => ` (${xu} xu)`,
   pickWordsMyself: 'Tự chọn từ',
   menu: {
+    pickSubtitle: 'Chọn từ trong kho để luyện',
+    addSubtitle: 'Từ trên lớp hoặc từ bạn gặp',
     chainsSubtitle: 'Nối vài từ thành câu chuyện nguyên nhân → kết quả',
     battle: 'Battle',
     battleSubtitle: 'Đấu từ vựng trực tiếp với 1–3 bạn bè',
@@ -218,6 +220,8 @@ const en: typeof vi = {
   xuPrice: (xu) => ` (${xu} xu)`,
   pickWordsMyself: 'Pick words myself',
   menu: {
+    pickSubtitle: 'Choose words from your library to practise',
+    addSubtitle: 'Words from class or ones you came across',
     chainsSubtitle: 'Link a few words into a cause → effect story',
     battle: 'Battle',
     battleSubtitle: 'Live vocabulary duels with 1–3 friends',

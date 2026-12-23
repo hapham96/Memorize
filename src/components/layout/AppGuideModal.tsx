@@ -33,6 +33,8 @@ interface AppGuideModalProps {
   onClose: () => void;
   /** The last slide's main action — the guide ends where a new account has to start. */
   onAddFirstWord: () => void;
+  /** Memory chain, Diglot Weave and Battle; a new account has not got them yet. */
+  showExtras: boolean;
 }
 
 const SWIPE_THRESHOLD_PX = 40;
@@ -87,7 +89,7 @@ interface GuideSlide {
 }
 
 /** The slides in the active language; built per render so a language switch applies at once. */
-const buildSlides = (t: Messages['guide']): GuideSlide[] => [
+const buildSlides = (t: Messages['guide'], showExtras: boolean): GuideSlide[] => [
   {
     icon: Sparkles,
     title: t.welcome.title,
@@ -151,15 +153,19 @@ const buildSlides = (t: Messages['guide']): GuideSlide[] => [
         <GuideRow icon={Headphones} tone="bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300" title={t.practice.listenTitle}>
           {t.practice.listenBody}
         </GuideRow>
-        <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title={t.practice.chainTitle}>
-          {t.practice.chainBody}
-        </GuideRow>
-        <GuideRow icon={BookText} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.storyTitle}>
-          {t.practice.storyBody}
-        </GuideRow>
-        <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.battleTitle}>
-          {t.practice.battleBody}
-        </GuideRow>
+        {showExtras && (
+          <>
+            <GuideRow icon={Link2} tone="bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300" title={t.practice.chainTitle}>
+              {t.practice.chainBody}
+            </GuideRow>
+            <GuideRow icon={BookText} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.storyTitle}>
+              {t.practice.storyBody}
+            </GuideRow>
+            <GuideRow icon={Gamepad2} tone="bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300" title={t.practice.battleTitle}>
+              {t.practice.battleBody}
+            </GuideRow>
+          </>
+        )}
       </div>
     ),
   },
@@ -288,9 +294,9 @@ const buildSlides = (t: Messages['guide']): GuideSlide[] => [
  *
  * Steps by the arrows, ←/→, a swipe or the dots; Esc and the X close it.
  */
-export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirstWord }) => {
+export const AppGuideModal: React.FC<AppGuideModalProps> = ({ onClose, onAddFirstWord, showExtras }) => {
   const t = useT();
-  const slides = useMemo(() => buildSlides(t.guide), [t.guide]);
+  const slides = useMemo(() => buildSlides(t.guide, showExtras), [t.guide, showExtras]);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const touchStartX = useRef<number | null>(null);
