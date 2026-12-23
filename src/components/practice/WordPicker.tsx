@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckSquare, ChevronDown, ChevronRight, Heart, MinusSquare, Search, Square } from 'lucide-react';
 import { SRSState, UserWordListItem, VocabularySet } from '@/types';
+import { STATE_PILLS } from '@/components/common/statePills';
 import { soundFX } from '@/lib/audio';
 import { shownMeaning } from '@/lib/word';
 import { useT } from '@/i18n';
@@ -153,9 +154,9 @@ export const WordPicker: React.FC<WordPickerProps> = ({
     <div>
       <div
         ref={filtersRef}
-        className={`sticky -top-4 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-2 space-y-2 border-b border-blue-200 dark:border-slate-700 ${solidClass}`}
+        className={`sticky -top-4 z-20 -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 space-y-2.5 rounded-b-[16px] border-b border-blue-200 dark:border-slate-700 shadow-clay-sm ${solidClass}`}
       >
-        <label className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3">
+        <label className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 focus-within:ring-2 focus-within:ring-blue-500">
           <Search aria-hidden className="w-4 h-4 shrink-0 text-slate-400" />
           {/* 16px, or iOS zooms the page on focus. */}
           <input
@@ -210,7 +211,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
             type="button"
             aria-pressed={isAllDue}
             onClick={toggleDue}
-            className="mt-2 w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-2 border-amber-400 text-sm font-extrabold text-amber-700 dark:text-amber-300"
+            className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-2 border-amber-400 text-sm font-extrabold text-amber-700 dark:text-amber-300"
           >
             {isAllDue ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
             {tp.picker.pickDue(dueItems.length)}
@@ -218,10 +219,10 @@ export const WordPicker: React.FC<WordPickerProps> = ({
         )}
 
       {onlyMissed && (
-        <p className="pt-2 text-xs text-slate-500 dark:text-slate-400">{tp.oftenMissedHelp}</p>
+        <p className="px-4 pt-3 text-xs text-slate-500 dark:text-slate-400">{tp.oftenMissedHelp}</p>
       )}
       {isFallback && (
-        <p className="pt-2 text-xs text-slate-500 dark:text-slate-400">{tp.picker.showingAll}</p>
+        <p className="px-4 pt-3 text-xs text-slate-500 dark:text-slate-400">{tp.picker.showingAll}</p>
       )}
       {shown.length === 0 && (
         <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -229,7 +230,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
         </p>
       )}
 
-      <ul>
+      <ul className="pt-3 space-y-3">
         {Array.from(groups, ([setId, words]) => {
           const name =
             vocabularySets.find((set) => set.id === setId)?.name ?? tp.picker.defaultSetName;
@@ -238,11 +239,18 @@ export const WordPicker: React.FC<WordPickerProps> = ({
           const SetIcon = chosen === words.length ? CheckSquare : chosen > 0 ? MinusSquare : Square;
           const isOpen = Boolean(search) || openIds.has(setId);
           return (
-            <li key={setId}>
+            // `overflow-clip` rounds the rows off without becoming a scroller,
+            // which `hidden` would: the set's row could then no longer stick.
+            <li
+              key={setId}
+              className="overflow-clip rounded-2xl border-clay border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-clay-sm"
+            >
               {/* The box ticks the words shown; the rest of the row opens. */}
               <div
                 style={{ top: filtersHeight - PAGE_PADDING }}
-                className={`sticky z-10 flex items-center border-b border-slate-200 dark:border-slate-700 ${solidClass}`}
+                className={`sticky z-10 flex items-center ${
+                  isOpen ? 'border-b border-slate-200 dark:border-slate-700' : ''
+                } ${solidClass}`}
               >
                 <button
                   type="button"
@@ -250,7 +258,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                   aria-checked={chosen === words.length ? true : chosen > 0 ? 'mixed' : false}
                   aria-label={tp.picker.chooseWholeSet(name)}
                   onClick={() => toggle(words)}
-                  className="shrink-0 py-3 pr-3"
+                  className="shrink-0 py-3 pl-4 pr-3"
                 >
                   <SetIcon className={`w-5 h-5 ${chosen > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
                 </button>
@@ -262,12 +270,12 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                     if (!next.delete(setId)) next.add(setId);
                     setOpenIds(next);
                   }}
-                  className="min-w-0 flex-1 flex items-center gap-2 py-3 text-left select-none"
+                  className="min-w-0 flex-1 flex items-center gap-2 py-3 pr-4 text-left select-none"
                 >
                   <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     {name}
                   </span>
-                  <span className="shrink-0 text-xs text-slate-400">
+                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
                     {chosen > 0 ? `${chosen}/` : ''}
                     {words.length}
                     {dueCount > 0 ? ` · ${tp.picker.dueCount(dueCount)}` : ''}
@@ -282,14 +290,18 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                 </button>
               </div>
               {isOpen && (
-                <ul>
+                <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                   {words.map((item) => {
                     const isChosen = selection.has(idOf(item));
                     const isDue = due.has(idOf(item));
                     const WordIcon = isChosen ? CheckSquare : Square;
                     return (
                       <li key={String(item.word.id)}>
-                        <label className="relative flex items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-800 cursor-pointer select-none">
+                        <label
+                          className={`relative flex items-center gap-3 px-4 py-2.5 cursor-pointer select-none transition-colors ${
+                            isChosen ? 'bg-blue-500/10' : 'hover:bg-blue-500/5'
+                          }`}
+                        >
                           {/* The native box can't be themed: hidden, but still
                               what the keyboard and screen readers use. */}
                           <input
@@ -308,13 +320,15 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                             <span className="block break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
                               {item.word.word}
                             </span>
-                            <span className="block truncate text-xs text-slate-400">
+                            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                               {shownMeaning(item.word).large}
                             </span>
                           </span>
                           <span
-                            className={`shrink-0 text-[11px] font-extrabold ${
-                              isDue ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              isDue
+                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                : STATE_PILLS[stateOf(item)]
                             }`}
                           >
                             {isDue ? tp.picker.due : t.library.states[stateOf(item)]}

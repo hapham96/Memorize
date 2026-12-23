@@ -31,6 +31,7 @@ import {
   searchUserWords,
 } from '@/lib/api/word-client';
 import { exportWordsToExcel } from '@/lib/wordExcel';
+import { STATE_PILLS } from '@/components/common/statePills';
 import { soundFX } from '@/lib/audio';
 import { trackEvent } from '@/lib/analytics';
 import { getWordMeanings, shownMeaning } from '@/lib/word';
@@ -85,14 +86,6 @@ const STATE_DOTS: Record<SRSState, string> = {
   learning: 'bg-amber-500',
   review: 'bg-blue-500',
   mastered: 'bg-emerald-500',
-};
-
-/** The status as a pill on a full row. */
-const STATE_PILLS: Record<SRSState, string> = {
-  new: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
-  learning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  review: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
-  mastered: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
 };
 
 /** The status filter's options, in the order the SRS ladder runs. */
