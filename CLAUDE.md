@@ -42,7 +42,7 @@ All persistent app state (`allWords`, `userProgress`, `srsMap`, `settings`) is o
 
 ### Daily Lesson
 
-What a new account does each day, and an older one once it picks a grade in Cá nhân ("Đang học"). `GET /lessons/today` drives everything: the server picks every question and grades it, and 409 or 410 means "ask for today's again". `todayLesson.grade` set → Home shows `LessonHomeCard` in place of the run button (`hasPlan`, remembered per account in localStorage so Home does not flash the other button). An account with no grade is asked for it only while `session.showExtras === false`, which older accounts never are.
+What a new account does each day, and an older one once it picks a grade in Cá nhân ("Đang học"). `GET /lessons/today` drives everything: the server picks every question and grades it, and 409 or 410 means "ask for today's again". `todayLesson.grade` set → Home shows `LessonHomeCard` in place of the run button (`hasPlan`, remembered per account in localStorage so Home does not flash the other button). An account with no grade is asked for it only while `session.showExtras === false`, which older accounts never are. "Để sau" there is remembered per account on the device (`hasSkippedGrade`); Home then asks in a card (`asksGradeAtHome`) and Suggested Words stay hidden. "Để sau" on the theme keeps the server's first theme. GA4: `lesson_grade_skipped`, `lesson_topic_skipped`.
 
 [src/components/lesson/](src/components/lesson/): `LessonFlow` goes grade → theme (lớp 10) or `StudyAimModal` ("Khác") → `LessonScreen` → `LessonEnd`. `LessonQuestionView` only draws a question and takes its strings as a prop, because the Trial Lesson on the landing page uses it too.
 

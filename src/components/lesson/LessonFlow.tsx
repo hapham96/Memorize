@@ -36,7 +36,9 @@ type Step =
 
 interface LessonFlowProps {
   entry: LessonEntry;
-  /** False for the first question of a new account, which has no way round it. */
+  /** The grade already picked on Home, for the entry `grade`. */
+  pickedGrade?: LessonGrade | null;
+  /** False for the first questions of a new account: "Để sau" is their way out. */
   canLeave: boolean;
   /** "Khác" also needs the aim and level, unless the account already has them. */
   needsAim: boolean;
@@ -47,6 +49,8 @@ interface LessonFlowProps {
   onWordFinished: (headword: string) => void;
   onLessonFinished: (today: TodayLesson) => void;
   onTrialClaimed: () => void;
+  /** "Để sau" on the grade question; `onClose` follows. */
+  onGradeSkipped: () => void;
   onAddClassWords: () => Promise<void>;
   onClose: () => void;
 }
@@ -54,6 +58,7 @@ interface LessonFlowProps {
 /** From the grade question to the end of the lesson, one screen at a time. */
 export const LessonFlow: React.FC<LessonFlowProps> = ({
   entry,
+  pickedGrade = null,
   canLeave,
   needsAim,
   onSaveAim,
@@ -63,14 +68,20 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
   onWordFinished,
   onLessonFinished,
   onTrialClaimed,
+  onGradeSkipped,
   onAddClassWords,
   onClose,
 }) => {
   const t = useT().lesson;
-  const [step, setStep] = useState<Step>(entry === 'grade' ? { kind: 'grade' } : { kind: 'loading' });
+  const [step, setStep] = useState<Step>(
+    entry === 'grade' && !pickedGrade ? { kind: 'grade' } : { kind: 'loading' },
+  );
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasOpenedRef = useRef(false);
+  /** A grade was saved here and Home has not heard of it yet. */
+  const isPlanNewsRef = useRef(false);
+  const hasLeftRef = useRef(false);
 
   const attempt = async (action: () => Promise<void>) => {
     setIsBusy(true);
@@ -122,6 +133,7 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
   };
 
   const enter = () => {
+    if (entry === 'grade' && pickedGrade) return pickGrade(pickedGrade);
     if (entry === 'claim') return attempt(keepTrial);
     if (entry === 'topic') return attempt(openTopics);
     if (entry === 'lesson') return attempt(openLesson);
@@ -143,6 +155,7 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
     }
     void attempt(async () => {
       const { topics } = await saveLessonPlan(grade);
+      isPlanNewsRef.current = true;
       if (topics.length) setStep({ kind: 'topic', topics });
       else await openLesson();
     });
@@ -165,6 +178,34 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
       await saveLessonPlan('10', topicSetId);
       await openLesson();
     });
+  };
+
+  const skipGrade = () => {
+    trackEvent('lesson_grade_skipped');
+    onGradeSkipped();
+    onClose();
+  };
+
+  /**
+   * Home must know the grade first, or it would ask for it again. A second tap
+   * does not wait for that.
+   */
+  const leave = async () => {
+    if (isPlanNewsRef.current) {
+      isPlanNewsRef.current = false;
+      setIsBusy(true);
+      await fetchTodayLesson()
+        .then(onToday)
+        .catch((err) => console.warn("Could not load today's lesson:", err));
+    }
+    if (hasLeftRef.current) return;
+    hasLeftRef.current = true;
+    onClose();
+  };
+
+  const skipTopic = () => {
+    trackEvent('lesson_topic_skipped');
+    void leave();
   };
 
   if (step.kind === 'lesson') {
@@ -205,7 +246,7 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
           {canLeave && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void leave()}
               aria-label={t.leave}
               className="-ml-2 w-11 h-11 rounded-full text-slate-500 dark:text-slate-400 flex items-center justify-center"
             >
@@ -229,11 +270,22 @@ export const LessonFlow: React.FC<LessonFlowProps> = ({
         )}
         {(step.kind === 'grade' || step.kind === 'aim') && (
           <div className="my-auto">
-            <GradeChoices t={t} isBusy={isBusy} onPick={pickGrade} />
+            <GradeChoices
+              t={t}
+              isBusy={isBusy}
+              onPick={pickGrade}
+              onLater={canLeave ? undefined : skipGrade}
+            />
           </div>
         )}
         {step.kind === 'topic' && (
-          <TopicChoices t={t} topics={step.topics} isBusy={isBusy} onPick={pickTopic} />
+          <TopicChoices
+            t={t}
+            topics={step.topics}
+            isBusy={isBusy}
+            onPick={pickTopic}
+            onLater={canLeave ? undefined : skipTopic}
+          />
         )}
         {error && (
           <p role="alert" className="pt-4 text-center text-sm font-bold text-red-600 dark:text-red-400">

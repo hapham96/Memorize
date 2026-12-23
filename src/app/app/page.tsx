@@ -42,7 +42,7 @@ import { StarterWordsModal } from '@/components/auth/StarterWordsModal';
 import { LessonEntry, LessonFlow } from '@/components/lesson/LessonFlow';
 import { fetchClassSet, fetchTodayLesson } from '@/lib/api/lesson-client';
 import { clearTrial, loadTrial } from '@/lib/trial';
-import { TodayLesson } from '@/types/lesson';
+import { LessonGrade, TodayLesson } from '@/types/lesson';
 import {
   getReviewQueue,
   needsReview,
@@ -123,6 +123,8 @@ import {
   clearScopedData,
   hasLessonPlan,
   saveHasLessonPlan,
+  hasSkippedGrade,
+  saveGradeSkipped,
   savePendingBattleCode,
   takePendingBattleCode,
   AppSettings,
@@ -208,6 +210,8 @@ export default function Home() {
   const [lessonFailed, setLessonFailed] = useState(false);
   /** The lesson screens are open, starting here. */
   const [lessonEntry, setLessonEntry] = useState<LessonEntry | null>(null);
+  /** The grade tapped on Home, which the lesson screens open with. */
+  const [pickedGrade, setPickedGrade] = useState<LessonGrade | null>(null);
   /** The lesson on screen: whether it is the account's first, and finished. */
   const lessonRunRef = useRef({ id: '', isFirst: false, isFinished: false });
   /** The set the add-word screen opens with; null for the default one. */
@@ -816,6 +820,11 @@ export default function Home() {
 
   /** On the Daily Lesson. Until the server answers, as last seen on this device. */
   const hasPlan = todayLesson ? todayLesson.grade !== null : isMounted && !!session && hasLessonPlan();
+  /**
+   * It said "Để sau" to the grade question: Home asks it instead, and the
+   * Suggested Words of older accounts stay out of its way.
+   */
+  const asksGradeAtHome = isMounted && !!session && !hasPlan && hasSkippedGrade();
   const isStudying = isQueueRun || !!practiceSitting || lessonEntry !== null;
 
   const queueCounts = useMemo(
@@ -831,7 +840,7 @@ export default function Home() {
   useEffect(() => {
     // Not cleared on a mere re-check, so the button does not blink away while
     // the fresh count is on its way.
-    if (!sessionUserId || hasPlan || activeTab !== 'home' || queueSize === null) {
+    if (!sessionUserId || hasPlan || asksGradeAtHome || activeTab !== 'home' || queueSize === null) {
       setMoreWordCount(null);
       return;
     }
@@ -849,7 +858,7 @@ export default function Home() {
     return () => {
       isStale = true;
     };
-  }, [sessionUserId, hasPlan, activeTab, queueSize, settings.studyAim, settings.cefrLevel]);
+  }, [sessionUserId, hasPlan, asksGradeAtHome, activeTab, queueSize, settings.studyAim, settings.cefrLevel]);
 
   // Everything derivable is recomputed here, so the UI can never render a
   // counter that drifted away from the SRS map, the XP total or the settings.
@@ -1060,6 +1069,7 @@ export default function Home() {
 
   const leaveLesson = () => {
     setLessonEntry(null);
+    setPickedGrade(null);
     if (!lessonRunRef.current.isFinished && gradedWordsRef.current.size === 0) return;
     invalidateUserWordLibrary();
     void hydrateFromApi(allWords);
@@ -1335,11 +1345,14 @@ export default function Home() {
   }, [activeTab, isStudying, isAddWordOpen, isMounted, sessionUserId, refreshLesson]);
 
   // Accounts older than the Daily Lesson keep their screens (`showExtras` is
-  // true for them); a new one that left before answering is asked again.
+  // true for them); a new one that left before answering is asked again, unless
+  // it said "Để sau".
   const mustAskGrade = todayLesson?.grade === null && session?.showExtras === false;
   useEffect(() => {
-    if (mustAskGrade) setLessonEntry((entry) => entry ?? (loadTrial() ? 'claim' : 'grade'));
-    else if (hasPlan) clearTrial();
+    if (mustAskGrade) {
+      const first = loadTrial() ? 'claim' : hasSkippedGrade() ? null : 'grade';
+      setLessonEntry((entry) => entry ?? first);
+    } else if (hasPlan) clearTrial();
   }, [mustAskGrade, hasPlan]);
 
   // Leaving the Luyện tập tab returns it to its menu. A chain screen is an
@@ -1575,7 +1588,8 @@ export default function Home() {
       <MobileContainer>
         <LessonFlow
           entry={lessonEntry}
-          canLeave={hasPlan || session.showExtras !== false}
+          pickedGrade={pickedGrade}
+          canLeave={hasPlan || session.showExtras !== false || hasSkippedGrade()}
           needsAim={!settings.studyAim}
           onSaveAim={(studyAim, cefrLevel) => handleUpdateSettings({ studyAim, cefrLevel })}
           track={trackSubmit}
@@ -1587,6 +1601,7 @@ export default function Home() {
           onWordFinished={handleLessonWordFinished}
           onLessonFinished={handleLessonFinished}
           onTrialClaimed={handleTrialClaimed}
+          onGradeSkipped={saveGradeSkipped}
           onAddClassWords={openClassWords}
           onClose={closeLesson}
         />
@@ -1689,6 +1704,14 @@ export default function Home() {
                 }
               : null
           }
+          onPickGrade={
+            asksGradeAtHome
+              ? (grade) => {
+                  setPickedGrade(grade);
+                  setLessonEntry('grade');
+                }
+              : null
+          }
           progress={derivedProgress}
           summary={statsSummary}
           learning={learning}
@@ -1738,6 +1761,8 @@ export default function Home() {
           onGetStarterWords={
             hasPlan
               ? () => setLessonEntry(todayLesson?.doneToday ? 'extra' : 'lesson')
+              : asksGradeAtHome
+              ? () => setLessonEntry('grade')
               : requestMoreWords
           }
           onOpenAddWord={openAddWord}

@@ -4,7 +4,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { LessonMessages, topicName } from '@/i18n/messages/lesson';
 import { TopicProgress } from '@/types/lesson';
-import { idleClass } from './styles';
+import { idleClass, quietClass } from './styles';
 
 /** The themes of a grade. A finished one cannot be picked again. */
 export const TopicChoices: React.FC<{
@@ -12,7 +12,9 @@ export const TopicChoices: React.FC<{
   topics: TopicProgress[];
   isBusy: boolean;
   onPick: (topicSetId: string) => void;
-}> = ({ t, topics, isBusy, onPick }) => (
+  /** "Để sau": the first theme stands until another is picked. */
+  onLater?: () => void;
+}> = ({ t, topics, isBusy, onPick, onLater }) => (
   <div className="space-y-4">
     <div className="space-y-1">
       <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t.topicTitle}</h2>
@@ -38,5 +40,10 @@ export const TopicChoices: React.FC<{
         );
       })}
     </div>
+    {onLater && (
+      <button type="button" disabled={isBusy} onClick={onLater} className={quietClass}>
+        {t.later}
+      </button>
+    )}
   </div>
 );

@@ -32,6 +32,7 @@ const STORAGE_KEYS = {
   LIBRARY_COMPACT: 'memorize_library_compact',
   GROWTH: 'memorize_growth_snapshots',
   LESSON_PLAN: 'memorize_lesson_plan',
+  GRADE_SKIPPED: 'memorize_grade_skipped',
 };
 
 /** Keys holding per-account data — scoped by user id, unlike AUTH and SETTINGS. */
@@ -49,6 +50,7 @@ const SCOPED_KEYS = [
   STORAGE_KEYS.CELEBRATED,
   STORAGE_KEYS.GROWTH,
   STORAGE_KEYS.LESSON_PLAN,
+  STORAGE_KEYS.GRADE_SKIPPED,
 ];
 
 /**
@@ -589,6 +591,15 @@ export function hasLessonPlan(): boolean {
 
 export function saveHasLessonPlan(hasPlan: boolean): void {
   writeScoped(STORAGE_KEYS.LESSON_PLAN, hasPlan ? '1' : '0');
+}
+
+/** Whether "Để sau" was tapped on the grade question here, so Home asks instead. */
+export function hasSkippedGrade(): boolean {
+  return readScoped(STORAGE_KEYS.GRADE_SKIPPED) === '1';
+}
+
+export function saveGradeSkipped(): void {
+  writeScoped(STORAGE_KEYS.GRADE_SKIPPED, '1');
 }
 
 export function saveAuthSession(session: AuthSession): void {

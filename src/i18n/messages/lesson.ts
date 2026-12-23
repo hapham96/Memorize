@@ -4,6 +4,8 @@ const vi = {
   gradeQuestion: 'Bạn đang học lớp mấy?',
   gradeWhy: 'Để Memo chọn từ hợp với bạn. Mỗi ngày 5 từ.',
   grades: { '10': 'Lớp 10', '11': 'Lớp 11', '12': 'Lớp 12', other: 'Khác' },
+  /** Passes by the grade or the theme question. */
+  later: 'Để sau',
   /** TopicScreen. */
   topicTitle: 'Chọn chủ đề để bắt đầu',
   topicHint: 'Đổi lại lúc nào cũng được, chủ đề đang học dở vẫn giữ chỗ.',
@@ -86,6 +88,7 @@ const en: typeof vi = {
   gradeQuestion: 'What grade are you in?',
   gradeWhy: 'So Memo can pick words that suit you. Five words a day.',
   grades: { '10': 'Grade 10', '11': 'Grade 11', '12': 'Grade 12', other: 'Other' },
+  later: 'Later',
   topicTitle: 'Pick a theme to start',
   topicHint: 'You can change it any time; a theme you leave keeps its place.',
   topicSize: (done, total) => (done ? `${done}/${total} words` : words(total)),

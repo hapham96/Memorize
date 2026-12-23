@@ -4,7 +4,7 @@ import React from 'react';
 import { Mascot } from '@/components/mascot/Mascot';
 import type { LessonMessages } from '@/i18n/messages/lesson';
 import { LessonGrade } from '@/types/lesson';
-import { choiceClass, idleClass } from './styles';
+import { choiceClass, idleClass, quietClass } from './styles';
 
 const GRADES: LessonGrade[] = ['10', '11', '12', 'other'];
 
@@ -13,7 +13,9 @@ export const GradeChoices: React.FC<{
   t: LessonMessages;
   isBusy: boolean;
   onPick: (grade: LessonGrade) => void;
-}> = ({ t, isBusy, onPick }) => (
+  /** "Để sau". Left out where the question can be passed by anyway. */
+  onLater?: () => void;
+}> = ({ t, isBusy, onPick, onLater }) => (
   <div className="space-y-4 text-center">
     <Mascot mood="wave" size={88} className="mx-auto" />
     <div className="space-y-1">
@@ -33,5 +35,10 @@ export const GradeChoices: React.FC<{
         </button>
       ))}
     </div>
+    {onLater && (
+      <button type="button" disabled={isBusy} onClick={onLater} className={quietClass}>
+        {t.later}
+      </button>
+    )}
   </div>
 );

@@ -22,6 +22,9 @@ import { hasCelebrated, markCelebrated } from '@/lib/storage';
 import { ReminderRow } from '@/components/dashboard/ReminderRow';
 import { LessonHome, LessonHomeCard } from '@/components/lesson/LessonHomeCard';
 import type { ReminderRowKind } from '@/lib/notification-prompt';
+import { GradeChoices } from '@/components/lesson/GradeChoices';
+import { cardClass } from '@/components/lesson/styles';
+import { LessonGrade } from '@/types/lesson';
 import { useT } from '@/i18n';
 
 /** A soft wash of colour behind the today card, by the hour on this device. */
@@ -35,6 +38,8 @@ const DAYLIGHT_GLOW: Record<string, string> = {
 interface HomeDashboardProps {
   /** Set for a learner on the Daily Lesson, whose card replaces the button. */
   lesson: LessonHome | null;
+  /** Set for an account that said "Để sau" to the grade question: asked here, in a card. */
+  onPickGrade: ((grade: LessonGrade) => void) | null;
   progress: UserProgress;
   /**
    * `GET /stats/summary` for this account, or null while it has not answered.
@@ -69,6 +74,7 @@ interface HomeDashboardProps {
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   lesson,
+  onPickGrade,
   progress,
   summary = null,
   learning,
@@ -184,7 +190,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <div className="mx-auto w-full max-w-2xl space-y-4">
       {lesson ? (
         <LessonHomeCard {...lesson} />
-      ) : (
+      ) : onPickGrade && !dueCount && wordsLearned === 0 ? null : (
       /* Today: Memo's line, the one main action (see `main`) and the daily goal. */
       <section className="relative isolate overflow-hidden bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
         <div
@@ -309,6 +315,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       </section>
       )}
 
+      {/* Under the words they added themselves, if any. */}
+      {onPickGrade && (
+        <section className={`${cardClass} p-5`}>
+          <GradeChoices
+            t={t.lesson}
+            isBusy={false}
+            onPick={(grade) => {
+              soundFX.playPop();
+              onPickGrade(grade);
+            }}
+          />
+        </section>
+      )}
+
       {reminderRow && (
         <ReminderRow
           kind={reminderRow}
@@ -319,7 +339,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       )}
 
       {/* The main button already adds a word while there are none. */}
-      {!lesson && !hasNoWords && (
+      {!lesson && (!hasNoWords || onPickGrade) && (
         <button
           type="button"
           onClick={() => {
