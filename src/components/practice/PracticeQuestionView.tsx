@@ -2,8 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, RotateCw, Volume2, X } from 'lucide-react';
-import { PracticeAnswer, PracticeQuestion, PracticeQuestionWord } from '@/types/practice';
-import { speakWord, soundFX } from '@/lib/audio';
+import {
+  PracticeAnswer,
+  PracticeMeaning,
+  PracticeQuestion,
+  PracticeQuestionWord,
+} from '@/types/practice';
+import { playWord, soundFX } from '@/lib/audio';
+import { shownMeaning } from '@/lib/word';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
 import { useT } from '@/i18n';
@@ -36,15 +42,6 @@ const wrongChoice =
   'bg-red-50 dark:bg-red-950/50 border-red-500 text-red-600 dark:text-red-300';
 const choiceClass = 'w-full p-3 rounded-2xl border-clay font-semibold transition-all';
 
-function playWord(word: PracticeQuestionWord) {
-  if (!word.audioUrl) {
-    speakWord(word.headword);
-    return;
-  }
-  // A recording that will not load still has to be heard.
-  void new Audio(word.audioUrl).play().catch(() => speakWord(word.headword));
-}
-
 const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = ({
   word,
   large,
@@ -53,7 +50,7 @@ const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = (
   return (
     <button
       type="button"
-      onClick={() => playWord(word)}
+      onClick={() => playWord(word.headword, word.audioUrl)}
       aria-label={tq.listen}
       className={`rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center ${large ? 'p-6' : 'p-2.5'}`}
     >
@@ -152,8 +149,9 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
                       {meaning.partOfSpeech}
                     </span>
                   )}
-                  {meaning.definition}
+                  {shownMeaning(meaning).large}
                 </p>
+                <SmallMeaning meaning={meaning} />
                 {meaning.example && (
                   <p className="text-xs italic text-slate-500">“{meaning.example}”</p>
                 )}
@@ -186,6 +184,12 @@ const Flashcard: React.FC<PracticeQuestionViewProps> = ({
       <DropButton onClick={() => onDrop(word.userWordId)} disabled={isBusy} keyHint="→" />
     </div>
   );
+};
+
+/** The English definition, under a meaning shown in Vietnamese. */
+const SmallMeaning: React.FC<{ meaning: PracticeMeaning }> = ({ meaning }) => {
+  const { small } = shownMeaning(meaning);
+  return small ? <p className="text-xs text-slate-500 dark:text-slate-400">{small}</p> : null;
 };
 
 const MultipleChoice: React.FC<PracticeQuestionViewProps> = ({
@@ -228,7 +232,7 @@ const MultipleChoice: React.FC<PracticeQuestionViewProps> = ({
                   : idleChoice
             }`}
           >
-            {option.definition}
+            {option.meaningVi ?? option.definition}
           </button>
         ))}
       </div>
@@ -249,6 +253,10 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
   const tq = useT().practice.question;
   const [picked, setPicked] = useState<number | null>(null);
   const isDone = question.words.every((w) => results[w.userWordId]);
+  const optionText = (id: number) => {
+    const option = question.options.find((o) => o.userWordDefinitionId === id);
+    return option?.meaningVi ?? option?.definition;
+  };
   const active = picked !== null && !results[picked] ? picked : null;
 
   return (
@@ -284,7 +292,7 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
                 {/* A missed pair shows what it should have been. */}
                 {result && !result.isCorrect && (
                   <span className="block text-[11px] font-medium mt-1">
-                    {word.definitions[0].definition}
+                    {optionText(word.definitions[0].userWordDefinitionId)}
                   </span>
                 )}
               </button>
@@ -311,7 +319,7 @@ const Match: React.FC<PracticeQuestionViewProps> = ({
                   isMatched ? `${rightChoice} opacity-60` : idleChoice
                 }`}
               >
-                {option.definition}
+                {option.meaningVi ?? option.definition}
               </button>
             );
           })}
@@ -359,7 +367,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
   const meaning = word.definitions[0];
   const result = results[word.userWordId];
   const hint = question.mode === 'typing' ? typingHint(word.correctAnswer ?? '') : null;
-  const play = useCallback(() => playWord(word), [word]);
+  const play = useCallback(() => playWord(word.headword, word.audioUrl), [word]);
 
   useEffect(() => {
     if (question.mode !== 'listening') return;
@@ -386,15 +394,19 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
           <>
             <p className="text-[11px] font-bold uppercase text-slate-400">{tq.fillBlank}</p>
             <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{word.sentence}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-300">{meaning.definition}</p>
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+              {shownMeaning(meaning).large}
+            </p>
+            <SmallMeaning meaning={meaning} />
           </>
         )}
         {question.mode === 'typing' && (
           <>
             <p className="text-[11px] font-bold uppercase text-slate-400">{tq.typeWord}</p>
             <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              {meaning.definition}
+              {shownMeaning(meaning).large}
             </p>
+            <SmallMeaning meaning={meaning} />
             {meaning.partOfSpeech && (
               <p className="text-xs italic text-slate-400">{meaning.partOfSpeech}</p>
             )}

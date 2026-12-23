@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CheckSquare, ChevronDown, ChevronRight, Heart, MinusSquare, Search, Square } from 'lucide-react';
 import { SRSState, UserWordListItem, VocabularySet } from '@/types';
 import { soundFX } from '@/lib/audio';
+import { shownMeaning } from '@/lib/word';
 import { useT } from '@/i18n';
 
 /** The ids of the ticked words. */
@@ -107,7 +108,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
   // A search looks in every status: a word typed by name must be found.
   const matching = search
     ? narrowed.filter((item) =>
-        `${item.word.word} ${item.word.definition ?? ''}`.toLowerCase().includes(search),
+        `${item.word.word} ${item.word.definition ?? ''} ${item.word.meaningVi ?? ''}`.toLowerCase().includes(search),
       )
     : narrowed.filter((item) => states.includes(stateOf(item)));
   const isFallback = !search && matching.length === 0 && narrowed.length > 0;
@@ -308,7 +309,7 @@ export const WordPicker: React.FC<WordPickerProps> = ({
                               {item.word.word}
                             </span>
                             <span className="block truncate text-xs text-slate-400">
-                              {item.word.definition}
+                              {shownMeaning(item.word).large}
                             </span>
                           </span>
                           <span

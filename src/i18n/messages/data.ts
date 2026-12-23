@@ -18,14 +18,6 @@ const vi = {
   dailyGoalHint: (minutes: number) => `~${minutes} phút`,
   wordCount: (n: number) => `${n} từ`,
   /** Keyed by `STARTER_TOPICS[].id`. A topic's label also names the vocabulary set it creates. */
-  topics: {
-    family: { label: 'Gia đình', hint: 'Người thân quanh bạn' },
-    food: { label: 'Ăn uống', hint: 'Bữa ăn, món ăn' },
-    travel: { label: 'Du lịch', hint: 'Sân bay, khách sạn' },
-    work: { label: 'Công việc', hint: 'Văn phòng, họp hành' },
-    shopping: { label: 'Mua sắm', hint: 'Giá cả, thanh toán' },
-    health: { label: 'Sức khỏe', hint: 'Ốm đau, khám bệnh' },
-  } as Record<string, { label: string; hint: string }>,
 };
 
 const en: typeof vi = {
@@ -41,14 +33,6 @@ const en: typeof vi = {
   },
   dailyGoalHint: (minutes) => `~${minutes} min`,
   wordCount: (n) => `${n} ${n === 1 ? 'word' : 'words'}`,
-  topics: {
-    family: { label: 'Family', hint: 'The people around you' },
-    food: { label: 'Food & drink', hint: 'Meals and dishes' },
-    travel: { label: 'Travel', hint: 'Airports, hotels' },
-    work: { label: 'Work', hint: 'Office, meetings' },
-    shopping: { label: 'Shopping', hint: 'Prices, paying' },
-    health: { label: 'Health', hint: 'Illness, the doctor' },
-  },
 };
 
 const messages = { vi, en };

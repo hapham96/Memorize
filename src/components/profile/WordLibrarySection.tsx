@@ -33,7 +33,7 @@ import {
 import { exportWordsToExcel } from '@/lib/wordExcel';
 import { soundFX } from '@/lib/audio';
 import { trackEvent } from '@/lib/analytics';
-import { getWordMeanings } from '@/lib/word';
+import { getWordMeanings, shownMeaning } from '@/lib/word';
 import { daysFromToday, describeDueDay } from '@/lib/dueDay';
 import { loadLibraryCompact, saveLibraryCompact } from '@/lib/storage';
 import { WordDetailModal } from './WordDetailModal';
@@ -117,7 +117,9 @@ function filterState(item: UserWordListItem): SRSState {
 
 /** Whether any meaning of `word` contains `needle` (already lower-cased). */
 function meaningMatches(word: Word, needle: string): boolean {
-  return getWordMeanings(word).some((meaning) => meaning.definition?.toLowerCase().includes(needle));
+  return getWordMeanings(word).some((meaning) =>
+    [meaning.definition, meaning.meaningVi].some((text) => text?.toLowerCase().includes(needle)),
+  );
 }
 
 /**
@@ -967,6 +969,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
               const id = String(item.word.id);
               const state = filterState(item);
               const due = dueLabel(item, t);
+              const shown = shownMeaning(item.word);
               const isPicked = picked?.has(id) ?? false;
               const rowLabel =
                 picked === null ? l.viewWord(item.word.word) : l.pickWord(item.word.word);
@@ -991,7 +994,7 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                       {item.word.word}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-600 dark:text-slate-300">
-                      {item.word.definition || '—'}
+                      {shown.large || '—'}
                     </span>
                     {due && (
                       <span
@@ -1036,8 +1039,11 @@ export const WordLibrarySection: React.FC<WordLibrarySectionProps> = ({
                         {[item.word.pos, item.word.level, item.word.ipa].filter(Boolean).join(' · ')}
                       </span>
                       <span className="mt-1 block text-xs text-slate-700 dark:text-slate-200 line-clamp-2">
-                        {item.word.definition || '—'}
+                        {shown.large || '—'}
                       </span>
+                      {shown.small && (
+                        <span className="block truncate text-[11px] text-slate-400">{shown.small}</span>
+                      )}
                       <span className="mt-2 flex items-center justify-between gap-2">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATE_PILLS[state]}`}

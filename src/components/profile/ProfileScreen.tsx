@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import {
   BookMarked,
+  BookOpen,
   CalendarCheck,
   ChevronRight,
   GraduationCap,
@@ -14,6 +15,7 @@ import { UserProgress, LearningProgress } from '@/types';
 import { AppSettings } from '@/lib/storage';
 import { LEVEL_BANDS, STUDY_AIMS } from '@/data/studyAims';
 import { soundFX } from '@/lib/audio';
+import { LessonGrade } from '@/types/lesson';
 import { useT } from '@/i18n';
 import { LearningProfile, LearningProfileModal } from './LearningProfileModal';
 
@@ -32,6 +34,9 @@ interface ProfileScreenProps {
   /** Account information: name and password. */
   onEditProfile: () => void;
   onLogout: () => void;
+  /** The Daily Lesson's grade; null until chosen. */
+  grade: LessonGrade | null;
+  onPickGrade: () => void;
 }
 
 /**
@@ -105,6 +110,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onOpenSettings,
   onEditProfile,
   onLogout,
+  grade,
+  onPickGrade,
 }) => {
   const t = useT();
   const [isEditingLearning, setIsEditingLearning] = useState(false);
@@ -187,11 +194,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         </section>
 
-        {/* Learning profile: what the welcome screen asked. Every row opens the
-            same editor, since the three are edited together. */}
+        {/* Learning profile: what the welcome screen asked. The grade picks the
+            Daily Lesson's words; the other three are edited together. */}
         <section>
           <SectionTitle>{t.profile.learningProfile}</SectionTitle>
           <div className={`${CARD} divide-y divide-slate-500/10 dark:divide-white/10 overflow-hidden`}>
+            <ListRow
+              icon={<BookOpen className="w-[18px] h-[18px]" />}
+              label={t.lesson.gradeRow}
+              detail={grade ? t.lesson.grades[grade] : t.profile.notChosen}
+              onClick={onPickGrade}
+            />
             <ListRow
               icon={<Target className="w-[18px] h-[18px]" />}
               label={t.profile.studyAim}

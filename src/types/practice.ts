@@ -12,6 +12,7 @@ export type PracticeMode =
 export interface PracticeMeaning {
   userWordDefinitionId: number;
   definition: string;
+  meaningVi: string | null;
   partOfSpeech: string | null;
   example: string | null;
 }
@@ -32,6 +33,8 @@ export interface PracticeQuestionWord {
 export interface PracticeOption {
   userWordDefinitionId: number;
   definition: string;
+  /** What the option reads when set: all options of a question have it, or none. */
+  meaningVi: string | null;
 }
 
 export interface PracticeQuestion {

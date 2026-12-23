@@ -44,6 +44,8 @@ const vi = {
     addMeaning: 'Thêm nghĩa',
     meaningN: (n: number) => `Nghĩa ${n}`,
     definitionPlaceholder: 'ví dụ: a person who teaches, especially in a school',
+    meaningViLabel: 'Nghĩa tiếng Việt',
+    meaningViPlaceholder: 'Nghĩa tiếng Việt (không bắt buộc)',
     examplePlaceholder: 'Câu ví dụ Tiếng Anh...',
     writingExample: 'Đang viết...',
     generateExample: 'Tạo ví dụ bằng AI',
@@ -111,7 +113,9 @@ const vi = {
     columnNotes: {
       word: 'Từ cần học, ví dụ: opportunity. Được tự động chuyển thành chữ thường.',
       definition:
-        'Nghĩa hiển thị ở mặt sau thẻ, ví dụ: cơ hội. Viết tiếng Việt hay tiếng Anh đều được.',
+        'Nghĩa của từ, ví dụ: a chance to do something. Viết tiếng Anh hay tiếng Việt đều được.',
+      meaningVi:
+        'Ví dụ: cơ hội. Có cột này thì thẻ hiện nghĩa tiếng Việt to, nghĩa ở cột trên nhỏ bên dưới. Không bắt buộc.',
       ipa: 'Để trống thì app tự điền /từ-của-bạn/.',
       pos: 'n., v., adj., adv., phrase... Để trống thì mặc định là n.',
       example: 'Câu ví dụ tiếng Anh chứa từ đó.',
@@ -138,9 +142,7 @@ const vi = {
       status: 'Trạng thái',
       and: 'và',
       added: 'Ngày thêm',
-      p3: 'sẽ được bỏ qua. File tải về từ bản cũ (còn cột',
-      oldColumn: 'Nghĩa tiếng Việt',
-      p4: ') vẫn import được bình thường.',
+      p3: 'sẽ được bỏ qua.',
     },
     dropTitle: 'Kéo thả file Excel (.xlsx, .xls) hoặc CSV vào đây',
     dropHint: 'Hoặc bấm vào để duyệt file từ máy tính của bạn',
@@ -211,6 +213,8 @@ const en: typeof vi = {
     addMeaning: 'Add meaning',
     meaningN: (n) => `Meaning ${n}`,
     definitionPlaceholder: 'e.g. a person who teaches, especially in a school',
+    meaningViLabel: 'Vietnamese meaning',
+    meaningViPlaceholder: 'Vietnamese meaning (optional)',
     examplePlaceholder: 'Example sentence in English...',
     writingExample: 'Writing...',
     generateExample: 'Write an example with AI',
@@ -273,7 +277,9 @@ const en: typeof vi = {
     columnNotes: {
       word: 'The word to learn, e.g. opportunity. Converted to lowercase automatically.',
       definition:
-        'The meaning shown on the back of the card, e.g. cơ hội. Vietnamese or English both work.',
+        'What the word means, e.g. a chance to do something. English or Vietnamese both work.',
+      meaningVi:
+        'E.g. cơ hội. When filled in, the card shows it large, with the meaning above small below it. Optional.',
       ipa: 'Left blank, the app fills in /your-word/.',
       pos: 'n., v., adj., adv., phrase... Defaults to n. when blank.',
       example: 'An English sentence that uses the word.',
@@ -298,9 +304,7 @@ const en: typeof vi = {
       status: 'Trạng thái (Status)',
       and: 'and',
       added: 'Ngày thêm (Added)',
-      p3: 'columns are ignored. Files from older versions (with a',
-      oldColumn: 'Nghĩa tiếng Việt',
-      p4: ' column) still import fine.',
+      p3: 'columns are ignored.',
     },
     dropTitle: 'Drag and drop an Excel (.xlsx, .xls) or CSV file here',
     dropHint: 'Or click to browse your computer',

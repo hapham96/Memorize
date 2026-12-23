@@ -31,6 +31,7 @@ const STORAGE_KEYS = {
   CELEBRATED: 'memorize_celebrated',
   LIBRARY_COMPACT: 'memorize_library_compact',
   GROWTH: 'memorize_growth_snapshots',
+  LESSON_PLAN: 'memorize_lesson_plan',
 };
 
 /** Keys holding per-account data — scoped by user id, unlike AUTH and SETTINGS. */
@@ -47,6 +48,7 @@ const SCOPED_KEYS = [
   STORAGE_KEYS.WORD_LIBRARY,
   STORAGE_KEYS.CELEBRATED,
   STORAGE_KEYS.GROWTH,
+  STORAGE_KEYS.LESSON_PLAN,
 ];
 
 /**
@@ -386,7 +388,8 @@ export function saveCategories(categories: VocabularySet[]): void {
  * v4: rows gained `vocabularySetId`, which the set filter reads.
  */
 // 5: rows carry `graduatedAt`, and `addedAt` is the earliest meaning's.
-const WORD_LIBRARY_CACHE_VERSION = 5;
+// 6: meanings carry `meaningVi`.
+const WORD_LIBRARY_CACHE_VERSION = 6;
 
 export interface WordLibraryCache {
   version: number;
@@ -574,6 +577,18 @@ export function takePendingBattleCode(): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether this account follows the Daily Lesson, as last seen here, so Home does
+ * not show the other button until the server has answered.
+ */
+export function hasLessonPlan(): boolean {
+  return readScoped(STORAGE_KEYS.LESSON_PLAN) === '1';
+}
+
+export function saveHasLessonPlan(hasPlan: boolean): void {
+  writeScoped(STORAGE_KEYS.LESSON_PLAN, hasPlan ? '1' : '0');
 }
 
 export function saveAuthSession(session: AuthSession): void {

@@ -75,6 +75,7 @@ async function withProfile(session: AuthSession): Promise<AuthSession> {
       name: profile.name?.trim() || session.name,
       hasPassword: profile.hasPassword,
       emailVerifyDeadline: profile.emailVerifyDeadline,
+      showExtras: profile.showExtras,
     };
     saveAuthSession(enriched);
     return enriched;

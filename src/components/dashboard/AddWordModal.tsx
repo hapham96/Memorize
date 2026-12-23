@@ -33,6 +33,7 @@ import {
 import { getRelatedWordSuggestions, getWordDetails } from "@/data/relatedWords";
 import { soundFX } from "@/lib/audio";
 import { trackEvent } from "@/lib/analytics";
+import { shownMeaning } from "@/lib/word";
 import { VOCAB_HEADERS, downloadVocabTemplate } from "@/lib/wordExcel";
 import { tNow, useT } from "@/i18n";
 import type { ImportRowError } from "@/i18n/messages/addWord";
@@ -67,6 +68,8 @@ interface AddWordModalProps {
   isOpen: boolean;
   /** The account's `/vocabulary-sets` list; fills the set picker and matches Excel rows. */
   vocabularySets?: VocabularySet[];
+  /** The set chosen when it opens; null for the default one. */
+  initialSetId?: number | null;
   /** The learner's level; the random word is drawn at it. */
   cefrLevel?: CEFRLevel | null;
   /** A set was created here; resolves once the new list is in. */
@@ -92,6 +95,7 @@ const MAX_IMPORT_ROWS = 2000;
 interface MeaningDraft {
   id: string;
   definition: string;
+  meaningVi: string;
   examples: string[];
 }
 
@@ -114,6 +118,7 @@ const parseDatamuseDef = (raw: string): { pos: string; definition: string } => {
 const createMeaning = (): MeaningDraft => ({
   id: `meaning_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
   definition: "",
+  meaningVi: "",
   examples: [""],
 });
 
@@ -235,8 +240,10 @@ interface ExcelColumnGuide {
 interface ParsedWordRow {
   raw: Record<string, any>;
   word: string;
-  /** The word's meaning — the sheet's one meaning column, and required. */
+  /** The word's meaning, required; the Vietnamese one when the row has no other. */
   definition: string;
+  /** The sheet's Vietnamese column, when the row has an English meaning too. */
+  meaningVi: string;
   ipa: string;
   pos: string;
   example: string;
@@ -291,9 +298,46 @@ const getRowVal = (
   return "";
 };
 
+/** Whether a header names the Vietnamese meaning, not a translated example. */
+const isVietnameseMeaningHeader = (header: string): boolean =>
+  /tiếng việt|tieng viet|vietnamese/i.test(header) &&
+  !/ví dụ|vi du|câu|example|sentence/i.test(header);
+
+/**
+ * A row's English and Vietnamese meaning. The Vietnamese column is set aside
+ * first, as "nghĩa" alone would match it too. A sheet whose only meaning is the
+ * Vietnamese one still imports, with it as the meaning.
+ */
+const getRowMeanings = (
+  row: Record<string, any>,
+): { definition: string; meaningVi: string } => {
+  const entries = Object.entries(row);
+  const others = Object.fromEntries(
+    entries.filter(([header]) => !isVietnameseMeaningHeader(header)),
+  );
+  const meaningVi = String(
+    entries.find(([header]) => isVietnameseMeaningHeader(header))?.[1] ?? "",
+  ).trim();
+  const definition = getRowVal(others, [
+    "definition",
+    "nghĩa của từ",
+    "định nghĩa",
+    "dịnh nghĩa",
+    "dinh nghia",
+    "nghĩa",
+    "nghia",
+    "meaning",
+    "diễn giải",
+  ]);
+  return definition
+    ? { definition, meaningVi }
+    : { definition: meaningVi, meaningVi: "" };
+};
+
 export const AddWordModal: React.FC<AddWordModalProps> = ({
   isOpen,
   vocabularySets = [],
+  initialSetId = null,
   cefrLevel,
   onSetsChanged,
   onClose,
@@ -326,9 +370,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       },
       {
         label: VOCAB_HEADERS.definition,
-        aliases: ["Definition", "Nghĩa của từ", "Nghĩa tiếng Việt", "Meaning"],
+        aliases: ["Definition", "Nghĩa của từ", "Meaning"],
         note: tw.excel.columnNotes.definition,
         required: true,
+      },
+      {
+        label: VOCAB_HEADERS.meaningVi,
+        aliases: ["Nghĩa tiếng Việt", "Vietnamese"],
+        note: tw.excel.columnNotes.meaningVi,
       },
       {
         label: VOCAB_HEADERS.ipa,
@@ -376,7 +425,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   const [pos, setPos] = useState("n.");
   const [meanings, setMeanings] = useState<MeaningDraft[]>([createMeaning()]);
   // Null means the default set.
-  const [setId, setSetId] = useState<number | null>(null);
+  const [setId, setSetId] = useState<number | null>(initialSetId);
   const [newSetName, setNewSetName] = useState<string | null>(null);
   const [isCreatingSet, setIsCreatingSet] = useState(false);
   const [setError, setSetError] = useState<string | null>(null);
@@ -443,6 +492,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       fileInputRef.current.value = "";
     }
   };
+
+  useEffect(() => {
+    if (isOpen) setSetId(initialSetId);
+  }, [isOpen, initialSetId]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -580,6 +633,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       {
         ...(prev[0] ?? createMeaning()),
         definition: result.definition || tw.form.fallbackDefinition(result.headword),
+        // Whatever is here was written for another word.
+        meaningVi: "",
         // Leave it blank when there is no example — blank is what surfaces the AI button.
         examples: [result.example],
       },
@@ -876,9 +931,13 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     );
   };
 
-  const handleMeaningDefinitionChange = (meaningId: string, value: string) => {
+  const handleMeaningChange = (
+    meaningId: string,
+    field: "definition" | "meaningVi",
+    value: string,
+  ) => {
     setMeanings((prev) =>
-      prev.map((m) => (m.id === meaningId ? { ...m, definition: value } : m)),
+      prev.map((m) => (m.id === meaningId ? { ...m, [field]: value } : m)),
     );
   };
 
@@ -1010,6 +1069,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       .map((m) => ({
         pos: pos || "n.",
         definition: m.definition.trim(),
+        meaningVi: m.meaningVi.trim() || undefined,
         example:
           m.examples
             .map((ex) => ex.trim())
@@ -1023,6 +1083,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       ipa: ipa.trim(),
       pos: pos || "n.",
       definition: firstDefinition,
+      meaningVi: wordMeanings[0]?.meaningVi,
       example: firstExample || "",
       translation: tw.form.fallbackTranslation(word.trim()),
       meanings: wordMeanings,
@@ -1044,6 +1105,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           .find((ex) => !isPlaceholderExample(ex, word));
         return {
           definition: m.definition.trim(),
+          meaningVi: m.meaningVi.trim(),
           partOfSpeech: pos,
           ...(example ? { example } : {}),
         };
@@ -1139,22 +1201,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           "tu vung",
           "english",
         ]);
-        // One meaning column. The Vietnamese-side aliases are kept so a sheet
-        // filled in from an older template — which had a separate "Nghĩa tiếng
-        // Việt" column — still imports.
-        const defVal = getRowVal(row, [
-          "definition",
-          "nghĩa của từ",
-          "định nghĩa",
-          "dịnh nghĩa",
-          "dinh nghia",
-          "nghĩa tiếng việt",
-          "nghĩa",
-          "nghia",
-          "meaning",
-          "vietnamese",
-          "diễn giải",
-        ]);
+        const { definition: defVal, meaningVi } = getRowMeanings(row);
         const ipaVal = getRowVal(row, ["ipa", "phiên âm", "phien am"]);
         const posVal = getRowVal(row, [
           "pos",
@@ -1211,6 +1258,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           raw: row,
           word: wordVal.toLowerCase(),
           definition: defVal,
+          meaningVi,
           ipa: ipaVal,
           pos: posVal || "n.",
           example: exVal || "",
@@ -1259,6 +1307,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       id: `custom_import_${Date.now()}_${index}_${Math.random().toString(36).substring(2, 5)}`,
       word: r.word,
       definition: r.definition,
+      meaningVi: r.meaningVi || undefined,
       ipa: r.ipa,
       pos: r.pos,
       example: r.example,
@@ -1302,6 +1351,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               // gets written to the backend's `definition` column so it
               // round-trips. The example's translation has no backend slot.
               definition: r.definition,
+              meaningVi: r.meaningVi,
               partOfSpeech: r.pos,
               ...(r.example.trim() ? { example: r.example.trim() } : {}),
             },
@@ -1718,12 +1768,27 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       required={mIndex === 0}
                       value={meaning.definition}
                       onChange={(e) =>
-                        handleMeaningDefinitionChange(
+                        handleMeaningChange(
                           meaning.id,
+                          "definition",
                           e.target.value,
                         )
                       }
                       placeholder={tw.form.definitionPlaceholder}
+                      className="w-full px-3 py-2 rounded-lg border-clay border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <input
+                      type="text"
+                      value={meaning.meaningVi}
+                      onChange={(e) =>
+                        handleMeaningChange(
+                          meaning.id,
+                          "meaningVi",
+                          e.target.value,
+                        )
+                      }
+                      aria-label={tw.form.meaningViLabel}
+                      placeholder={tw.form.meaningViPlaceholder}
                       className="w-full px-3 py-2 rounded-lg border-clay border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
 
@@ -2058,9 +2123,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                       <span className="font-semibold">{tw.excel.exportNote.status}</span>{" "}
                       {tw.excel.exportNote.and}{" "}
                       <span className="font-semibold">{tw.excel.exportNote.added}</span>{" "}
-                      {tw.excel.exportNote.p3}{" "}
-                      <span className="font-semibold">{tw.excel.exportNote.oldColumn}</span>
-                      {tw.excel.exportNote.p4}
+                      {tw.excel.exportNote.p3}
                     </p>
                   </div>
                 </div>
@@ -2187,9 +2250,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                               )}
                             </td>
                             <td className="py-2 px-3 font-medium">
-                              {row.definition || (
+                              {shownMeaning(row).large || (
                                 <span className="text-red-500 italic">
                                   {tw.excel.empty}
+                                </span>
+                              )}
+                              {shownMeaning(row).small && (
+                                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                                  {shownMeaning(row).small}
                                 </span>
                               )}
                             </td>

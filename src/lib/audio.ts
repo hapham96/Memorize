@@ -40,6 +40,15 @@ export function speakWord(text: string, lang = 'en-US', rate = 0.85): SpeechSynt
   return utterance;
 }
 
+/** The word's recording, or speech when it has none or will not load. */
+export function playWord(headword: string, audioUrl?: string | null): void {
+  if (!audioUrl) {
+    speakWord(headword);
+    return;
+  }
+  void new Audio(audioUrl).play().catch(() => speakWord(headword));
+}
+
 // Synthesized UI Sound FX using Web Audio API
 class SoundEffectEngine {
   private ctx: AudioContext | null = null;

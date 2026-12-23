@@ -7,7 +7,7 @@ import { Word } from '@/types';
 import { ReviewQuality } from '@/types/word';
 import { speakWord, soundFX } from '@/lib/audio';
 import { vibrate } from '@/lib/celebrate';
-import { getWordMeanings } from '@/lib/word';
+import { getWordMeanings, shownMeaning } from '@/lib/word';
 import { MascotReaction } from '@/components/mascot/MascotReaction';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
 import { tNow, useT } from '@/i18n';
@@ -20,12 +20,7 @@ interface FlashcardQuizProps {
   onClose: () => void;
   /** The last card was rated — not called when the run is left early. */
   onFinish?: () => void;
-  /** A new account's first run: the first cards say what to do with them. */
-  isFirstRun?: boolean;
 }
-
-/** How many cards of a first run carry the how-to lines. */
-const COACHED_CARDS = 3;
 
 export type FlashcardRatingId = 'forgot' | 'unsure' | 'remembered';
 
@@ -94,7 +89,6 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   onRateWord,
   onClose,
   onFinish,
-  isFirstRun = false,
 }) => {
   const t = useT();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -124,7 +118,6 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   }, []);
 
   const currentWord = words[currentIndex] || words[0];
-  const isCoached = isFirstRun && currentIndex < COACHED_CARDS;
   const isFavorite = favorites.includes(currentWord?.id);
 
   // A word can hold several senses, each with its own part of speech; the card
@@ -138,6 +131,7 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
   // otherwise point past the end for a word with fewer senses.
   const safeMeaningIndex = Math.min(meaningIndex, Math.max(meanings.length - 1, 0));
   const currentMeaning = meanings[safeMeaningIndex];
+  const shown = shownMeaning(currentMeaning);
 
   // Every new card starts on its primary sense.
   useEffect(() => {
@@ -411,8 +405,13 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
                       </span>
                     )}
                     <h3 className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400">
-                      {currentMeaning?.definition || currentWord.definition}
+                      {shown.large}
                     </h3>
+                    {shown.small && (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {shown.small}
+                      </p>
+                    )}
                     {currentMeaning?.example && (
                       <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border-blue-100">
                         <span className="font-bold">{t.quiz.example}</span>{" "}
@@ -484,11 +483,6 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
       {/* Bottom Action Controls */}
       {!isFlipped ? (
         <div className="space-y-2 pt-2">
-          {isCoached && (
-            <p className="text-center text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-              {t.quiz.coachFront}
-            </p>
-          )}
           <button
             onClick={handleFlip}
             className="w-full py-4 rounded-2xl bg-blue-600 border-clay border-blue-400 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-clay-lg active:scale-[0.97] active:shadow-clay-inset transition-all flex items-center justify-center gap-2"
@@ -503,11 +497,6 @@ export const FlashcardQuiz: React.FC<FlashcardQuizProps> = ({
           <div className="text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
             {t.quiz.howWell}
             {hasManyMeanings && t.quiz.appliesToAll(meanings.length)}
-            {isCoached && (
-              <span className="block mt-0.5 font-medium text-blue-700 dark:text-blue-300">
-                {t.quiz.coachRate}
-              </span>
-            )}
           </div>
           <div className="grid grid-cols-3 gap-2">
             {FLASHCARD_RATINGS.map(({ quality, id, className }, index) => (

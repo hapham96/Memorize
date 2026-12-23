@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { SRSState, Word } from '@/types';
 import { ModalPortal } from '../layout/ModalPortal';
-import { getWordMeanings } from '@/lib/word';
+import { getWordMeanings, shownMeaning } from '@/lib/word';
 import { ApiError } from '@/lib/api/client';
 import {
   deleteUserWord,
@@ -154,7 +154,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const [slideDirection, setSlideDirection] = useState(1);
   const [wordDirection, setWordDirection] = useState(0);
   const [mode, setMode] = useState<DetailMode>('view');
-  const [form, setForm] = useState({ definition: '', pos: '', example: '' });
+  const [form, setForm] = useState({ definition: '', meaningVi: '', pos: '', example: '' });
   // True while a request is open — the panel stays up, its buttons locked, so a
   // second click cannot send the same deletion twice.
   const [isBusy, setIsBusy] = useState(false);
@@ -178,6 +178,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const hasManyMeanings = meanings.length > 1;
   const safeMeaningIndex = Math.min(meaningIndex, Math.max(meanings.length - 1, 0));
   const currentMeaning = meanings[safeMeaningIndex];
+  const shown = shownMeaning(currentMeaning);
   // `examples` only exists on words mapped from a backend response; a sense
   // rebuilt from the flat fields still has its single example.
   const examples =
@@ -281,6 +282,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     soundFX.playPop();
     setForm({
       definition: currentMeaning.definition,
+      meaningVi: currentMeaning.meaningVi ?? '',
       pos: currentMeaning.pos,
       example: currentMeaning.example,
     });
@@ -315,6 +317,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     try {
       const updated = await updateWordDefinition(word, definitionId, {
         definition,
+        meaningVi: form.meaningVi.trim(),
         // Written back in the backend's own spelling, not the app's `n.`/`v.`.
         partOfSpeech: expandPos(form.pos),
         example: form.example.trim(),
@@ -532,6 +535,21 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   </div>
 
                   <div>
+                    <label className={LABEL_CLASS} htmlFor="word-meaning-vi">
+                      {d.meaningViLabel}
+                    </label>
+                    <input
+                      id="word-meaning-vi"
+                      type="text"
+                      value={form.meaningVi}
+                      disabled={isBusy}
+                      onChange={(e) => setForm((f) => ({ ...f, meaningVi: e.target.value }))}
+                      placeholder={d.meaningViPlaceholder}
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+
+                  <div>
                     <label className={LABEL_CLASS} htmlFor="word-pos">
                       {d.posLabel}
                     </label>
@@ -660,8 +678,13 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                         >
                           <div className="text-center space-y-2">
                             <h3 className="text-xl md:text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                              {currentMeaning?.definition || "—"}
+                              {shown.large || "—"}
                             </h3>
+                            {shown.small && (
+                              <p className="text-sm text-slate-500 dark:text-slate-400">
+                                {shown.small}
+                              </p>
+                            )}
                             {currentMeaning?.pos && (
                               <span className="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 border-2 border-purple-200 dark:border-purple-900">
                                 {currentMeaning.pos}

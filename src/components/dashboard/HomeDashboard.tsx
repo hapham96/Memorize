@@ -20,6 +20,7 @@ import { soundFX } from '@/lib/audio';
 import { burstConfetti, vietnamDay } from '@/lib/celebrate';
 import { hasCelebrated, markCelebrated } from '@/lib/storage';
 import { ReminderRow } from '@/components/dashboard/ReminderRow';
+import { LessonHome, LessonHomeCard } from '@/components/lesson/LessonHomeCard';
 import type { ReminderRowKind } from '@/lib/notification-prompt';
 import { useT } from '@/i18n';
 
@@ -32,6 +33,8 @@ const DAYLIGHT_GLOW: Record<string, string> = {
 };
 
 interface HomeDashboardProps {
+  /** Set for a learner on the Daily Lesson, whose card replaces the button. */
+  lesson: LessonHome | null;
   progress: UserProgress;
   /**
    * `GET /stats/summary` for this account, or null while it has not answered.
@@ -65,6 +68,7 @@ interface HomeDashboardProps {
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
+  lesson,
   progress,
   summary = null,
   learning,
@@ -125,7 +129,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   // The goal filled: confetti and a "ting" once per day per account, timed to
   // land as the bar finishes filling. Needs the server's count — the 0 shown
   // before it answers must not count as anything.
-  const goalReached = summary !== null && goalPercentage >= 100;
+  const goalReached = !lesson && summary !== null && goalPercentage >= 100;
   useEffect(() => {
     if (!goalReached) return;
     const today = vietnamDay();
@@ -178,7 +182,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-8 py-5 pb-28 lg:pb-8 animate-fadeIn">
       {/* A readable column: full-width cards stretch thin on a desktop pane. */}
       <div className="mx-auto w-full max-w-2xl space-y-4">
-      {/* Today: Memo's line, the one main action (see `main`) and the daily goal. */}
+      {lesson ? (
+        <LessonHomeCard {...lesson} />
+      ) : (
+      /* Today: Memo's line, the one main action (see `main`) and the daily goal. */
       <section className="relative isolate overflow-hidden bg-white dark:bg-slate-800 rounded-[28px] p-5 border-clay border-blue-200 dark:border-slate-700 shadow-clay space-y-4">
         <div
           aria-hidden="true"
@@ -300,6 +307,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {reminderRow && (
         <ReminderRow
@@ -311,7 +319,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       )}
 
       {/* The main button already adds a word while there are none. */}
-      {!hasNoWords && (
+      {!lesson && !hasNoWords && (
         <button
           type="button"
           onClick={() => {

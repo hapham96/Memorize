@@ -50,6 +50,8 @@ export type ProfileResponse = {
   hasPassword?: boolean;
   /** When the account locks unless its email is confirmed; null if never. */
   emailVerifyDeadline?: string | null;
+  /** False hides Battle, Memory chain and Diglot Weave until the User first comes back. */
+  showExtras?: boolean;
 };
 
 /** PATCH /users/name — the only endpoint that writes the display name back. */
@@ -74,6 +76,8 @@ export type AuthSession = {
   /** False only when the server says the account has no password yet. */
   hasPassword?: boolean;
   emailVerifyDeadline?: string | null;
+  /** False hides Battle, Memory chain and Diglot Weave until the User first comes back. */
+  showExtras?: boolean;
   /** Epoch ms from the JWT `exp` claim, or null when the token carries none. */
   expiresAt: number | null;
 };

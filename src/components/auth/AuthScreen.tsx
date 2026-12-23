@@ -5,6 +5,7 @@ import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, Eye, EyeOff } from 
 import { login, loginWithGoogle, register, MIN_PASSWORD_LENGTH } from '@/lib/api/auth-client';
 import { ApiError } from '@/lib/api/client';
 import { setAnalyticsUser, trackEvent } from '@/lib/analytics';
+import { loadTrial } from '@/lib/trial';
 import { AuthSession } from '@/types/auth';
 import { Mascot } from '@/components/mascot/Mascot';
 import { GOOGLE_CLIENT_ID, GoogleSignInButton } from './GoogleSignInButton';
@@ -21,7 +22,7 @@ interface AuthScreenProps {
    * `displayName` is what the user typed at registration, empty on sign-in and
    * whenever the field was left blank; the account's own name comes from the
    * session instead. `isNewAccount` is true only for `/auth/register`, which is
-   * what triggers the one-time CEFR level question.
+   * what triggers the one-time grade question.
    */
   onLoginSuccess: (
     session: AuthSession,
@@ -150,7 +151,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       }
       // `user_id` first, so the sign-in itself is attributed to the account.
       setAnalyticsUser(session.userId);
-      trackEvent(isRegister ? 'sign_up' : 'login', { method: 'password' });
+      trackEvent(isRegister ? 'sign_up' : 'login', {
+        method: 'password',
+        ...(isRegister && loadTrial() ? { after_trial: true } : {}),
+      });
       onLoginSuccess(session, typedName(), isRegister);
     } catch (err) {
       showAuthError(err);
@@ -178,7 +182,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     try {
       const { session, isNewAccount, passwordRemoved } = await loginWithGoogle(idToken);
       setAnalyticsUser(session.userId);
-      trackEvent(isNewAccount ? 'sign_up' : 'login', { method: 'google' });
+      trackEvent(isNewAccount ? 'sign_up' : 'login', {
+        method: 'google',
+        ...(isNewAccount && loadTrial() ? { after_trial: true } : {}),
+      });
       // No typed name: the account's name comes from Google via `/users/profile`.
       onLoginSuccess(session, '', isNewAccount, passwordRemoved);
     } catch (err) {

@@ -128,6 +128,7 @@ export async function updateWordDefinition(
 
   const updated = updateWordMeaning(word, definitionId, {
     definition: body.definition,
+    meaningVi: trimmed(body.meaningVi),
     pos: normalizePos(body.partOfSpeech) ?? "",
     example: body.example,
   });
@@ -228,6 +229,7 @@ function mapBackendDefinitionsToMeanings(
       definitionId: definition.id,
       pos: normalizePos(definition.partOfSpeech) ?? "",
       definition: text,
+      meaningVi: trimmed(definition.meaningVi),
       example: example ?? "",
       translation: "",
       ...(example ? { examples: [example] } : {}),
@@ -269,6 +271,7 @@ export function mapBackendWordToWord(
     // The meaning shown on the back of the card. The app writes what the user
     // typed into the backend's `definition`, so it round-trips.
     definition: meaning ?? fallback?.definition,
+    meaningVi: meaning ? trimmed(primary?.meaningVi) : fallback?.meaningVi,
     example: trimmed(primary?.example) ?? fallback?.example ?? "",
     translation: fallback?.translation ?? tNow().addWord.form.fallbackTranslation(headword),
     meanings: meanings.length > 0 ? meanings : fallback?.meanings,
@@ -409,6 +412,7 @@ export function resolveWordForUserWord(
     ipa: trimmed(dueRow.ipaPronunciation) ?? local?.ipa ?? "",
     pos: normalizePos(primary?.partOfSpeech) ?? local?.pos ?? "n.",
     definition: trimmed(primary?.definition) ?? local?.definition,
+    meaningVi: trimmed(primary?.definition) ? trimmed(primary?.meaningVi) : local?.meaningVi,
     example: trimmed(primary?.example) ?? local?.example ?? "",
     translation: local?.translation ?? tNow().addWord.form.fallbackTranslation(dueRow.headword),
     // Only the DUE meanings — a word with 3 senses but 1 due today shows (and

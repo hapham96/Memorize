@@ -25,7 +25,7 @@ Page views come from GA's enhanced measurement (history changes). Events are kep
 
 ### Public landing at `/`, the app at `/app`
 
-[src/app/page.tsx](src/app/page.tsx) is a **server-rendered landing page** — the only page search engines index. It carries the SEO content (hero, features, FAQ mirrored into JSON-LD) and every CTA links to `/app`. `SignedInRedirect` forwards a signed-in visitor (session in localStorage, so only after hydration) and any legacy `/?battle=CODE` invite to `/app`, query string included.
+[src/app/page.tsx](src/app/page.tsx) is a **server-rendered landing page** — the only page search engines index. It carries the Trial Lesson in its hero, the SEO content (features, FAQ mirrored into JSON-LD) and every CTA links to `/app`. `SignedInRedirect` forwards a signed-in visitor (session in localStorage, so only after hydration) and any legacy `/?battle=CODE` invite to `/app`, query string included.
 
 SEO plumbing: site constants (production origin `https://memoraise.pro.vn`; the app itself stays at `https://app.memoraise.pro.vn/app`, title, description) live in [src/lib/site.ts](src/lib/site.ts); `layout.tsx` sets `metadataBase`, Open Graph and the title template; `robots.ts`, `sitemap.ts` and `opengraph-image.tsx` sit next to it. [src/app/app/layout.tsx](src/app/app/layout.tsx) marks `/app` `noindex, follow` — it is **not** disallowed in robots.txt, since a blocked page's `noindex` is never seen. New public pages go into `sitemap.ts`.
 
@@ -35,9 +35,20 @@ The entire app is one client component: [src/app/app/page.tsx](src/app/app/page.
 
 - `session` is `null` → early return renders onboarding or the auth screen (`authView`); **nothing below is reachable signed out**
 - `isQueueRun` → the home button's flashcard run; `practiceSitting` → a Free Practice sitting; both are early returns
+- `lessonEntry` → the Daily Lesson screens (`LessonFlow`), also an early return
 - `activeTab` (`home | learn | stats | profile`; `learn` is the "Luyện tập" tab) → renders the corresponding dashboard
 
 All persistent app state (`allWords`, `userProgress`, `srsMap`, `settings`) is owned by `page.tsx` and threaded to children as props. There is no Context, reducer, or store — new shared state goes in `page.tsx` and gets passed down.
+
+### Daily Lesson
+
+What a new account does each day, and an older one once it picks a grade in Cá nhân ("Đang học"). `GET /lessons/today` drives everything: the server picks every question and grades it, and 409 or 410 means "ask for today's again". `todayLesson.grade` set → Home shows `LessonHomeCard` in place of the run button (`hasPlan`, remembered per account in localStorage so Home does not flash the other button). An account with no grade is asked for it only while `session.showExtras === false`, which older accounts never are.
+
+[src/components/lesson/](src/components/lesson/): `LessonFlow` goes grade → theme (lớp 10) or `StudyAimModal` ("Khác") → `LessonScreen` → `LessonEnd`. `LessonQuestionView` only draws a question and takes its strings as a prop, because the Trial Lesson on the landing page uses it too.
+
+The **Trial Lesson** ([TrialLesson.tsx](src/components/landing/TrialLesson.tsx)) grades in the page, with the server's rules (a missed word returns after three others). Its result waits in a cookie on the parent domain ([src/lib/trial.ts](src/lib/trial.ts)), since the landing page and the app are different origins; the account created next claims it once, and signing in to an existing account drops it.
+
+Never name a textbook, a unit or SGK in any of these strings.
 
 ### Persistence: localStorage, hydration-safe
 
@@ -70,7 +81,7 @@ What is due is read off the **cached word library** (see below), which costs a l
 
 **The home screen has one main button for new and old words together.** `GET /reviews/queue` ([review-queue-client](src/lib/api/review-queue-client.ts)) returns every due word of any phase; the button reads "Học N từ hôm nay" and every rating goes to `/reviews/queue/:userWordId`. `countQueue` only splits the number for the line under it ("từ mới" / "từ ôn lại"). One run holds at most `RUN_SIZE` (20) words, picked by `nextRun`: to review, then part-learnt, then new. Free Practice never takes a word whose graduated meaning is due (`choices.reviewDueIds`): the tab hides it and links to this run instead. With nothing due it reads "Luyện thêm" (opens the Luyện tập tab), or "Thêm từ mới" for an account with no words. `BottomNav` still shows no badge.
 
-Notifications: the app never raises a system `Notification` itself (the server sends the pushes: a Review Reminder from 19:00 plus a Streak warning at 20:00); it has no in-app reminder either (the home button already says what is due), and asks for permission through `NotificationPrompt` after a finished run, or one left with at least 3 words graded (at most twice, 3 days apart); an iOS browser tab gets 3 add-to-home-screen steps instead, and the iOS home-screen app also asks on opening or signing in to an existing account (never right after sign-up, which has the Study Aim question); after the first popup the home screen also shows a dismissible "Bật nhắc" row while the browser is undecided. A new account's first minutes are one guided path: the Study Aim question opens as a welcome screen (`StudyAimModal isWelcome`: aim, level and daily goal), then `StartLearningModal` asks how to begin — a **Topic Set** (`src/data/starterTopics.ts`, 8 basic words each, added by `addStarterTopic` via `POST /words/bulk` into a vocabulary set named after the topic; suggestions only, nothing enters an account unpicked), the Suggested Words, or the learner's own words (opens `AddWordModal`). The first two go straight into the first run, whose first cards carry how-to lines (`FlashcardQuiz isFirstRun`); finishing it shows `FirstRunResultModal` (ratings and the next review day), and the notification ask waits until that closes. Suggested Words (`GET`/`POST /starter-words`, `StarterWordsModal`) are picked there at sign-up, and again later from a home button shown whenever the list still has words the account lacks (a full-width secondary under the run button while words are due, beside "Luyện thêm" once nothing is). Xu (`GET /wallet`) is hidden whenever the server says `enabled: false`.
+Notifications: the app never raises a system `Notification` itself (the server sends the pushes: a Review Reminder from 19:00 plus a Streak warning at 20:00); it has no in-app reminder either (the home button already says what is due), and asks for permission through `NotificationPrompt` after a finished run, or one left with at least 3 words graded (at most twice, 3 days apart); an iOS browser tab gets 3 add-to-home-screen steps instead, and the iOS home-screen app also asks on opening or signing in to an existing account (never right after sign-up, which has the grade question); after the first popup the home screen also shows a dismissible "Bật nhắc" row while the browser is undecided. In a Daily Lesson the question comes after the third finished word of an account's first lesson, and the iOS steps after its end screen. Suggested Words (`GET`/`POST /starter-words`, `StarterWordsModal`) are for accounts without a Daily Lesson: a home button shown whenever the list still has words the account lacks (a full-width secondary under the run button while words are due, beside "Luyện thêm" once nothing is). Xu (`GET /wallet`) is hidden whenever the server says `enabled: false`.
 
 ### Failures are enveloped; successes are not
 
