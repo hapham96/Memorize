@@ -5,12 +5,12 @@ import {
   BellRing,
   Brain,
   FileSpreadsheet,
-  Flame,
   Layers,
   Swords,
   Volume2,
 } from 'lucide-react';
 import { InAppBrowserBar } from '@/components/auth/InAppBrowserBar';
+import { TrialLesson } from '@/components/landing/TrialLesson';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
 import {
   APP_URL,
@@ -183,21 +183,19 @@ export default function LandingPage() {
       </div>
 
       <main className="max-w-5xl mx-auto px-4 pb-16">
-        {/* Hero */}
-        <section className="py-12 md:py-20 text-center">
-          <p className="inline-flex items-center gap-1.5 glass rounded-full text-slate-900 text-sm font-semibold px-3 py-1 mb-5">
-            <Flame className="w-4 h-4 text-clay-cta" aria-hidden />
-            Chỉ 5 phút mỗi ngày
-          </p>
-          <h1 className="font-display font-extrabold text-4xl md:text-6xl leading-tight text-slate-900 mb-5">
-            Học từ vựng tiếng Anh
-            <br className="hidden sm:block" /> <span className="text-blue-600">nhớ lâu, không học vẹt</span>
+        {/* Hero: the Trial Lesson itself, right under the headline on a phone. */}
+        <section className="py-8 md:py-16 grid gap-x-10 gap-y-6 md:grid-cols-2 md:grid-rows-[1fr_auto_auto_1fr]">
+          <h1 className="md:row-start-2 font-display font-extrabold text-3xl md:text-5xl leading-tight text-slate-900 text-center md:text-left">
+            Học từ vựng tiếng Anh <span className="text-blue-600">nhớ lâu, không học vẹt</span>
           </h1>
-          <p className="max-w-2xl mx-auto text-lg text-slate-600 mb-8">
-            Memoraise kết hợp flashcard, quiz và phương pháp <strong>lặp lại ngắt quãng (SRS)</strong> để
-            nhắc bạn ôn đúng từ, đúng lúc — trước khi bạn kịp quên.
+          <div className="w-full max-w-md mx-auto md:col-start-2 md:row-start-1 md:row-span-4">
+            <TrialLesson />
+          </div>
+          <p className="md:row-start-3 text-lg text-slate-600 text-center md:text-left">
+            Học thử 5 từ ngay tại đây, chưa cần tài khoản. Memoraise dùng flashcard, quiz và phương pháp{' '}
+            <strong>lặp lại ngắt quãng (SRS)</strong> để nhắc bạn ôn đúng từ, đúng lúc, trước khi bạn kịp
+            quên.
           </p>
-          <CtaButton>Bắt đầu học ngay</CtaButton>
         </section>
 
         {/* Features */}

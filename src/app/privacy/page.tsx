@@ -62,7 +62,7 @@ const SECTIONS: { id?: string; title: string; intro?: string; items: string[] }[
   {
     title: 'Lưu trữ trên thiết bị',
     items: [
-      'Ứng dụng dùng bộ nhớ cục bộ của trình duyệt để giữ phiên đăng nhập, cài đặt và tiến độ học. Một cookie nhớ mã liên kết bạn đã bấm trong 30 ngày. Google Analytics có thể đặt cookie. Bạn có thể xóa trong cài đặt trình duyệt.',
+      'Ứng dụng dùng bộ nhớ cục bộ của trình duyệt để giữ phiên đăng nhập, cài đặt và tiến độ học. Một cookie nhớ mã liên kết bạn đã bấm và một cookie nhớ các từ bạn học thử khi chưa có tài khoản, mỗi cookie giữ 30 ngày. Google Analytics có thể đặt cookie. Bạn có thể xóa trong cài đặt trình duyệt.',
     ],
   },
   {
