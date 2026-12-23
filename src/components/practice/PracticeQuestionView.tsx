@@ -8,7 +8,7 @@ import {
   PracticeQuestion,
   PracticeQuestionWord,
 } from '@/types/practice';
-import { speakWord, soundFX } from '@/lib/audio';
+import { playWord, soundFX } from '@/lib/audio';
 import { shownMeaning } from '@/lib/word';
 import { FLASHCARD_RATINGS } from '@/components/quiz/FlashcardQuiz';
 import { isTypingOrShortcut, KeyHint, RATING_KEYS } from '@/components/quiz/KeyHint';
@@ -42,15 +42,6 @@ const wrongChoice =
   'bg-red-50 dark:bg-red-950/50 border-red-500 text-red-600 dark:text-red-300';
 const choiceClass = 'w-full p-3 rounded-2xl border-clay font-semibold transition-all';
 
-function playWord(word: PracticeQuestionWord) {
-  if (!word.audioUrl) {
-    speakWord(word.headword);
-    return;
-  }
-  // A recording that will not load still has to be heard.
-  void new Audio(word.audioUrl).play().catch(() => speakWord(word.headword));
-}
-
 const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = ({
   word,
   large,
@@ -59,7 +50,7 @@ const SpeakButton: React.FC<{ word: PracticeQuestionWord; large?: boolean }> = (
   return (
     <button
       type="button"
-      onClick={() => playWord(word)}
+      onClick={() => playWord(word.headword, word.audioUrl)}
       aria-label={tq.listen}
       className={`rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center ${large ? 'p-6' : 'p-2.5'}`}
     >
@@ -376,7 +367,7 @@ const Typed: React.FC<PracticeQuestionViewProps> = ({
   const meaning = word.definitions[0];
   const result = results[word.userWordId];
   const hint = question.mode === 'typing' ? typingHint(word.correctAnswer ?? '') : null;
-  const play = useCallback(() => playWord(word), [word]);
+  const play = useCallback(() => playWord(word.headword, word.audioUrl), [word]);
 
   useEffect(() => {
     if (question.mode !== 'listening') return;

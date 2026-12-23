@@ -39,19 +39,15 @@ import { WordLibrarySection } from '@/components/profile/WordLibrarySection';
 import { LibraryScreen } from '@/components/profile/LibraryScreen';
 import { recordGrowthSnapshot } from '@/lib/growth';
 import { StarterWordsModal } from '@/components/auth/StarterWordsModal';
-import { StartLearningModal } from '@/components/auth/StartLearningModal';
-import {
-  FirstRunResult,
-  FirstRunResultModal,
-  summariseNextReview,
-} from '@/components/quiz/FirstRunResultModal';
-import type { StarterTopic } from '@/data/starterTopics';
+import { LessonEntry, LessonFlow } from '@/components/lesson/LessonFlow';
+import { fetchClassSet, fetchTodayLesson } from '@/lib/api/lesson-client';
+import { clearTrial, loadTrial } from '@/lib/trial';
+import { TodayLesson } from '@/types/lesson';
 import {
   getReviewQueue,
   needsReview,
   fetchStarterWords,
   giveStarterWords,
-  addStarterTopic,
   countQueue,
   nextRun,
   StarterWord,
@@ -125,6 +121,8 @@ import {
   saveCustomWords,
   setStorageScope,
   clearScopedData,
+  hasLessonPlan,
+  saveHasLessonPlan,
   savePendingBattleCode,
   takePendingBattleCode,
   AppSettings,
@@ -159,6 +157,9 @@ import {
  * backend is a smaller problem than a token that outlives the sign-out.
  */
 const LOGOUT_UNSUBSCRIBE_TIMEOUT_MS = 3000;
+
+/** One Daily Lesson. */
+const NEW_ACCOUNT_DAILY_GOAL = 5;
 
 /** Which signed-out screen to show. The app itself is unreachable without a session. */
 type AuthView = 'onboarding' | 'login' | 'register';
@@ -200,32 +201,22 @@ export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isAddWordOpen, setIsAddWordOpen] = useState(false);
-  /**
-   * The one-time CEFR question. Opened by a successful registration only — a
-   * returning sign-in must not be interrogated again, whether or not the answer
-   * was ever given (it can be set any time from settings).
-   */
-  // 'signup' for a new account, 'more' when words are asked for later.
-  const [aimPicker, setAimPicker] = useState<'signup' | 'more' | null>(null);
-  // Set while a new account is in its first review, to report when it finishes.
-  const isFirstRunRef = useRef(false);
+  /** The aim and level question, before an account without them gets more words. */
+  const [isPickingAim, setIsPickingAim] = useState(false);
+  /** The Daily Lesson as last answered by the server. */
+  const [todayLesson, setTodayLesson] = useState<TodayLesson | null>(null);
+  const [lessonFailed, setLessonFailed] = useState(false);
+  /** The lesson screens are open, starting here. */
+  const [lessonEntry, setLessonEntry] = useState<LessonEntry | null>(null);
+  /** The lesson on screen: whether it is the account's first, and finished. */
+  const lessonRunRef = useRef({ id: '', isFirst: false, isFinished: false });
+  /** The set the add-word screen opens with; null for the default one. */
+  const [addWordSetId, setAddWordSetId] = useState<number | null>(null);
+  const [isOpeningClassWords, setIsOpeningClassWords] = useState(false);
   /** When this tab registered the account, for time-to-first-learning. */
   const signedUpAtRef = useRef<number | null>(null);
-  /** The first run's ratings and next review dates, for its result screen. */
-  const firstRunTallyRef = useRef({ remembered: 0, unsure: 0, forgot: 0, due: new Map<string, string>() });
-  /** Shown once after the first run; the notification ask waits for it. */
-  const [firstRunResult, setFirstRunResult] = useState<FirstRunResult | null>(null);
-  const isFirstRunResultPendingRef = useRef(false);
   /**
-   * After the welcome question: how a new account begins (a Topic Set, the
-   * Suggested Words, or its own words), with the aim and level just given.
-   */
-  const [startChooser, setStartChooser] = useState<{ level?: CEFRLevel; aim?: StudyAim } | null>(
-    null,
-  );
-  /**
-   * The app tour. A new account sees it right after the CEFR question; anyone
-   * can replay it from settings.
+   * The app tour, opened from settings.
    */
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   /** `GET /reviews/queue`, or null until it answers. */
@@ -250,7 +241,6 @@ export default function Home() {
     level?: CEFRLevel;
     aim?: StudyAim;
     words: StarterWord[];
-    isMore: boolean;
   } | null>(null);
   /** How many words the home screen can offer; null or 0 hides its button. */
   const [moreWordCount, setMoreWordCount] = useState<number | null>(null);
@@ -261,6 +251,9 @@ export default function Home() {
   const [userProgress, setUserProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
   const [srsMap, setSrsMap] = useState<Record<string, SRSData>>({});
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  /** The settings in force, for changes made after an await. */
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   // The UI language actually in force (the setting, or the browser's when unset).
   const locale = useLocale();
   const [vocabularySets, setVocabularySets] = useState<VocabularySet[]>([]);
@@ -440,6 +433,24 @@ export default function Home() {
     }
   }, []);
 
+  /** Failure keeps the last answer; an account on the Daily Lesson is told. */
+  const refreshLesson = useCallback(async () => {
+    const token = getCurrentSession()?.accessToken;
+    if (!token) return;
+
+    setLessonFailed(false);
+    try {
+      await Promise.allSettled(Array.from(pendingSubmitsRef.current));
+      const today = await fetchTodayLesson();
+      if (getCurrentSession()?.accessToken !== token) return;
+      setTodayLesson(today);
+      saveHasLessonPlan(today.grade !== null);
+    } catch (err) {
+      console.warn("Could not load today's lesson from API:", err);
+      if (getCurrentSession()?.accessToken === token) setLessonFailed(true);
+    }
+  }, []);
+
   const refreshWallet = useCallback(async () => {
     const token = getCurrentSession()?.accessToken;
     if (!token) return;
@@ -494,6 +505,9 @@ export default function Home() {
     setActivity(null);
     setReviewQueue(null);
     setReviewError(null);
+    setTodayLesson(null);
+    setLessonFailed(false);
+    setLessonEntry(null);
     setWallet(null);
     setLearning(activeSession ? loadLearningProgress() : null);
 
@@ -576,9 +590,8 @@ export default function Home() {
     setIsBattleOpen(false);
     setIsSettingsOpen(false);
     setIsAddWordOpen(false);
-    setAimPicker(null);
+    setIsPickingAim(false);
     setPasswordOffer(null);
-    isFirstRunRef.current = false;
     setIsGuideOpen(false);
     setIsAskingNotifications(false);
     setIsWalletOpen(false);
@@ -754,6 +767,8 @@ export default function Home() {
       void syncProfile(existingSession);
       void askOnHomeScreenOpen(settingsReady);
     } else {
+      // Straight to sign-up after a trial, which is what it was offered for.
+      if (loadTrial()) setAuthView('register');
       // An expired session never went through sign-out: stop its reminders.
       void dropBrowserSubscription().catch((e) => console.warn('Push cleanup failed:', e));
     }
@@ -799,6 +814,10 @@ export default function Home() {
     if (current && !showExtras && activeTab === 'learn') void syncProfile(current);
   }, [activeTab, showExtras]);
 
+  /** On the Daily Lesson. Until the server answers, as last seen on this device. */
+  const hasPlan = todayLesson ? todayLesson.grade !== null : isMounted && !!session && hasLessonPlan();
+  const isStudying = isQueueRun || !!practiceSitting || lessonEntry !== null;
+
   const queueCounts = useMemo(
     () => (reviewQueue === null ? null : countQueue(reviewQueue)),
     [reviewQueue],
@@ -812,7 +831,7 @@ export default function Home() {
   useEffect(() => {
     // Not cleared on a mere re-check, so the button does not blink away while
     // the fresh count is on its way.
-    if (!sessionUserId || activeTab !== 'home' || queueSize === null) {
+    if (!sessionUserId || hasPlan || activeTab !== 'home' || queueSize === null) {
       setMoreWordCount(null);
       return;
     }
@@ -830,7 +849,7 @@ export default function Home() {
     return () => {
       isStale = true;
     };
-  }, [sessionUserId, activeTab, queueSize, settings.studyAim, settings.cefrLevel]);
+  }, [sessionUserId, hasPlan, activeTab, queueSize, settings.studyAim, settings.cefrLevel]);
 
   // Everything derivable is recomputed here, so the UI can never render a
   // counter that drifted away from the SRS map, the XP total or the settings.
@@ -917,13 +936,6 @@ export default function Home() {
         quiz_type: 'study_queue',
         item_count: run.length,
       });
-      if (isFirstRunRef.current) {
-        firstRunTallyRef.current = { remembered: 0, unsure: 0, forgot: 0, due: new Map() };
-        trackEvent('first_session_start', {
-          item_count: run.length,
-          ...secondsSinceSignUp(),
-        });
-      }
     } catch (err) {
       console.error('API getReviewQueue error:', err);
       const message = tNow().app.errors.queueFailed;
@@ -940,8 +952,6 @@ export default function Home() {
     permission = notificationPermission,
   ) => {
     if (!enabled) return;
-    // The first run's result screen goes first; it asks when it closes.
-    if (isFirstRunResultPendingRef.current) return;
     reportUnsupportedBrowser(permission);
     if (shouldAskForNotifications(permission)) {
       setIsAskingMidSitting(false);
@@ -949,9 +959,9 @@ export default function Home() {
     }
   };
 
-  /** The third graded word of the first sitting: ask now, about those words. */
+  /** The third finished word of the first lesson: ask now, about those words. */
   const askMidFirstSitting = () => {
-    if (!isFirstRunRef.current || !settings.notifications) return;
+    if (!lessonRunRef.current.isFirst || !settings.notifications) return;
     if (gradedWordsRef.current.size !== GRADED_WORDS_TO_ASK) return;
     if (!shouldAskMidSitting(notificationPermission)) return;
     setIsAskingMidSitting(true);
@@ -979,32 +989,17 @@ export default function Home() {
     if (gradedWordsRef.current.size >= GRADED_WORDS_TO_ASK) maybeAskForNotifications();
   };
 
-  /** Called when any run is completed, not when it is abandoned. */
-  const handleSessionFinished = () => {
+  const celebrateRun = () => {
     unlockReminderRow();
     setIsRunCelebration(true);
     void burstConfetti('big');
     soundFX.playLevelUp();
     vibrate([20, 40, 20]);
-    if (isFirstRunRef.current) {
-      isFirstRunRef.current = false;
-      const tally = firstRunTallyRef.current;
-      trackEvent('first_session_complete', {
-        item_count: tally.remembered + tally.unsure + tally.forgot,
-        ...secondsSinceSignUp(),
-      });
-      // Wait for the server's schedules, which overwrite the local guesses.
-      isFirstRunResultPendingRef.current = true;
-      void Promise.allSettled(Array.from(pendingSubmitsRef.current)).then(() => {
-        setFirstRunResult({
-          remembered: tally.remembered,
-          unsure: tally.unsure,
-          forgot: tally.forgot,
-          nextReview: summariseNextReview(Array.from(tally.due.values())),
-        });
-      });
-      return;
-    }
+  };
+
+  /** Called when any run is completed, not when it is abandoned. */
+  const handleSessionFinished = () => {
+    celebrateRun();
     maybeAskForNotifications();
   };
 
@@ -1014,42 +1009,89 @@ export default function Home() {
       ? {}
       : { seconds_since_signup: Math.round((Date.now() - signedUpAtRef.current) / 1000) };
 
-  const closeFirstRunResult = () => {
-    setFirstRunResult(null);
-    isFirstRunResultPendingRef.current = false;
+  const lessonParams = ({ grade, topic, lesson }: TodayLesson) => ({
+    grade,
+    ...(topic ? { topic: topic.id } : {}),
+    item_count: (lesson?.reviewCount ?? 0) + (lesson?.newCount ?? 0),
+    ...secondsSinceSignUp(),
+  });
+
+  const handleLessonOpened = (today: TodayLesson) => {
+    const lesson = today.lesson!;
+    if (lessonRunRef.current.id === lesson.id) return;
+    gradedWordsRef.current.clear();
+    // The first one ever has nothing to review yet; `showExtras` turns true on
+    // the first return.
+    const isFirst = session?.showExtras === false && !lesson.extra && lesson.reviewCount === 0;
+    lessonRunRef.current = { id: lesson.id, isFirst, isFinished: false };
+    if (isFirst && !lesson.started) trackEvent('first_session_start', lessonParams(today));
+  };
+
+  const handleLessonWordFinished = (headword: string) => {
+    gradedWordsRef.current.add(headword);
+    askMidFirstSitting();
+  };
+
+  const handleLessonFinished = (today: TodayLesson) => {
+    lessonRunRef.current.isFinished = true;
+    celebrateRun();
+    if (lessonRunRef.current.isFirst) trackEvent('first_session_complete', lessonParams(today));
+  };
+
+  /** A finished trial is that account's first lesson. */
+  const handleTrialClaimed = () => {
+    trackEvent('trial_claimed');
+    lessonRunRef.current = { id: '', isFirst: true, isFinished: true };
+    unlockReminderRow();
+  };
+
+  /** The reminder questions that waited for the end of a lesson. */
+  const askAfterLesson = () => {
+    const { isFirst, isFinished } = lessonRunRef.current;
+    if (!isFinished) return;
+    lessonRunRef.current = { id: '', isFirst: false, isFinished: false };
     maybeAskForNotifications();
     // An iPhone/iPad tab cannot be asked: it gets the install steps, once.
-    if (shouldShowInstallScreenNow(detectDevice())) {
+    if (isFirst && shouldShowInstallScreenNow(detectDevice())) {
       markInstallScreenShown();
       setInstallScreenSource('first_sitting');
     }
   };
 
-  /**
-   * A new account picked a Topic Set: its words are added, then straight into
-   * the first run on them. If they cannot be added, the app tour explains how
-   * to add words instead, as for the Suggested Words.
-   */
-  const startWithTopic = async (topic: StarterTopic) => {
-    setStartChooser(null);
-    trackEvent('start_path_chosen', { path: 'topic', topic: topic.id });
-    setReviewError(null);
-    setIsStartingReview(true);
-    try {
-      const added = await addStarterTopic(topic);
-      if (!added) throw new Error('No topic word was added');
-      trackEvent('starter_words_received', { item_count: added, source: 'topic' });
-    } catch (err) {
-      console.error('API addStarterTopic error:', err);
-      setIsStartingReview(false);
-      setIsGuideOpen(true);
-      return;
-    }
+  const leaveLesson = () => {
+    setLessonEntry(null);
+    if (!lessonRunRef.current.isFinished && gradedWordsRef.current.size === 0) return;
+    invalidateUserWordLibrary();
     void hydrateFromApi(allWords);
+    // The first words also make the account's first sets.
     void hydrateVocabularySets(true);
     void refreshStats();
-    isFirstRunRef.current = true;
-    await startQueueReview();
+  };
+
+  /** Back to home. */
+  const closeLesson = () => {
+    leaveLesson();
+    if (lessonRunRef.current.isFinished) askAfterLesson();
+    else askIfEnoughGraded();
+  };
+
+  /** "Thêm từ của bài hôm nay": the add-word screen, on the set for them. */
+  const openClassWords = async () => {
+    setIsOpeningClassWords(true);
+    try {
+      const { id } = await fetchClassSet();
+      await hydrateVocabularySets(true);
+      setAddWordSetId(id);
+      leaveLesson();
+      setIsAddWordOpen(true);
+    } finally {
+      setIsOpeningClassWords(false);
+    }
+  };
+
+  const openAddWord = () => {
+    setAddWordSetId(null);
+    setIsAddWordOpen(true);
   };
 
   const closeNotificationPrompt = () => {
@@ -1058,18 +1100,14 @@ export default function Home() {
     setIsAskingMidSitting(false);
   };
 
-  /**
-   * Suggested Words to pick from: a new account's first run, or more later
-   * (`isMore`). If a new account can't get them, the app tour explains how to
-   * add words instead; a later request just says what happened on home.
-   */
-  const offerStarterWords = async (level?: CEFRLevel, aim?: StudyAim, isMore = false) => {
+  /** Suggested Words to pick from; home says so when there are none. */
+  const offerStarterWords = async (level?: CEFRLevel, aim?: StudyAim) => {
     setReviewError(null);
     setIsStartingReview(true);
     try {
       const words = await fetchStarterWords(level, aim);
       if (words.length) {
-        setStarterOffer({ level, aim, words, isMore });
+        setStarterOffer({ level, aim, words });
       } else {
         setMoreWordCount(0);
         setActiveTab('home');
@@ -1077,12 +1115,8 @@ export default function Home() {
       }
     } catch (err) {
       console.error('API fetchStarterWords error:', err);
-      if (isMore) {
-        setActiveTab('home');
-        setReviewError(tNow().app.errors.moreWordsFailed);
-      } else {
-        setIsGuideOpen(true);
-      }
+      setActiveTab('home');
+      setReviewError(tNow().app.errors.moreWordsFailed);
     } finally {
       setIsStartingReview(false);
     }
@@ -1092,10 +1126,10 @@ export default function Home() {
   const requestMoreWords = () => {
     trackEvent('more_words_click');
     if (!settings.studyAim) {
-      setAimPicker('more');
+      setIsPickingAim(true);
       return;
     }
-    void offerStarterWords(settings.cefrLevel ?? undefined, settings.studyAim, true);
+    void offerStarterWords(settings.cefrLevel ?? undefined, settings.studyAim);
   };
 
   /**
@@ -1103,7 +1137,7 @@ export default function Home() {
    * the unticked ones are remembered and the next ones offered.
    */
   const receiveStarterWords = async (
-    { level, aim, isMore }: { level?: CEFRLevel; aim?: StudyAim; isMore: boolean },
+    { level, aim }: { level?: CEFRLevel; aim?: StudyAim },
     headwords: string[],
     skipped: string[],
   ) => {
@@ -1112,36 +1146,27 @@ export default function Home() {
     try {
       await giveStarterWords(level, aim, headwords, skipped);
       if (headwords.length) {
-        trackEvent(isMore ? 'more_words_received' : 'starter_words_received', {
-          item_count: headwords.length,
-          ...(isMore ? {} : { source: 'suggested' }),
-        });
+        trackEvent('more_words_received', { item_count: headwords.length });
       }
     } catch (err) {
       console.error('API giveStarterWords error:', err);
       setIsStartingReview(false);
-      if (isMore) {
-        setActiveTab('home');
-        setReviewError(tNow().app.errors.moreWordsFailed);
-      } else {
-        setIsGuideOpen(true);
-      }
+      setActiveTab('home');
+      setReviewError(tNow().app.errors.moreWordsFailed);
       return;
     }
     if (!headwords.length) {
-      await offerStarterWords(level, aim, isMore);
+      await offerStarterWords(level, aim);
       return;
     }
     void hydrateFromApi(allWords);
     void hydrateVocabularySets(true);
     void refreshStats();
-    if (!isMore) isFirstRunRef.current = true;
     await startQueueReview();
   };
 
   const handleRateFlashcardWord = async (word: Word, rating: ReviewQuality) => {
     gradedWordsRef.current.add(word.id);
-    askMidFirstSitting();
     const currentSRS = srsMap[word.id] || {
       wordId: word.id,
       interval: 0,
@@ -1155,21 +1180,12 @@ export default function Home() {
     const updated = calculateNextSRS(currentSRS, rating);
     handleUpdateSRS(word.id, updated);
 
-    const tally = isFirstRunRef.current ? firstRunTallyRef.current : null;
-    if (tally) {
-      if (rating >= 5) tally.remembered += 1;
-      else if (rating >= 3) tally.unsure += 1;
-      else tally.forgot += 1;
-      tally.due.set(word.id, updated.nextReviewDate);
-    }
-
     try {
       // `word.id` is the queue row's `userWordId`, and this rating applies to
       // every due meaning bundled under it at once.
       const definitions = await trackSubmit(submitQueueWord(word.id, rating));
       const backendSRS = mapWordRatingToSRS(definitions);
       if (backendSRS) handleUpdateSRS(word.id, backendSRS);
-      if (tally && backendSRS) tally.due.set(word.id, backendSRS.nextReviewDate);
     } catch (err) {
       console.error('API submitQueueWord error:', err);
     }
@@ -1253,7 +1269,7 @@ export default function Home() {
     notificationPermission,
     isAskingNotifications,
     isRunCelebration,
-    firstRunResult,
+    lessonEntry,
     canInstallApp,
   ]);
 
@@ -1301,16 +1317,30 @@ export default function Home() {
   // the user lands back on that screen — a finished session or a review just
   // moved every number on it.
   useEffect(() => {
-    if (!isMounted || activeTab !== 'home' || isQueueRun || practiceSitting) return;
+    if (!isMounted || activeTab !== 'home' || isStudying) return;
     void refreshStats();
-  }, [activeTab, isQueueRun, practiceSitting, isMounted, refreshStats]);
+  }, [activeTab, isStudying, isMounted, refreshStats]);
 
   // The home button's count. Asked again on landing back on home, which is
   // also right after a run.
   useEffect(() => {
-    if (!isMounted || !session || activeTab !== 'home' || isQueueRun || practiceSitting) return;
+    if (!isMounted || !session || activeTab !== 'home' || isStudying) return;
     void refreshQueue();
-  }, [activeTab, isQueueRun, practiceSitting, isMounted, session, refreshQueue]);
+  }, [activeTab, isStudying, isMounted, session, refreshQueue]);
+
+  // Today's lesson; words from class change the next one.
+  useEffect(() => {
+    if (!isMounted || !sessionUserId || activeTab !== 'home' || isStudying || isAddWordOpen) return;
+    void refreshLesson();
+  }, [activeTab, isStudying, isAddWordOpen, isMounted, sessionUserId, refreshLesson]);
+
+  // Accounts older than the Daily Lesson keep their screens (`showExtras` is
+  // true for them); a new one that left before answering is asked again.
+  const mustAskGrade = todayLesson?.grade === null && session?.showExtras === false;
+  useEffect(() => {
+    if (mustAskGrade) setLessonEntry((entry) => entry ?? (loadTrial() ? 'claim' : 'grade'));
+    else if (hasPlan) clearTrial();
+  }, [mustAskGrade, hasPlan]);
 
   // Leaving the Luyện tập tab returns it to its menu. A chain screen is an
   // early return that keeps activeTab, so closing a chain still lands back
@@ -1329,16 +1359,16 @@ export default function Home() {
 
   // Studying earns xu and the AI buttons spend it.
   useEffect(() => {
-    if (!isMounted || isQueueRun || practiceSitting || isAddWordOpen) return;
+    if (!isMounted || isStudying || isAddWordOpen) return;
     void refreshWallet();
-  }, [activeTab, isQueueRun, practiceSitting, isAddWordOpen, isMounted, session, refreshWallet]);
+  }, [activeTab, isStudying, isAddWordOpen, isMounted, session, refreshWallet]);
 
   // XP and streak also move on other devices and in PDF Reader, and the header
   // shows them on every tab.
   useEffect(() => {
-    if (!isMounted || isQueueRun || practiceSitting) return;
+    if (!isMounted || isStudying) return;
     void refreshProgress();
-  }, [activeTab, isQueueRun, practiceSitting, isMounted, refreshProgress]);
+  }, [activeTab, isStudying, isMounted, refreshProgress]);
 
   const { pushStatus } = usePushSubscription({
     isReady: isMounted,
@@ -1351,14 +1381,16 @@ export default function Home() {
    * The single entry point for every settings change — the settings modal and
    * the CEFR question both come through here, so each one is stored locally and
    * mirrored to `PATCH /settings` without the callers having to know about it.
+   * Settles once the account has the change too, or could not be told.
    */
-  const handleUpdateSettings = (newSettings: Partial<AppSettings>) => {
-    const updated = { ...settings, ...newSettings };
+  const handleUpdateSettings = (newSettings: Partial<AppSettings>): Promise<void> => {
+    const updated = { ...settingsRef.current, ...newSettings };
+    settingsRef.current = updated;
     setSettings(updated);
     saveSettings(updated);
     applySettingsEffects(updated);
 
-    void pushSettingsToApi(updated);
+    return pushSettingsToApi(updated);
   };
 
   const handleResetProgress = () => {
@@ -1436,9 +1468,15 @@ export default function Home() {
             if (!isNewAccount) void askOnHomeScreenOpen(settingsReady);
             signedUpAtRef.current = isNewAccount ? Date.now() : null;
             setActiveTab('home');
-            // A brand-new account is asked what it is learning for once, on top
-            // of the home screen it just landed on.
-            setAimPicker(isNewAccount ? 'signup' : null);
+            if (isNewAccount) {
+              // Straight to the first question, or to the words of a trial.
+              setLessonEntry(loadTrial() ? 'claim' : 'grade');
+              // The lesson's size; the server would start it at 10.
+              void settingsReady.then(() => handleUpdateSettings({ dailyGoal: NEW_ACCOUNT_DAILY_GOAL }));
+            } else {
+              // A trial belongs to the account made after it.
+              clearTrial();
+            }
             // Only a Google sign-in can land on an account with no password.
             if (newSession.hasPassword === false && (isNewAccount || passwordRemoved)) {
               setPasswordOffer(passwordRemoved ? 'removed' : 'signup');
@@ -1521,13 +1559,36 @@ export default function Home() {
           favorites={userProgress.favorites}
           onToggleFavorite={handleToggleFavorite}
           onRateWord={handleRateFlashcardWord}
-          isFirstRun={isFirstRunRef.current}
           onClose={() => {
             askIfEnoughGraded();
-            isFirstRunRef.current = false;
             setIsQueueRun(false);
           }}
           onFinish={handleSessionFinished}
+        />
+        {notificationPrompt}
+      </MobileContainer>
+    );
+  }
+
+  if (lessonEntry) {
+    return (
+      <MobileContainer>
+        <LessonFlow
+          entry={lessonEntry}
+          canLeave={hasPlan || session.showExtras !== false}
+          needsAim={!settings.studyAim}
+          onSaveAim={(studyAim, cefrLevel) => handleUpdateSettings({ studyAim, cefrLevel })}
+          track={trackSubmit}
+          onToday={(today) => {
+            setTodayLesson(today);
+            saveHasLessonPlan(today.grade !== null);
+          }}
+          onLessonOpened={handleLessonOpened}
+          onWordFinished={handleLessonWordFinished}
+          onLessonFinished={handleLessonFinished}
+          onTrialClaimed={handleTrialClaimed}
+          onAddClassWords={openClassWords}
+          onClose={closeLesson}
         />
         {notificationPrompt}
       </MobileContainer>
@@ -1583,7 +1644,7 @@ export default function Home() {
         <SideNav
           activeTab={activeTab}
           onChangeTab={changeTab}
-          onOpenAddWord={() => setIsAddWordOpen(true)}
+          onOpenAddWord={openAddWord}
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
       }
@@ -1593,7 +1654,7 @@ export default function Home() {
         learning={learning}
         onOpenProgress={() => setActiveTab('stats')}
         onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenAddWord={() => setIsAddWordOpen(true)}
+        onOpenAddWord={openAddWord}
         xuBalance={wallet?.enabled ? wallet.balance : null}
         onOpenWallet={() => setIsWalletOpen(true)}
       />
@@ -1608,6 +1669,26 @@ export default function Home() {
 
       {activeTab === 'home' && (
         <HomeDashboard
+          lesson={
+            hasPlan
+              ? {
+                  today: todayLesson,
+                  isBusy: isOpeningClassWords,
+                  error: reviewError ?? (lessonFailed && !todayLesson ? tNow().lesson.loadFailed : null),
+                  onRetry: () => void refreshLesson(),
+                  onStart: () => setLessonEntry('lesson'),
+                  onMore: () => setLessonEntry('extra'),
+                  onPickTopic: () => setLessonEntry('topic'),
+                  onAddClassWords: () => {
+                    setReviewError(null);
+                    openClassWords().catch((err) => {
+                      console.warn('Could not open the class words:', err);
+                      setReviewError(tNow().lesson.loadFailed);
+                    });
+                  },
+                }
+              : null
+          }
           progress={derivedProgress}
           summary={statsSummary}
           learning={learning}
@@ -1617,7 +1698,7 @@ export default function Home() {
           isStartingReview={isStartingReview}
           reviewError={reviewError}
           onStartReview={() => void startQueueReview()}
-          onOpenAddWord={() => setIsAddWordOpen(true)}
+          onOpenAddWord={openAddWord}
           moreWordCount={moreWordCount}
           onGetMoreWords={requestMoreWords}
           justFinishedRun={isRunCelebration}
@@ -1654,8 +1735,12 @@ export default function Home() {
             trackEvent('battle_open', { source: 'home' });
             setIsBattleOpen(true);
           }}
-          onGetStarterWords={requestMoreWords}
-          onOpenAddWord={() => setIsAddWordOpen(true)}
+          onGetStarterWords={
+            hasPlan
+              ? () => setLessonEntry(todayLesson?.doneToday ? 'extra' : 'lesson')
+              : requestMoreWords
+          }
+          onOpenAddWord={openAddWord}
           onOpenChain={setChainStart}
           onOpenStory={setStoryStart}
           prices={wallet?.enabled ? wallet.prices : null}
@@ -1689,15 +1774,17 @@ export default function Home() {
               onToggleFavorite={handleToggleFavorite}
               onSetFavorites={handleSetFavorites}
               onSetsChanged={handleSetsChanged}
-              onOpenAddWord={() => setIsAddWordOpen(true)}
+              onOpenAddWord={openAddWord}
             />
           </LibraryScreen>
         ) : (
         <ProfileScreen
+          grade={todayLesson?.grade ?? null}
+          onPickGrade={() => setLessonEntry('grade')}
           progress={derivedProgress}
           learning={learning}
           settings={settings}
-          onUpdateLearningProfile={handleUpdateSettings}
+          onUpdateLearningProfile={(profile) => void handleUpdateSettings(profile)}
           wordCount={libraryWordCount}
           onOpenLibrary={() => setIsLibraryOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -1742,7 +1829,7 @@ export default function Home() {
         />
       )}
 
-      {passwordOffer && (
+      {passwordOffer && !notificationPrompt && (
         <SetPasswordModal
           wasRemoved={passwordOffer === 'removed'}
           onSaved={(updated) => {
@@ -1753,56 +1840,21 @@ export default function Home() {
         />
       )}
 
-      {aimPicker && !passwordOffer && (
+      {isPickingAim && (
         <StudyAimModal
-          isWelcome={aimPicker === 'signup'}
-          initialDailyGoal={settings.dailyGoal}
-          onConfirm={(aim, level, dailyGoal) => {
-            handleUpdateSettings({
-              studyAim: aim,
-              cefrLevel: level,
-              ...(dailyGoal ? { dailyGoal } : {}),
-            });
-            setAimPicker(null);
-            trackEvent('study_aim_answered', {
-              study_aim: aim,
-              level,
-              ...(dailyGoal ? { daily_goal: dailyGoal } : {}),
-            });
-            // A new account chooses how to begin; asking for more goes straight to the list.
-            if (aimPicker === 'signup') setStartChooser({ level, aim });
-            else void offerStarterWords(level, aim, true);
+          onConfirm={(aim, level) => {
+            void handleUpdateSettings({ studyAim: aim, cefrLevel: level });
+            setIsPickingAim(false);
+            trackEvent('study_aim_answered', { study_aim: aim, level });
+            void offerStarterWords(level, aim);
           }}
           onSkip={() => {
-            setAimPicker(null);
+            setIsPickingAim(false);
             trackEvent('study_aim_skipped');
             // Unanswered still gets words, from the everyday list.
-            const level = settings.cefrLevel ?? undefined;
-            if (aimPicker === 'signup') setStartChooser({ level });
-            else void offerStarterWords(level, undefined, true);
+            void offerStarterWords(settings.cefrLevel ?? undefined);
           }}
         />
-      )}
-
-      {startChooser && (
-        <StartLearningModal
-          aim={startChooser.aim}
-          onPickTopic={(topic) => void startWithTopic(topic)}
-          onPickSuggested={() => {
-            setStartChooser(null);
-            trackEvent('start_path_chosen', { path: 'suggested' });
-            void offerStarterWords(startChooser.level, startChooser.aim, false);
-          }}
-          onAddOwn={() => {
-            setStartChooser(null);
-            trackEvent('start_path_chosen', { path: 'manual' });
-            setIsAddWordOpen(true);
-          }}
-        />
-      )}
-
-      {firstRunResult && (
-        <FirstRunResultModal result={firstRunResult} onClose={closeFirstRunResult} />
       )}
 
       {isGuideOpen && (
@@ -1811,7 +1863,7 @@ export default function Home() {
           onClose={() => setIsGuideOpen(false)}
           onAddFirstWord={() => {
             setIsGuideOpen(false);
-            setIsAddWordOpen(true);
+            openAddWord();
           }}
         />
       )}
@@ -1819,15 +1871,10 @@ export default function Home() {
       {starterOffer && (
         <StarterWordsModal
           words={starterOffer.words}
-          isMore={starterOffer.isMore}
           onConfirm={(headwords, skipped) =>
             void receiveStarterWords(starterOffer, headwords, skipped)
           }
-          onSkip={() => {
-            setStarterOffer(null);
-            // A new account's "Không lấy, tôi tự thêm từ" means just that.
-            if (!starterOffer.isMore) setIsAddWordOpen(true);
-          }}
+          onSkip={() => setStarterOffer(null)}
         />
       )}
 
@@ -1840,9 +1887,13 @@ export default function Home() {
       <AddWordModal
         isOpen={isAddWordOpen}
         vocabularySets={vocabularySets}
+        initialSetId={addWordSetId}
         cefrLevel={settings.cefrLevel}
         onSetsChanged={handleSetsChanged}
-        onClose={() => setIsAddWordOpen(false)}
+        onClose={() => {
+          setIsAddWordOpen(false);
+          askAfterLesson();
+        }}
         onAddWord={(w) => handleAddWords([w], 'manual')}
         onAddWords={(ws) => handleAddWords(ws, 'excel')}
         onWordSynced={handleWordSynced}

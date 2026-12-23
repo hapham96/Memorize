@@ -163,6 +163,14 @@ export async function postAsync<T>(
   return requestAsync<T>(path, "POST", body, options);
 }
 
+export async function putAsync<T>(
+  path: string,
+  body: any,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  return requestAsync<T>(path, "PUT", body, options);
+}
+
 export async function patchAsync<T>(
   path: string,
   body: any,

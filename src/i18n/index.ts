@@ -8,6 +8,7 @@ import common from './messages/common';
 import data from './messages/data';
 import guide from './messages/guide';
 import home from './messages/home';
+import lesson from './messages/lesson';
 import library from './messages/library';
 import mascot from './messages/mascot';
 import nav from './messages/nav';
@@ -37,6 +38,7 @@ const catalogs = {
   data,
   guide,
   home,
+  lesson,
   library,
   mascot,
   nav,

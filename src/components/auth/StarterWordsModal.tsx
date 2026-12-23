@@ -8,8 +8,6 @@ import { useT } from '@/i18n';
 
 interface StarterWordsModalProps {
   words: StarterWord[];
-  /** Asked for after the first run, so it no longer talks about starting. */
-  isMore: boolean;
   /** `skipped` are the unticked ones; with nothing picked, another list is due. */
   onConfirm: (headwords: string[], skipped: string[]) => void;
   /** Takes none and remembers nothing: the same words come next time. */
@@ -22,7 +20,6 @@ interface StarterWordsModalProps {
  */
 export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
   words,
-  isMore,
   onConfirm,
   onSkip,
 }) => {
@@ -43,7 +40,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
         <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-[32px] p-6 shadow-clay-xl border-clay border-blue-200 dark:border-slate-700 animate-scaleUp max-h-[90dvh] flex flex-col gap-4">
           <div className="text-center space-y-1">
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-              {isMore ? t.onboarding.starterWords.titleMore : t.onboarding.starterWords.titleStart}
+              {t.onboarding.starterWords.title}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {t.onboarding.starterWords.subtitle}
@@ -111,7 +108,7 @@ export const StarterWordsModal: React.FC<StarterWordsModalProps> = ({
             onClick={onSkip}
             className="-mt-2 w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
-            {isMore ? t.onboarding.starterWords.later : t.onboarding.starterWords.skipStart}
+            {t.onboarding.starterWords.later}
           </button>
         </div>
       </div>

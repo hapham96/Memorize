@@ -68,6 +68,8 @@ interface AddWordModalProps {
   isOpen: boolean;
   /** The account's `/vocabulary-sets` list; fills the set picker and matches Excel rows. */
   vocabularySets?: VocabularySet[];
+  /** The set chosen when it opens; null for the default one. */
+  initialSetId?: number | null;
   /** The learner's level; the random word is drawn at it. */
   cefrLevel?: CEFRLevel | null;
   /** A set was created here; resolves once the new list is in. */
@@ -335,6 +337,7 @@ const getRowMeanings = (
 export const AddWordModal: React.FC<AddWordModalProps> = ({
   isOpen,
   vocabularySets = [],
+  initialSetId = null,
   cefrLevel,
   onSetsChanged,
   onClose,
@@ -422,7 +425,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   const [pos, setPos] = useState("n.");
   const [meanings, setMeanings] = useState<MeaningDraft[]>([createMeaning()]);
   // Null means the default set.
-  const [setId, setSetId] = useState<number | null>(null);
+  const [setId, setSetId] = useState<number | null>(initialSetId);
   const [newSetName, setNewSetName] = useState<string | null>(null);
   const [isCreatingSet, setIsCreatingSet] = useState(false);
   const [setError, setSetError] = useState<string | null>(null);
@@ -489,6 +492,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       fileInputRef.current.value = "";
     }
   };
+
+  useEffect(() => {
+    if (isOpen) setSetId(initialSetId);
+  }, [isOpen, initialSetId]);
 
   useEffect(() => {
     if (!isOpen) {
